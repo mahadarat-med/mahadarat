@@ -1851,26 +1851,48 @@
             });
 
             if (res) {
+                var pageRows = function () {
+                    return res.pages.map(function (p) {
+                        return {
+                            page_no: p.no,
+                            text: p.text || '',
+                            text_norm: window.MDCore ? MDCore.normSearch(p.text || '') : '',
+                            source: p.source,
+                            ocr_conf: p.conf,
+                            visual_path: p.visualPath || null
+                        };
+                    });
+                };
+
+                /* ١) النص الأول: بيتحفظ قبل صور الصفحات، فالمحاضرة تبقى مقروءة حتى لو رفع الصور اتقطع */
+                progress.textContent = 'بنحفظ النص…';
+                await api.savePages(lecture.id, pageRows());
+
+                /* ٢) صور الصفحات: كل صورة لوحدها، ولو واحدة فشلت الباقي بيكمل */
                 var visuals = res.pages.filter(function (p) { return !!p.visual; });
-                var vbytes = 0;
+                var vbytes = 0, failedPages = 0;
                 for (var i = 0; i < visuals.length; i++) {
                     var vpath = api.user.id + '/visuals/' + lecture.id + '/' + visuals[i].no + '.webp';
-                    progress.textContent = 'بنرفع صور الصفحات… ' + (i + 1) + ' من ' + visuals.length;
-                    await api.upload(vpath, visuals[i].visual.blob, null, false);
-                    visuals[i].visualPath = vpath;
-                    vbytes += visuals[i].visual.blob.size;
+                    progress.textContent = 'بنرفع صور الصفحات… ' + arNum(i + 1) + ' من ' + arNum(visuals.length);
+                    var done = false;
+                    for (var attempt = 0; attempt < 2 && !done; attempt++) {
+                        try {
+                            await api.upload(vpath, visuals[i].visual.blob, null, false);
+                            done = true;
+                        } catch (e) {
+                            if (attempt) failedPages++;
+                        }
+                    }
+                    if (done) { visuals[i].visualPath = vpath; vbytes += visuals[i].visual.blob.size; }
                 }
-                progress.textContent = 'بنحفظ النص…';
-                await api.savePages(lecture.id, res.pages.map(function (p) {
-                    return {
-                        page_no: p.no,
-                        text: p.text || '',
-                        text_norm: window.MDCore ? MDCore.normSearch(p.text || '') : '',
-                        source: p.source,
-                        ocr_conf: p.conf,
-                        visual_path: p.visualPath || null
-                    };
-                }));
+
+                /* ٣) نربط الصور اللي رفعت بصفوف الصفحات (upsert آمن، ما بيمسح النص) */
+                if (visuals.some(function (p) { return !!p.visualPath; })) {
+                    try { await api.savePages(lecture.id, pageRows()); } catch (e) {}
+                }
+                if (failedPages) {
+                    toast('النص اتحفظ. ' + arNum(failedPages) + ' صورة صفحة ما رفعت — المحاضرة بتفتح، وتقدر ترفعها تاني عشان تكمّل.');
+                }
             }
 
             if (storeMedia) {

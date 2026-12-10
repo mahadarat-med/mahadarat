@@ -499,7 +499,7 @@ var api = (function () {
                 });
                 await request('/rest/v1/lecture_pages', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+                    headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
                     body: JSON.stringify(chunk)
                 });
             }
