@@ -613,15 +613,25 @@
     function usersBlock() {
         var users = state.users || [];
         var withName = users.filter(function (u) { return u.has_name; }).length;
+        var totalLectures = users.reduce(function (a, u) { return a + (Number(u.lectures) || 0); }, 0);
+        var totalApproved = users.reduce(function (a, u) { return a + (Number(u.approved) || 0); }, 0);
+        var contributors = users.filter(function (u) { return (Number(u.lectures) || 0) > 0; }).length;
         var rows = users.map(function (u) {
             var nm = (u.name || '').trim();
+            var n = Number(u.lectures) || 0;
+            var ap = Number(u.approved) || 0;
             return '<div class="urow">' +
                 '<span class="t"><b>' + (nm ? esc(nm) : '<span class="muted">ما حدّد اسم بعد</span>') + '</b>' +
                 '<small dir="ltr">' + esc(u.email || '') + '</small></span>' +
                 '<span class="ubadge' + (u.has_name ? ' on' : '') + '">' + (u.has_name ? 'اسمه محدّد' : 'ما حدّد اسم') + '</span>' +
-                '<span class="ujoin">' + esc(fmtDate(u.joined)) + '</span></div>';
+                '<span class="ujoin">انضم ' + esc(fmtDate(u.joined)) + ' · ' +
+                (n ? 'أضاف ' + arNum(n) + ' محاضرة' + (ap !== n ? ' (' + arNum(ap) + ' معتمدة)' : '') : 'ما أضاف شي بعد') +
+                '</span></div>';
         }).join('');
         return '<div class="card"><h3>المستخدمين · ' + arNum(users.length) + '</h3>' +
+            '<div class="ustats"><div><b>' + arNum(totalLectures) + '</b><small>محاضرة أضافها الأعضاء</small></div>' +
+            '<div><b>' + arNum(totalApproved) + '</b><small>معتمدة ومنشورة</small></div>' +
+            '<div><b>' + arNum(contributors) + '</b><small>عضو أضاف محاضرة</small></div></div>' +
             '<p class="muted small">كل اللي سجّلوا في التطبيق، ووقت ما انضموا. ' + arNum(withName) + ' منهم حدّدوا اسمهم.</p>' +
             (users.length ? '<div class="ulist">' + rows + '</div>' : '<p class="muted small">ما في مستخدمين بعد.</p>') +
             '</div>';
