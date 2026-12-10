@@ -221,12 +221,56 @@ var api = (function () {
             });
         },
 
+        /* ---------- نص المحاضرات (Medoria AI) ---------- */
+
+        // صفحات المحاضرة: النص + مسار صورة الصفحة لو فيها رسومات
+        getPages(lectureId) {
+            return request('/rest/v1/lecture_pages?select=page_no,text,source,ocr_conf,visual_path' +
+                '&lecture_id=eq.' + lectureId + '&order=page_no.asc');
+        },
+
+        async savePages(lectureId, rows) {
+            for (var i = 0; i < rows.length; i += 40) {
+                var chunk = rows.slice(i, i + 40).map(function (r) {
+                    return {
+                        lecture_id: lectureId,
+                        page_no: r.page_no,
+                        text: r.text || '',
+                        text_norm: r.text_norm || '',
+                        source: r.source || 'text',
+                        ocr_conf: r.ocr_conf == null ? null : r.ocr_conf,
+                        visual_path: r.visual_path || null
+                    };
+                });
+                await request('/rest/v1/lecture_pages', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+                    body: JSON.stringify(chunk)
+                });
+            }
+            return true;
+        },
+
+        deletePages(lectureId) {
+            return request('/rest/v1/lecture_pages?lecture_id=eq.' + lectureId, { method: 'DELETE' });
+        },
+
+        // البحث داخل نصوص المحاضرات (بيشتغل للسيرفر؛ والأوفلاين بيدور في النص المحفوظ)
+        async searchPages(q) {
+            var rows = await request('/rest/v1/rpc/search_pages', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ q: q, lim: 40 })
+            });
+            return Array.isArray(rows) ? rows : [];
+        },
+
         // رفع الملف: بنستخدم XHR عشان نقدر نعرض نسبة التقدم
-        upload(path, file, onProgress) {
+        upload(path, file, onProgress, upsert) {
             return new Promise(function (resolve, reject) {
                 var xhr = new XMLHttpRequest();
                 xhr.open('POST', base + '/storage/v1/object/' + api.bucket + '/' + path);
-                var h = headers({ 'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'false' });
+                var h = headers({ 'Content-Type': file.type || 'application/octet-stream', 'x-upsert': upsert ? 'true' : 'false' });
                 Object.keys(h).forEach(function (k) { xhr.setRequestHeader(k, h[k]); });
                 xhr.upload.onprogress = function (ev) {
                     if (ev.lengthComputable && onProgress) onProgress(ev.loaded / ev.total);

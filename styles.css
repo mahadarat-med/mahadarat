@@ -516,3 +516,67 @@ h1,h2,h3,h4{line-height:1.45;letter-spacing:0}
   font-family:ui-monospace,SFMono-Regular,Menlo,monospace;direction:ltr;text-align:left;
   font-size:16px;font-weight:600;color:var(--brand-blue);margin:2px 0 2px;
 }
+
+/* ============================================================
+   Medoria AI — قارئ النص، صور الصفحات، وخانة الملف الأصلي
+   ============================================================ */
+.check{
+  display:flex;align-items:center;gap:10px;margin:14px 0 0;
+  font-size:14px;font-weight:600;color:var(--ink);min-height:32px;
+}
+.check input{width:20px;height:20px;accent-color:#002D81;flex:none}
+
+.sec-title{font-size:15px;margin:18px 0 8px;color:var(--ink)}
+.row.hit{align-items:flex-start}
+.row.hit .snippet{
+  display:block;color:var(--ink-2);font-size:12.5px;line-height:1.75;margin-top:3px;
+  unicode-bidi:plaintext;text-align:start;
+}
+
+.chip.ocr{background:#eef1fb;color:#3b3f8f;margin:0}
+.notice.warn{background:#fdeceb;border-color:#f3c9c6;color:#7d1d16}
+
+.reader{
+  position:fixed;inset:0;z-index:60;background:var(--bg);
+  display:flex;flex-direction:column;
+}
+.reader-bar{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;
+  background:#fff;border-bottom:1px solid var(--line);flex:none;
+  padding-top:calc(10px + env(safe-area-inset-top));
+}
+.reader-close{
+  width:36px;height:36px;border:0;border-radius:10px;background:var(--teal-soft);
+  color:var(--brand-blue,#002D81);font-size:20px;line-height:1;flex:none;
+}
+.reader-meta{flex:1;min-width:0;text-align:start}
+.reader-meta b{display:block;font-size:15px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reader-meta small{display:block;color:var(--ink-2);font-size:12px}
+.reader-body{
+  flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:14px 14px calc(28px + env(safe-area-inset-bottom));
+  max-width:760px;width:100%;margin:0 auto;
+}
+.reader-body .notice{position:sticky;top:0;z-index:2;box-shadow:0 4px 12px rgba(11,27,51,.06)}
+
+.pg{
+  background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:14px;margin-bottom:12px;
+}
+.pg-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  border-bottom:1px dashed var(--line);padding-bottom:8px;margin-bottom:10px;
+  font-size:12px;font-weight:700;color:var(--ink-3);
+}
+.pg-text p{
+  font-size:15.5px;line-height:1.95;margin:0 0 8px;
+  unicode-bidi:plaintext;
+}
+.pg-text p[dir="rtl"]{text-align:right}
+.pg-text p[dir="ltr"]{
+  text-align:left;direction:ltr;
+  font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:15px;
+}
+.pg-visual{margin:10px 0 0;border-radius:10px;overflow:hidden;background:#f7f9fc;border:1px solid var(--line)}
+.pg-visual img{display:block;width:100%;height:auto}
+.pg-visual .ph{padding:22px 12px;text-align:center;font-size:12.5px;color:var(--ink-3)}

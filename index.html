@@ -53,10 +53,20 @@
   </div>
 </div>
 
+<div id="reader" class="reader" hidden>
+  <div class="reader-bar">
+    <button class="reader-close" data-reader-close aria-label="إغلاق">&times;</button>
+    <div class="reader-meta"><b id="reader-title"></b><small id="reader-sub"></small></div>
+  </div>
+  <div id="reader-body" class="reader-body"></div>
+</div>
+
 <div id="toast" class="toast" hidden></div>
 
 <script src="config.js"></script>
 <script src="api.js"></script>
+<script src="extract-core.js"></script>
+<script src="extract.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
