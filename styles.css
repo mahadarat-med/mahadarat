@@ -437,3 +437,38 @@ h1,h2,h3,h4{line-height:1.45;letter-spacing:0}
   main,#app{max-width:900px;margin:0 auto}
   .page-title{font-size:30px}
 }
+
+/* ---------- إصلاحات بعد الفحص البصري ---------- */
+/* التابات: خمسة عناصر في صف واحد مهما كان العدد */
+.tabbar{
+  display:grid;
+  grid-template-columns:none;
+  grid-auto-flow:column;
+  grid-auto-columns:1fr;
+  background:#fff;
+}
+.tabbar a{
+  min-width:0;font-size:11px;gap:2px;padding:6px 2px;
+}
+.tabbar a span{
+  max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.tabbar a svg{width:21px;height:21px}
+
+/* زر الإغلاق في الورقة: على اليسار عشان ما يغطّي العنوان */
+.sheet-close{
+  inset-inline-start:auto;
+  inset-inline-end:12px;
+}
+.sheet-card h3{padding-inline-end:46px;padding-inline-start:0}
+
+/* على الشاشات المتوسطة والكبيرة: مادتين في الصف */
+@media (min-width:760px){
+  .grid{grid-template-columns:1fr 1fr;gap:12px}
+  .year-card{min-height:76px}
+}
+@media (max-width:359px){
+  .brand-text h1{font-size:16.5px}
+  .page-title{font-size:23px}
+  body{font-size:16px}
+}
