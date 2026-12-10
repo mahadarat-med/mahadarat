@@ -1942,7 +1942,7 @@
         writeRecent(readRecent().filter(function (r) { return r.id !== id; }));
     }
 
-    var readerLecture = null, readerTimer = null;
+    var readerLecture = null, readerTimer = null, readerHistory = false;
 
     function readerPos() {
         var body = document.getElementById('reader-body');
@@ -1995,6 +1995,10 @@
         el.classList.remove('open');
         requestAnimationFrame(function () { el.classList.add('open'); });
         document.body.style.overflow = 'hidden';
+        // بنحطّ علامة في الهيستوري عشان زر الرجوع في التلفون يقفل القارئ بدل ما يطلع من التطبيق
+        if (!readerHistory) {
+            try { history.pushState({ mdReader: lecture.id }, '', location.href); readerHistory = true; } catch (e) { }
+        }
         readerLecture = lecture;
         var resume = (pageNo || offset) ? null : recentFor(lecture.id);
         if (resume && !pageNo) { pageNo = resume.page; offset = resume.offset; }
@@ -2066,11 +2070,15 @@
         sweep();
     }
 
-    function closeReader() {
+    function closeReader(fromHistory) {
         var el = document.getElementById('reader');
         if (!el) return;
         rememberHere();
         readerLecture = null;
+        if (readerHistory) {
+            readerHistory = false;
+            if (!fromHistory) { try { history.back(); } catch (e) { } }
+        }
         el.classList.remove('open');
         setTimeout(function () { if (!el.classList.contains('open')) el.hidden = true; }, 280);
         document.body.style.overflow = '';
@@ -2419,6 +2427,12 @@
     });
     qClear.addEventListener('click', function () {
         qInput.value = ''; state.q = ''; state.textHits = []; qClear.hidden = true; render(); qInput.focus();
+    });
+
+    window.addEventListener('popstate', function () {
+        if (!readerHistory) return;
+        readerHistory = false;
+        closeReader(true);
     });
 
     window.addEventListener('hashchange', function () {
