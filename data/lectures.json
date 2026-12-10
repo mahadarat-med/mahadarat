@@ -1,0 +1,656 @@
+{
+ "version": 1,
+ "updated": "2026-12-10",
+ "sample": true,
+ "notice": "المحتوى هنا كله تجريبي: أسماء الدكاترة والملفات وهمية، عشان تشوف شكل التطبيق بس.",
+ "years": [
+  {
+   "id": "y1",
+   "name": "السنة الأولى",
+   "subjects": [
+    "s-anat1",
+    "s-histo",
+    "s-physio1",
+    "s-biochem"
+   ]
+  },
+  {
+   "id": "y2",
+   "name": "السنة الثانية",
+   "subjects": [
+    "s-anat2",
+    "s-physio2",
+    "s-micro1",
+    "s-path1"
+   ]
+  },
+  {
+   "id": "y3",
+   "name": "السنة الثالثة",
+   "subjects": [
+    "s-path2",
+    "s-pharm",
+    "s-micro2",
+    "s-community"
+   ]
+  },
+  {
+   "id": "y4",
+   "name": "السنة الرابعة",
+   "subjects": [
+    "s-med",
+    "s-surg",
+    "s-paeds",
+    "s-obgyn"
+   ]
+  },
+  {
+   "id": "y5",
+   "name": "السنة الخامسة",
+   "subjects": [
+    "s-med5",
+    "s-surg5",
+    "s-psych",
+    "s-ophth",
+    "s-ent",
+    "s-derm"
+   ]
+  }
+ ],
+ "subjects": [
+  {
+   "id": "s-anat1",
+   "year": "y1",
+   "name": "التشريح",
+   "doctor": "د. هدى الفكي"
+  },
+  {
+   "id": "s-histo",
+   "year": "y1",
+   "name": "الأنسجة والخلايا",
+   "doctor": "د. سلمى عبد الرحمن"
+  },
+  {
+   "id": "s-physio1",
+   "year": "y1",
+   "name": "الفسيولوجي",
+   "doctor": "د. مصطفى البدوي"
+  },
+  {
+   "id": "s-biochem",
+   "year": "y1",
+   "name": "الكيمياء الحيوية",
+   "doctor": "د. عوض الكريم أحمد"
+  },
+  {
+   "id": "s-anat2",
+   "year": "y2",
+   "name": "التشريح",
+   "doctor": "د. هدى الفكي"
+  },
+  {
+   "id": "s-physio2",
+   "year": "y2",
+   "name": "الفسيولوجي",
+   "doctor": "د. مصطفى البدوي"
+  },
+  {
+   "id": "s-micro1",
+   "year": "y2",
+   "name": "الميكروبيولوجي",
+   "doctor": "د. طارق النور"
+  },
+  {
+   "id": "s-path1",
+   "year": "y2",
+   "name": "الباثولوجي (مقدمة)",
+   "doctor": "د. أمل حسب الرسول"
+  },
+  {
+   "id": "s-path2",
+   "year": "y3",
+   "name": "الباثولوجي",
+   "doctor": "د. أمل حسب الرسول"
+  },
+  {
+   "id": "s-pharm",
+   "year": "y3",
+   "name": "الفارماكولوجي",
+   "doctor": "د. إبراهيم قسم الله"
+  },
+  {
+   "id": "s-micro2",
+   "year": "y3",
+   "name": "الميكروبيولوجي",
+   "doctor": "د. طارق النور"
+  },
+  {
+   "id": "s-community",
+   "year": "y3",
+   "name": "الطب المجتمعي",
+   "doctor": "د. نجلاء عثمان"
+  },
+  {
+   "id": "s-med",
+   "year": "y4",
+   "name": "الباطنية",
+   "doctor": "د. ياسر الشيخ"
+  },
+  {
+   "id": "s-surg",
+   "year": "y4",
+   "name": "الجراحة",
+   "doctor": "د. عبد الله حمد"
+  },
+  {
+   "id": "s-paeds",
+   "year": "y4",
+   "name": "الأطفال",
+   "doctor": "د. رحاب موسى"
+  },
+  {
+   "id": "s-obgyn",
+   "year": "y4",
+   "name": "النساء والتوليد",
+   "doctor": "د. سميرة إدريس"
+  },
+  {
+   "id": "s-med5",
+   "year": "y5",
+   "name": "الباطنية",
+   "doctor": "د. ياسر الشيخ"
+  },
+  {
+   "id": "s-surg5",
+   "year": "y5",
+   "name": "الجراحة",
+   "doctor": "د. عبد الله حمد"
+  },
+  {
+   "id": "s-psych",
+   "year": "y5",
+   "name": "الطب النفسي",
+   "doctor": "د. نهى بابكر"
+  },
+  {
+   "id": "s-ophth",
+   "year": "y5",
+   "name": "العيون",
+   "doctor": "د. محمد الأمين"
+  },
+  {
+   "id": "s-ent",
+   "year": "y5",
+   "name": "الأنف والأذن والحنجرة",
+   "doctor": "د. عثمان بشير"
+  },
+  {
+   "id": "s-derm",
+   "year": "y5",
+   "name": "الجلدية",
+   "doctor": "د. هند الصادق"
+  }
+ ],
+ "lectures": [
+  {
+   "id": "anat1-01",
+   "subject": "s-anat1",
+   "title": "مقدمة في التشريح: المصطلحات والمستويات",
+   "doctor": "د. هدى الفكي",
+   "date": "2026-10-12",
+   "type": "pdf",
+   "file": "files/anat1-01.pdf",
+   "size": 150295,
+   "duration": null,
+   "permission": "sample"
+  },
+  {
+   "id": "anat1-02",
+   "subject": "s-anat1",
+   "title": "العظام: التركيب والنمو",
+   "doctor": "د. هدى الفكي",
+   "date": "2026-10-19",
+   "type": "slides",
+   "file": "files/anat1-02.pdf",
+   "size": 140009,
+   "duration": null,
+   "permission": "sample"
+  },
+  {
+   "id": "anat1-03",
+   "subject": "s-anat1",
+   "title": "العضلات: الأنواع والوظائف",
+   "doctor": "د. هدى الفكي",
+   "date": "2026-10-26",
+   "type": "pdf",
+   "file": "files/anat1-03.pdf",
+   "size": 147264,
+   "duration": null,
+   "permission": "sample"
+  },
+  {
+   "id": "anat1-04",
+   "subject": "s-anat1",
+   "title": "مراجعة الأطراف العلوية",
+   "doctor": "د. هدى الفكي",
+   "date": "2026-11-02",
+   "type": "audio",
+   "file": "files/anat1-04.mp3",
+   "size": 184443,
+   "duration": 46,
+   "permission": "sample"
+  },
+  {
+   "id": "histo-01",
+   "subject": "s-histo",
+   "title": "الأنسجة الطلائية",
+   "doctor": "د. سلمى عبد الرحمن",
+   "date": "2026-10-14",
+   "type": "slides",
+   "file": "files/histo-01.pdf",
+   "size": 142018,
+   "duration": null,
+   "permission": "sample"
+  },
+  {
+   "id": "histo-02",
+   "subject": "s-histo",
+   "title": "النسيج الضام",
+   "doctor": "د. سلمى عبد الرحمن",
+   "date": "2026-10-21",
+   "type": "pdf",
+   "file": "files/histo-02.pdf",
+   "size": 150295,
+   "duration": null,
+   "permission": "sample"
+  },
+  {
+   "id": "physio1-01",
+   "subject": "s-physio1",
+   "title": "الخلية والغشاء البلازمي",
+   "doctor": "د. مصطفى البدوي",
+   "date": "2026-10-13",
+   "type": "pdf",
+   "file": "files/physio1-01.pdf",
+   "size": 147264,
+   "duration": null,
+   "permission": "sample"
+  },
+  {
+   "id": "physio1-02",
+   "subject": "s-physio1",
+   "title": "الدم: المكونات والوظائف",
+   "doctor": "د. مصطفى البدوي",
+   "date": "2026-11-05",
+   "type": "audio",
+   "file": "files/physio1-02.mp3",
+   "size": 248495,
+   "duration": 62,
+   "permission": "sample"
+  },
+  {
+   "id": "biochem-01",
+   "subject": "s-biochem",
+   "title": "الأحماض الأمينية والبروتينات",
+   "doctor": "د. عوض الكريم أحمد",
+   "date": "2026-10-15",
+   "type": "slides",
+   "file": "files/biochem-01.pdf",
+   "size": 140009,
+   "duration": null,
+   "permission": "sample"
+  },
+  {
+   "id": "anat2-01",
+   "subject": "s-anat2",
+   "title": "الصدر: القفص الصدري والرئتان",
+   "doctor": "د. هدى الفكي",
+   "date": "2026-09-22",
+   "type": "slides",
+   "file": "files/anat2-01.pdf",
+   "size": 142018,
+   "duration": null,
+   "permission": "sample"
+  },
+  {
+   "id": "anat2-02",
+   "subject": "s-anat2",
+   "title": "القلب: التشريح الداخلي",
+   "doctor": "د. هدى الفكي",
+   "date": "2026-09-29",
+   "type": "video",
+   "file": "files/anat2-02.mp4",
+   "size": 440555,
+   "duration": 12,
+   "permission": "sample"
+  },
+  {
+   "id": "physio2-01",
+   "subject": "s-physio2",
+   "title": "الدورة الدموية وتنظيم ضغط الدم",
+   "doctor": "د. مصطفى البدوي",
+   "date": "2026-09-24",
+   "type": "pdf",
+   "file": "files/physio2-01.pdf",
+   "size": 150295,
+   "duration": null,
+   "permission": "sample"
+  },
+  {
+   "id": "physio2-02",
+   "subject": "s-physio2",
+   "title": "التنفس: تبادل الغازات",
+   "doctor": "د. مصطفى البدوي",
+   "date": "2026-10-08",
+   "type": "audio",
+   "file": "files/physio2-02.mp3",
+   "size": 152469,
+   "duration": 38,
+   "permission": "sample"
+  },
+  {
+   "id": "micro1-01",
+   "subject": "s-micro1",
+   "title": "البكتيريا: التصنيف والتلوين",
+   "doctor": "د. طارق النور",
+   "date": "2026-09-25",
+   "type": "slides",
+   "file": "files/micro1-01.pdf",
+   "size": 140009,
+   "duration": null,
+   "permission": "sample"
+  },
+  {
+   "id": "micro1-02",
+   "subject": "s-micro1",
+   "title": "المناعة: خطوط الدفاع",
+   "doctor": "د. طارق النور",
+   "date": "2026-10-02",
+   "type": "pdf",
+   "file": "files/micro1-02.pdf",
+   "size": 147264,
+   "duration": null,
+   "permission": "sample"
+  },
+  {
+   "id": "path1-01",
+   "subject": "s-path1",
+   "title": "مقدمة في علم الأمراض: الخلية المصابة",
+   "doctor": "د. أمل حسب الرسول",
+   "date": "2026-09-28",
+   "type": "slides",
+   "file": "files/path1-01.pdf",
+   "size": 142018,
+   "duration": null,
+   "permission": "sample"
+  },
+  {
+   "id": "path2-01",
+   "subject": "s-path2",
+   "title": "الالتهاب: الأنواع والمراحل",
+   "doctor": "د. أمل حسب الرسول",
+   "date": "2026-09-16",
+   "type": "pdf",
+   "file": "files/path2-01.pdf",
+   "size": 150295,
+   "duration": null,
+   "permission": "sample"
+  },
+  {
+   "id": "path2-02",
+   "subject": "s-path2",
+   "title": "الأورام: الحميد والخبيث",
+   "doctor": "د. أمل حسب الرسول",
+   "date": "2026-09-23",
+   "type": "slides",
+   "file": "files/path2-02.pdf",
+   "size": 140009,
+   "duration": null,
+   "permission": "sample"
+  },
+  {
+   "id": "path2-03",
+   "subject": "s-path2",
+   "title": "مراجعة الأورام قبل الامتحان",
+   "doctor": "د. أمل حسب الرسول",
+   "date": "2026-10-07",
+   "type": "audio",
+   "file": "files/path2-03.mp3",
+   "size": 284439,
+   "duration": 71,
+   "permission": "sample"
+  },
+  {
+   "id": "pharm-01",
+   "subject": "s-pharm",
+   "title": "مبادئ الدوائية: الامتصاص والتوزيع",
+   "doctor": "د. إبراهيم قسم الله",
+   "date": "2026-09-17",
+   "type": "pdf",
+   "file": "files/pharm-01.pdf",
+   "size": 147264,
+   "duration": null,
+   "permission": "sample"
+  },
+  {
+   "id": "pharm-02",
+   "subject": "s-pharm",
+   "title": "المضادات الحيوية: المجموعات",
+   "doctor": "د. إبراهيم قسم الله",
+   "date": "2026-09-24",
+   "type": "slides",
+   "file": "files/pharm-02.pdf",
+   "size": 142018,
+   "duration": null,
+   "permission": "sample"
+  },
+  {
+   "id": "micro2-01",
+   "subject": "s-micro2",
+   "title": "الفيروسات: التركيب والتضاعف",
+   "doctor": "د. طارق النور",
+   "date": "2026-09-18",
+   "type": "pdf",
+   "file": "files/micro2-01.pdf",
+   "size": 150295,
+   "duration": null,
+   "permission": "sample"
+  },
+  {
+   "id": "community-01",
+   "subject": "s-community",
+   "title": "مؤشرات الصحة العامة في السودان",
+   "doctor": "د. نجلاء عثمان",
+   "date": "2026-09-21",
+   "type": "slides",
+   "file": "files/community-01.pdf",
+   "size": 140009,
+   "duration": null,
+   "permission": "sample"
+  },
+  {
+   "id": "med-01",
+   "subject": "s-med",
+   "title": "السكري: التشخيص والمضاعفات",
+   "doctor": "د. ياسر الشيخ",
+   "date": "2026-11-10",
+   "type": "pdf",
+   "file": "files/med-01.pdf",
+   "size": 147264,
+   "duration": null,
+   "permission": "sample"
+  },
+  {
+   "id": "med-02",
+   "subject": "s-med",
+   "title": "فقر الدم: التصنيف والفحوصات",
+   "doctor": "د. ياسر الشيخ",
+   "date": "2026-11-17",
+   "type": "slides",
+   "file": "files/med-02.pdf",
+   "size": 142018,
+   "duration": null,
+   "permission": "sample"
+  },
+  {
+   "id": "med-03",
+   "subject": "s-med",
+   "title": "ارتفاع ضغط الدم: الإدارة",
+   "doctor": "د. ياسر الشيخ",
+   "date": "2026-11-24",
+   "type": "audio",
+   "file": "files/med-03.mp3",
+   "size": 220491,
+   "duration": 55,
+   "permission": "sample"
+  },
+  {
+   "id": "surg-01",
+   "subject": "s-surg",
+   "title": "الالتهاب الزائدي: التشخيص والعلاج",
+   "doctor": "د. عبد الله حمد",
+   "date": "2026-11-11",
+   "type": "pdf",
+   "file": "files/surg-01.pdf",
+   "size": 150295,
+   "duration": null,
+   "permission": "sample"
+  },
+  {
+   "id": "surg-02",
+   "subject": "s-surg",
+   "title": "الجروح والتئام الأنسجة",
+   "doctor": "د. عبد الله حمد",
+   "date": "2026-11-18",
+   "type": "video",
+   "file": "files/surg-02.mp4",
+   "size": 662825,
+   "duration": 18,
+   "permission": "sample"
+  },
+  {
+   "id": "paeds-01",
+   "subject": "s-paeds",
+   "title": "تقييم حديث الولادة",
+   "doctor": "د. رحاب موسى",
+   "date": "2026-11-12",
+   "type": "slides",
+   "file": "files/paeds-01.pdf",
+   "size": 140009,
+   "duration": null,
+   "permission": "sample"
+  },
+  {
+   "id": "paeds-02",
+   "subject": "s-paeds",
+   "title": "الجفاف عند الأطفال",
+   "doctor": "د. رحاب موسى",
+   "date": "2026-11-19",
+   "type": "audio",
+   "file": "files/paeds-02.mp3",
+   "size": 196459,
+   "duration": 49,
+   "permission": "sample"
+  },
+  {
+   "id": "obgyn-01",
+   "subject": "s-obgyn",
+   "title": "الحمل: التغيرات الفسيولوجية",
+   "doctor": "د. سميرة إدريس",
+   "date": "2026-11-13",
+   "type": "pdf",
+   "file": "files/obgyn-01.pdf",
+   "size": 147264,
+   "duration": null,
+   "permission": "sample"
+  },
+  {
+   "id": "med5-01",
+   "subject": "s-med5",
+   "title": "الفشل الكلوي المزمن",
+   "doctor": "د. ياسر الشيخ",
+   "date": "2026-12-01",
+   "type": "pdf",
+   "file": "files/med5-01.pdf",
+   "size": 150295,
+   "duration": null,
+   "permission": "sample"
+  },
+  {
+   "id": "med5-02",
+   "subject": "s-med5",
+   "title": "أمراض الكبد: التليف",
+   "doctor": "د. ياسر الشيخ",
+   "date": "2026-12-02",
+   "type": "slides",
+   "file": "files/med5-02.pdf",
+   "size": 142018,
+   "duration": null,
+   "permission": "sample"
+  },
+  {
+   "id": "surg5-01",
+   "subject": "s-surg5",
+   "title": "الإصابات: التقييم الأولي",
+   "doctor": "د. عبد الله حمد",
+   "date": "2026-12-03",
+   "type": "video",
+   "file": "files/surg5-01.mp4",
+   "size": 321728,
+   "duration": 9,
+   "permission": "sample"
+  },
+  {
+   "id": "psych-01",
+   "subject": "s-psych",
+   "title": "الاكتئاب: التشخيص والعلاج",
+   "doctor": "د. نهى بابكر",
+   "date": "2026-12-04",
+   "type": "audio",
+   "file": "files/psych-01.mp3",
+   "size": 272527,
+   "duration": 68,
+   "permission": "sample"
+  },
+  {
+   "id": "ophth-01",
+   "subject": "s-ophth",
+   "title": "المياه البيضاء والزرقاء",
+   "doctor": "د. محمد الأمين",
+   "date": "2026-12-05",
+   "type": "slides",
+   "file": "files/ophth-01.pdf",
+   "size": 140009,
+   "duration": null,
+   "permission": "sample"
+  },
+  {
+   "id": "ent-01",
+   "subject": "s-ent",
+   "title": "التهاب الأذن الوسطى",
+   "doctor": "د. عثمان بشير",
+   "date": "2026-12-06",
+   "type": "pdf",
+   "file": "files/ent-01.pdf",
+   "size": 147264,
+   "duration": null,
+   "permission": "sample"
+  },
+  {
+   "id": "derm-01",
+   "subject": "s-derm",
+   "title": "الأمراض الجلدية الشائعة في السودان",
+   "doctor": "د. هند الصادق",
+   "date": "2026-12-07",
+   "type": "slides",
+   "file": "files/derm-01.pdf",
+   "size": 142018,
+   "duration": null,
+   "permission": "sample"
+  }
+ ],
+ "contact": {
+  "email": "",
+  "note": "بريد صاحب التطبيق لطلبات الإزالة"
+ }
+}
