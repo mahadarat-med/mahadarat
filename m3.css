@@ -924,3 +924,20 @@ body.pk-open{overflow:hidden}
 .pk-n{flex:1;font-size:14.5px;font-weight:600;color:#16233F}
 .pk-e{font-size:10.5px;color:#7A879E}
 .pk-tag{font-size:9.5px;font-weight:700;color:#0A5D6B;background:#E4F4F7;border-radius:7px;padding:3px 7px}
+
+/* ============================================================
+   «عن المكتبة» — بطاقة الرئيسية + ورقة النبذة والتواصل
+   ============================================================ */
+.about-row{align-items:center}
+.about-row .about-ico{
+  width:40px;height:40px;flex:none;border-radius:var(--md-shape-md);
+  background:var(--md-secondary-container);color:var(--md-on-secondary-container);
+  display:grid;place-items:center;
+}
+.about-row .t,.contact-row .t{flex:1;display:flex;flex-direction:column;text-align:start}
+.about-bio{font-size:14.5px;line-height:1.9;color:var(--md-on-surface);margin:12px 0 16px}
+.contact-row{align-items:center}
+.contact-row .ico{width:40px;height:40px;flex:none;border-radius:var(--md-shape-md);display:grid;place-items:center}
+.contact-row .ico.fb{background:#E7F0FE;color:#1877F2}
+.contact-row .ico.wa{background:#E4F6EC;color:#128C4A}
+.contact-row .t small.ltr{direction:ltr;unicode-bidi:isolate;text-align:start}

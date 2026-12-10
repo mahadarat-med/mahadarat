@@ -599,6 +599,44 @@
             '</div>';
     }
 
+
+    /* «عن المكتبة»: بطاقة في الرئيسية + ورقة فيها نبذة وطرق التواصل. */
+    var ABOUT_BIO = 'أنا المقداد إبراهيم، طبيب سوداني وكاتب. عملت Medoria عشان طالب الطب يلقى محاضراته ومواده في مكان واحد، من غير تعقيد ومن غير ما يدفع حاجة. المحاضرة بتتحفظ على جهازك فتفتح بعدها بدون إنترنت، وفي قسم Cases & Problems حالات ومشكلات طبية تناقشها وتوصل بيها للتشخيص والخطة العلاجية. هدفي إن كل طالب طب في أي مكان يدرس بنفس الجودة اللي بيدرس بيها غيره.';
+    var ABOUT_FB = 'https://www.facebook.com/share/1FHNk7dksX/';
+    var ABOUT_WA = 'https://wa.me/249928822158';
+    var ABOUT_ICON = '<svg viewBox="0 -960 960 960" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M480-280q17 0 28.5-11.5T520-320v-160q0-17-11.5-28.5T480-520q-17 0-28.5 11.5T440-480v160q0 17 11.5 28.5T480-280Zm0-320q17 0 28.5-11.5T520-640q0-17-11.5-28.5T480-680q-17 0-28.5 11.5T440-640q0 17 11.5 28.5T480-600Zm0 520q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Z"/></svg>';
+    var ABOUT_FB_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5 3.66 9.15 8.44 9.94v-7.03H7.9v-2.9h2.54V9.85c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56v1.88h2.78l-.45 2.9h-2.33V22c4.78-.79 8.44-4.94 8.44-9.94Z"/></svg>';
+    var ABOUT_WA_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2Zm0 18.15c-1.55 0-3.07-.42-4.39-1.2l-.31-.19-3.12.82.83-3.04-.2-.32a8.2 8.2 0 0 1-1.26-4.36c0-4.54 3.7-8.23 8.24-8.23 4.54 0 8.23 3.69 8.23 8.23 0 4.54-3.69 8.24-8.23 8.24Zm4.13-5.77c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.47-1.75-1.64-2.05-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.01-1.04 2.47s1.06 2.86 1.21 3.06c.15.2 2.09 3.2 5.07 4.49.71.31 1.26.49 1.69.63.71.23 1.36.19 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.42-.07-.13-.27-.2-.57-.35Z"/></svg>';
+
+    function aboutSection() {
+        return '<div class="section"><div class="list">' +
+            '<button type="button" class="row about-row" data-about>' +
+            '<span class="about-ico" aria-hidden="true">' + ABOUT_ICON + '</span>' +
+            '<span class="t"><b>عن المكتبة</b><small>د. المقداد إبراهيم · تواصل ومتابعة</small></span>' +
+            '<span class="chev" aria-hidden="true">›</span>' +
+            '</button></div></div>';
+    }
+
+    function openAbout() {
+        sheetBody.innerHTML = '<h3 id="sheet-title">عن المكتبة</h3>' +
+            '<p class="meta">د. المقداد إبراهيم · طبيب سوداني وكاتب</p>' +
+            '<p class="about-bio">' + esc(ABOUT_BIO) + '</p>' +
+            '<div class="list">' +
+            '<a class="row contact-row" href="' + ABOUT_FB + '" target="_blank" rel="noopener">' +
+            '<span class="ico fb" aria-hidden="true">' + ABOUT_FB_ICON + '</span>' +
+            '<span class="t"><b>صفحة الفيسبوك</b><small>تابع آخر المنشورات</small></span>' +
+            '<span class="chev" aria-hidden="true">›</span></a>' +
+            '<a class="row contact-row" href="' + ABOUT_WA + '" target="_blank" rel="noopener">' +
+            '<span class="ico wa" aria-hidden="true">' + ABOUT_WA_ICON + '</span>' +
+            '<span class="t"><b>واتساب مباشر</b><small class="ltr">+249 92 882 2158</small></span>' +
+            '<span class="chev" aria-hidden="true">›</span></a>' +
+            '</div>';
+        sheet.hidden = false;
+        sheet.classList.remove('open');
+        requestAnimationFrame(function () { sheet.classList.add('open'); });
+        document.body.style.overflow = 'hidden';
+    }
+
     function subjectCard(s) {
         var count = state.bySubject[s.name] || 0;
         return '<a class="year-card subject-tile" href="#/s/' + encodeURIComponent(s.name) + '">' +
@@ -633,6 +671,7 @@
             recentSection() +
             queueCard + mineCard +
             sectionButtons() +
+            aboutSection() +
             trendingSection() +
             (latest ? '<div class="section"><div class="section-head"><h2>أحدث المحاضرات</h2><a class="more" href="#/browse">الكل</a></div><div class="list">' + latest + '</div></div>' : '');
     }
@@ -2479,6 +2518,8 @@
             toggleFav(favEl.getAttribute('data-fav'));
             return;
         }
+
+        if (target.closest('[data-about]')) { openAbout(); return; }
 
         var rowEl = target.closest('[data-lecture]');
         if (rowEl) {
