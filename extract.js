@@ -156,7 +156,7 @@
                     onProgress({ stage: 'ocr', page: n, pages: total });
                     var oc = await renderPage(page, OCR_W);
                     var res = await ocrCanvas(oc, opts);
-                    rec.text = core.clean(res.text || '');
+                    rec.text = core.cleanOcr(core.clean(res.text || ''));
                     rec.source = 'ocr';
                     rec.conf = res.conf == null ? null : Math.round(res.conf * 10) / 10;
                     ocrPages++;
@@ -225,7 +225,7 @@
         var blob = await canvasToBlob(c);
         onProgress({ stage: 'ocr', page: 1, pages: 1 });
         var res = await ocrCanvas(c, opts);
-        var text = core.clean(res.text || '');
+        var text = core.cleanOcr(core.clean(res.text || ''));
         var q = quality(text);
         return {
             pages: [{ no: 1, text: text, source: 'ocr', conf: res.conf == null ? null : Math.round(res.conf * 10) / 10, visual: { blob: blob, w: c.width, h: c.height } }],

@@ -1000,21 +1000,104 @@
         return '';
     }
 
+    // سطر شكله عنوان؟ (قصير، مش جملة كاملة، أو مرقّم)
+    function looksHeading(line, next) {
+        var t = String(line || '').trim();
+        if (!t || t.length > 80) return false;
+        if (/[.،,;]$/.test(t)) return false;
+        if (/^([0-9٠-٩]+|[أ-ي]|[IVXivx]+)[.)\-–]\s*\S/.test(t) && t.length < 62) return true;
+        if (/^[•\-*–]\s+/.test(t) && t.length < 62) return true;
+        if (/:$/.test(t) && t.length < 62) return true;
+        if (/^[A-Z][A-Z\s&:()\/-]{3,}$/.test(t) && t.length < 62) return true;
+        if (t.length < 46 && next && String(next).trim().length > t.length * 1.7) return true;
+        return false;
+    }
+
     function pageBlock(p) {
         var head = '<div class="pg-head"><span>صفحة ' + arNum(p.no) + '</span>' +
             (p.source === 'ocr' ? '<span class="chip ocr">مقروء آلياً' + (p.conf ? ' · ' + Math.round(p.conf) + '٪' : '') + '</span>' : '') +
             '</div>';
         var lines = String(p.text || '').split('\n').filter(function (l) { return l.trim(); });
         var txt = lines.length
-            ? lines.map(function (line) {
+            ? lines.map(function (line, i) {
                 var rtl = /[\u0600-\u06FF]/.test(line);
-                return '<p dir="' + (rtl ? 'rtl' : 'ltr') + '">' + esc(line) + '</p>';
+                var isH = looksHeading(line, lines[i + 1]);
+                return '<p dir="' + (rtl ? 'rtl' : 'ltr') + '"' + (isH ? ' class="h"' : '') + '>' + esc(line) + '</p>';
             }).join('')
             : '<p class="muted small">ما في نص في الصفحة دي.</p>';
         var vis = p.visual
             ? '<figure class="pg-visual" data-visual="' + p.no + '"><div class="ph">بنحمّل صورة الصفحة…</div></figure>'
             : '';
         return '<section class="pg" data-page="' + p.no + '">' + head + '<div class="pg-text">' + txt + '</div>' + vis + '</section>';
+    }
+
+    /* ---------- أسئلة مرشحة من نص المحاضرة نفسه ---------- */
+
+    function splitSentences(t) {
+        var out = [], cur = '';
+        for (var i = 0; i < t.length; i++) {
+            cur += t[i];
+            if ('.!?؟'.indexOf(t[i]) !== -1 && (i + 1 >= t.length || /\s/.test(t[i + 1]))) {
+                if (cur.trim()) out.push(cur.trim());
+                cur = '';
+            }
+        }
+        if (cur.trim()) out.push(cur.trim());
+        return out;
+    }
+
+    function buildQuestions(pages) {
+        var qs = [], seen = {};
+        function push(q, a, page) {
+            var k = norm(q).slice(0, 40);
+            if (!a || a.length < 14 || seen[k]) return;
+            seen[k] = 1;
+            qs.push({ q: q, a: a, page: page });
+        }
+        pages.forEach(function (p) {
+            var text = String(p.text || '');
+            if (!text) return;
+            var sentences = splitSentences(text.replace(/\n+/g, ' '));
+            sentences.forEach(function (s) {
+                var m = s.match(/^(.{5,90}?)\s+(is defined as|refers to|is a |is an |means |هو |هي |يعني |عبارة عن)\s*(.{15,220})$/i);
+                if (m) push('عرّف: ' + m[1].trim() + '؟', s, p.no);
+                var c = s.match(/^(.{5,80}?)\s+(is caused by|are caused by|causes |cause |due to|نتيجة |بسبب |أسباب )\s*(.{12,220})$/i);
+                if (c) push('شنو سبب/أسباب: ' + c[1].trim() + '؟', s, p.no);
+                var k2 = s.match(/^(.{5,80}?)\s+(is classified into|are classified into|types of|classified as|أنواع |يقسم |تنقسم |تصنيف )\s*(.{12,220})$/i);
+                if (k2) push('اذكر أنواع/تصنيف: ' + k2[1].trim() + '؟', s, p.no);
+            });
+            var lines = text.split('\n');
+            var heading = '';
+            for (var h = 0; h < lines.length; h++) {
+                if (looksHeading(lines[h], lines[h + 1])) { heading = lines[h].trim(); break; }
+            }
+            var group = [];
+            function flush() {
+                if (group.length >= 3) {
+                    push(heading ? ('اذكر النقاط اللي تحت «' + heading + '»') : ('اذكر ' + arNum(group.length) + ' نقط من صفحة ' + arNum(p.no)),
+                        group.join(' · '), p.no);
+                }
+                group = [];
+            }
+            lines.forEach(function (ln) {
+                if (/^\s*([0-9٠-٩]+|[•\-–*])[.)\-–]?\s+\S/.test(ln)) {
+                    group.push(ln.replace(/^\s*([0-9٠-٩]+|[•\-–*])[.)\-–]?\s+/, '').trim());
+                } else flush();
+            });
+            flush();
+        });
+        return qs.slice(0, 12);
+    }
+
+    function questionsBlock(pages) {
+        var qs = buildQuestions(pages);
+        if (!qs.length) return '';
+        return '<section class="pg qs"><div class="pg-head"><span>أسئلة مرشحة</span><span class="chip ocr">من نص المحاضرة</span></div>' +
+            '<p class="hintline">الأسئلة دي متولّدة من نص المحاضرة نفسه على جهازك — مش من الدكتور، ومش توقّع حقيقي للامتحان. استخدمها للمراجعة، والإجابة ورقم صفحتها تحت كل سؤال.</p>' +
+            qs.map(function (x, i) {
+                return '<details class="q"><summary><span class="qn">' + arNum(i + 1) + '</span>' + esc(x.q) + '</summary>' +
+                    '<div class="qa"><p>' + esc(x.a) + '</p><small>صفحة ' + arNum(x.page) + '</small></div></details>';
+            }).join('') + '</section>';
     }
 
     async function openReader(lecture, pageNo) {
@@ -1040,7 +1123,7 @@
             body.innerHTML = '<div class="empty"><b>ما في نص محفوظ للمحاضرة دي</b>لو فيها ملف أصلي، افتحه من الورقة.</div>';
             return;
         }
-        body.innerHTML = textStatusNote(lecture, pages) + pages.map(pageBlock).join('');
+        body.innerHTML = textStatusNote(lecture, pages) + pages.map(pageBlock).join('') + questionsBlock(pages);
         body.scrollTop = 0;
         lazyVisuals(lecture, body, pages);
         if (pageNo) {

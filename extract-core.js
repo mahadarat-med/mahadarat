@@ -155,6 +155,23 @@
             .toLowerCase();
     }
 
+    // تنضيف نص القراءة الآلية: نشيل السطور اللي مش نص، ونصلّح ترتيب لام-ألف.
+    // ما بنغيّرش كلمة ولا بنخمّن حرف.
+    function cleanOcr(text) {
+        var lines = String(text || '').split('\n');
+        var out = [];
+        for (var i = 0; i < lines.length; i++) {
+            var l = lines[i].replace(/\s+$/, '');
+            var letters = (l.match(/[\u0600-\u06FF A-Za-z0-9]/g) || []).length;
+            var solid = l.replace(/\s/g, '').length;
+            if (solid && letters / solid < 0.55) continue;
+            if (solid < 2) continue;
+            l = l.replace(/ا([أإآ])ل/g, 'ال$1');
+            out.push(l);
+        }
+        return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    }
+
     function clean(s) {
         return String(s || '').replace(BIDI, '').replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').replace(/[ \t]+$/gm, '').trim();
     }
@@ -163,6 +180,7 @@
         itemsToText: itemsToText,
         normSearch: normSearch,
         clean: clean,
+        cleanOcr: cleanOcr,
         emptyish: emptyish,
         hasPresentation: hasPresentation,
         countArabic: countArabic
