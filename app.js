@@ -1593,9 +1593,9 @@
         if (parts[0] === 'case-new') wireCaseSubject();
         if (parts[0] === 'notify') paintPushState();
         if (parts[0] === 'review' && api.isAdmin) paintReach();
-        /* v71 — زر الإضافة الدائري بيظهر في صفحات المحتوى بس (الرئيسية، المواد، المفضلة) */
+        /* v72 — زر الإضافة الدائري في صفحات المحتوى: الرئيسية، المواد، المفضلة، وقسم Cases & Problems */
         if (fabEl) {
-            var contentPage = !parts.length || parts[0] === 'browse' || parts[0] === 's' || parts[0] === 'favorites';
+            var contentPage = !parts.length || parts[0] === 'browse' || parts[0] === 's' || parts[0] === 'favorites' || parts[0] === 'cases';
             fabEl.hidden = !contentPage;
         }
 
@@ -2535,7 +2535,17 @@
 
         if (target.closest('[data-install]')) { promptInstall(); return; }
 
-        if (target.closest('[data-fab-add]')) { location.hash = '#/add'; return; }
+        if (target.closest('[data-fab-add]')) {
+            /* v72 — جوّه قسم Cases & Problems الزر بيفتح «أضف حالة» بالمادة محدّدة */
+            var fp = parseRoute();
+            if (fp[0] === 'cases') {
+                var cs = fp[1] || encodeURIComponent((CFG.SUBJECTS && CFG.SUBJECTS[0] ? CFG.SUBJECTS[0].name : ''));
+                location.hash = '#/case-new/' + cs;
+            } else {
+                location.hash = '#/add';
+            }
+            return;
+        }
 
         if (target.closest('[data-clear-recent]')) {
             writeRecent([]);
