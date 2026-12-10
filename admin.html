@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة رفع المحاضرات</title>
+<meta name="theme-color" content="#0f766e">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .wrap{max-width:640px;margin:0 auto;padding:16px 14px 60px}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:13px;font-weight:600;margin-bottom:4px;color:var(--ink-2)}
+  .field input,.field select,.field textarea{
+    width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;
+    padding:10px 12px;font:inherit;font-size:15px;background:#fff;color:var(--ink);
+  }
+  .field textarea{min-height:120px;font-family:ui-monospace,monospace;font-size:12.5px;direction:ltr;text-align:left}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .hintline{font-size:12.5px;color:var(--ink-2);margin-top:4px}
+  .step{counter-increment:step}
+  .files-list{font-size:13px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+  .files-list code{background:var(--bg);padding:1px 6px;border-radius:6px;direction:ltr;display:inline-block}
+  .ok{color:var(--teal);font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="crumbs"><a href="index.html">← رجوع للتطبيق</a></div>
+  <h1 class="page-title">لوحة رفع المحاضرات</h1>
+  <p class="page-sub">أداة بسيطة: تختار الملف، تكتب بيانات المحاضرة، والتطبيق يجهّز لك قائمة محدّثة. ما في سيرفر، ولا حساب.</p>
+
+  <div class="notice"><span aria-hidden="true">ℹ️</span><span>الخطوات: (١) املأ البيانات واختار الملف. (٢) نزّل <b>lectures.json</b> الجديد. (٣) ارفع الملف نفسه لمجلد <b>files</b> بنفس الاسم، واستبدل <b>data/lectures.json</b>. (٤) ارفع التعديل على الاستضافة.</span></div>
+
+  <div class="card">
+    <h3>بيانات المحاضرة</h3>
+    <div class="field">
+      <label for="f-year">السنة</label>
+      <select id="f-year"></select>
+    </div>
+    <div class="field">
+      <label for="f-subject">المادة</label>
+      <select id="f-subject"></select>
+    </div>
+    <div class="field">
+      <label for="f-title">عنوان المحاضرة</label>
+      <input id="f-title" placeholder="مثال: الالتهاب: الأنواع والمراحل">
+    </div>
+    <div class="field">
+      <label for="f-doctor">اسم الدكتور</label>
+      <input id="f-doctor" placeholder="د. ...">
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label for="f-date">التاريخ</label>
+        <input id="f-date" type="date">
+      </div>
+      <div class="field">
+        <label for="f-type">النوع</label>
+        <select id="f-type">
+          <option value="pdf">PDF / ملزمة</option>
+          <option value="slides">سلايدات</option>
+          <option value="audio">تسجيل صوتي</option>
+          <option value="video">فيديو</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label for="f-file">ملف المحاضرة</label>
+      <input id="f-file" type="file" accept=".pdf,.mp3,.m4a,.mp4,.ppt,.pptx,.doc,.docx">
+      <p class="hintline" id="file-hint">اختار الملف عشان نعرف حجمه واسمه.</p>
+    </div>
+    <div class="btn-row">
+      <button class="btn primary" id="add-btn">أضف المحاضرة للقائمة</button>
+      <button class="btn" id="reset-btn">امسح اللي أضفته</button>
+    </div>
+    <p class="hintline" id="count-line"></p>
+  </div>
+
+  <div class="card">
+    <h3>الملفات اللي لازم ترفعها</h3>
+    <div class="files-list" id="files-out">ما في ملفات لسع.</div>
+  </div>
+
+  <div class="card">
+    <h3>ملف البيانات المحدّث</h3>
+    <p class="hintline">نزّل الملف ده وحلّ محل <b>data/lectures.json</b> في مجلد التطبيق.</p>
+    <div class="btn-row">
+      <button class="btn primary" id="download-btn">نزّل lectures.json</button>
+      <button class="btn" id="copy-btn">انسخ الإدخالات</button>
+    </div>
+    <div class="field" style="margin-top:12px">
+      <textarea id="preview" readonly spellcheck="false"></textarea>
+    </div>
+  </div>
+
+  <p class="muted">الأداة بتخزّن شغلك في المتصفح (localStorage) لحد ما تنزّل الملف. لو مسحت بيانات المتصفح بيروح.</p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'admin-draft-v1';
+  var data = null;
+  var draft = [];
+
+  var el = function (id) { return document.getElementById(id); };
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function slug(s) {
+    return String(s || '').toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  }
+
+  function fmtSize(b) {
+    if (!b) return '—';
+    if (b < 1024 * 1024) return Math.round(b / 1024) + ' ك.ب';
+    return (b / (1024 * 1024)).toFixed(1) + ' م.ب';
+  }
+
+  fetch('data/lectures.json').then(function (r) { return r.json(); }).then(function (d) {
+    data = d;
+    var ySel = el('f-year');
+    d.years.forEach(function (y) {
+      var o = document.createElement('option');
+      o.value = y.id; o.textContent = y.name;
+      ySel.appendChild(o);
+    });
+    ySel.addEventListener('change', fillSubjects);
+    fillSubjects();
+    el('f-date').value = new Date().toISOString().slice(0, 10);
+    var saved = localStorage.getItem(KEY);
+    if (saved) { try { draft = JSON.parse(saved); } catch (e) { draft = []; } }
+    paint();
+  }).catch(function () {
+    el('count-line').textContent = 'ما قدرنا نقرأ data/lectures.json. افتح الصفحة من داخل مجلد التطبيق.';
+  });
+
+  function fillSubjects() {
+    var yid = el('f-year').value;
+    var sSel = el('f-subject');
+    sSel.innerHTML = '';
+    data.subjects.filter(function (s) { return s.year === yid; }).forEach(function (s) {
+      var o = document.createElement('option');
+      o.value = s.id; o.textContent = s.name;
+      sSel.appendChild(o);
+    });
+  }
+
+  var picked = null;
+  el('f-file').addEventListener('change', function (ev) {
+    picked = ev.target.files && ev.target.files[0] ? ev.target.files[0] : null;
+    if (!picked) { el('file-hint').textContent = 'اختار الملف عشان نعرف حجمه واسمه.'; return; }
+    el('file-hint').textContent = picked.name + ' · ' + fmtSize(picked.size);
+    if (picked.size > 15 * 1024 * 1024) {
+      el('file-hint').textContent += ' — الملف كبير. الأفضل تضغطه قبل الرفع (شوف README).';
+    }
+  });
+
+  function extOf(name) {
+    var m = /\.([a-z0-9]+)$/i.exec(name || '');
+    return m ? m[1].toLowerCase() : 'pdf';
+  }
+
+  el('add-btn').addEventListener('click', function () {
+    var title = el('f-title').value.trim();
+    var doctor = el('f-doctor').value.trim();
+    if (!title || !doctor) { alert('اكتب عنوان المحاضرة واسم الدكتور.'); return; }
+    var type = el('f-type').value;
+    var date = el('f-date').value || new Date().toISOString().slice(0, 10);
+    var id = (slug(title) || 'lecture') + '-' + date.replace(/-/g, '');
+    var ext = picked ? extOf(picked.name) : (type === 'audio' ? 'mp3' : type === 'video' ? 'mp4' : 'pdf');
+    var size = picked ? picked.size : 0;
+
+    draft.push({
+      id: id,
+      subject: el('f-subject').value,
+      title: title,
+      doctor: doctor,
+      date: date,
+      type: type,
+      file: 'files/' + id + '.' + ext,
+      size: size,
+      duration: null,
+      permission: 'granted',
+      sourceName: picked ? picked.name : ''
+    });
+    localStorage.setItem(KEY, JSON.stringify(draft));
+    el('f-title').value = '';
+    picked = null;
+    el('f-file').value = '';
+    el('file-hint').textContent = 'اختار الملف عشان نعرف حجمه واسمه.';
+    paint();
+  });
+
+  el('reset-btn').addEventListener('click', function () {
+    if (!draft.length) return;
+    if (!confirm('تمسح كل الإدخالات اللي أضفتها؟')) return;
+    draft = [];
+    localStorage.removeItem(KEY);
+    paint();
+  });
+
+  function merged() {
+    var base = JSON.parse(JSON.stringify(data));
+    draft.forEach(function (d) {
+      var copy = Object.assign({}, d);
+      delete copy.sourceName;
+      base.lectures.push(copy);
+    });
+    base.updated = new Date().toISOString().slice(0, 10);
+    return base;
+  }
+
+  function paint() {
+    el('count-line').textContent = draft.length ? ('أضفت ' + draft.length + ' محاضرة.') : 'ما أضفت شي لسع.';
+    el('files-out').innerHTML = draft.length
+      ? draft.map(function (d) {
+          return '<div style="margin-bottom:8px"><code>' + esc(d.file) + '</code><br><small>من: ' +
+            esc(d.sourceName || '—') + ' · ' + fmtSize(d.size) + ' · غيّر اسم ملفك لـ <code>' +
+            esc(d.file.split('/').pop()) + '</code></small></div>';
+        }).join('')
+      : 'ما في ملفات لسع.';
+    el('preview').value = draft.length ? JSON.stringify(draft.map(function (d) {
+      var c = Object.assign({}, d); delete c.sourceName; return c;
+    }), null, 1) : '';
+  }
+
+  el('download-btn').addEventListener('click', function () {
+    if (!data) return;
+    var blob = new Blob([JSON.stringify(merged(), null, 1)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'lectures.json';
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 30000);
+  });
+
+  el('copy-btn').addEventListener('click', function () {
+    var ta = el('preview');
+    ta.removeAttribute('readonly');
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    ta.setAttribute('readonly', 'readonly');
+    el('count-line').textContent = ok ? 'اتنسخ ✓' : 'ما قدرنا ننسخ، اختار النص يدوي.';
+  });
+})();
+</script>
+</body>
+</html>

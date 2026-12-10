@@ -93,13 +93,8 @@
         return 'x' + Math.random().toString(36).slice(2) + Date.now().toString(36);
     }
 
-    function yearName(id) {
-        var y = (CFG.YEARS || []).filter(function (item) { return item.id === id; })[0];
-        return y ? y.name : id;
-    }
-
-    function subjectsOf(yearId) {
-        return (CFG.SUBJECTS || []).filter(function (s) { return s.year === yearId; });
+    function subjectsOf() {
+        return (CFG.SUBJECTS || []);
     }
 
     function keyFor(lecture) {
@@ -176,12 +171,9 @@
     /* ------------------------- تحميل البيانات ------------------------- */
 
     function recompute() {
-        state.byYear = {};
         state.bySubject = {};
         state.lectures.forEach(function (l) {
-            state.byYear[l.year] = (state.byYear[l.year] || 0) + 1;
-            var k = l.year + '|' + l.subject;
-            state.bySubject[k] = (state.bySubject[k] || 0) + 1;
+            state.bySubject[l.subject] = (state.bySubject[l.subject] || 0) + 1;
         });
     }
 
@@ -272,13 +264,11 @@
             statusBadge(lecture) + '</span>' + action + '</button>';
     }
 
-    function yearCard(y) {
-        var count = state.byYear[y.id] || 0;
-        var subs = subjectsOf(y.id).length;
-        var num = (CFG.YEARS || []).map(function (x) { return x.id; }).indexOf(y.id) + 1;
-        return '<a class="year-card" href="#/y/' + y.id + '">' +
-            '<span class="year-num">' + arNum(num) + '</span>' +
-            '<span class="t"><b>' + esc(y.name) + '</b><small>' + subs + ' مواد · ' + count + ' محاضرة</small></span>' +
+    function subjectCard(s) {
+        var count = state.bySubject[s.name] || 0;
+        return '<a class="year-card subject-tile" href="#/s/' + encodeURIComponent(s.name) + '">' +
+            '<span class="year-num">' + esc(s.short || s.name.charAt(0)) + '</span>' +
+            '<span class="t"><b>' + esc(s.name) + '</b><small>' + count + ' محاضرة</small></span>' +
             '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>' +
             '</a>';
     }
@@ -301,64 +291,38 @@
         return (api.mode === 'demo' ? '<div class="notice small"><span>وضع العرض المحلي: البيانات على جهازك، مافيش سيرفر ولا حساب حقيقي.</span></div>' : '') +
             offlineNote() +
             '<h1 class="page-title">' + (first ? 'أهلاً ' + esc(first) : 'المكتبة') + '</h1>' +
-            '<p class="page-sub">' + state.lectures.length + ' محاضرة منشورة · ' + (CFG.SUBJECTS || []).length + ' مادة</p>' +
+            '<p class="page-sub">' + state.lectures.length + ' محاضرة منشورة في ' + (CFG.SUBJECTS || []).length + ' مواد</p>' +
             queueCard + mineCard +
             '<div class="btn-row" style="margin:0 0 18px"><a class="btn primary block" href="#/add">أضف محاضرة للمكتبة</a></div>' +
-            '<div class="section"><div class="section-head"><h2>السنين</h2></div><div class="grid">' +
-            (CFG.YEARS || []).map(yearCard).join('') + '</div></div>' +
+            '<div class="section"><div class="section-head"><h2>المواد</h2><a class="more" href="#/browse">الكل</a></div><div class="grid">' +
+            (CFG.SUBJECTS || []).map(subjectCard).join('') + '</div></div>' +
             (latest ? '<div class="section"><div class="section-head"><h2>أحدث المحاضرات</h2><a class="more" href="#/browse">الكل</a></div><div class="list">' + latest + '</div></div>' : '');
     }
 
     function viewBrowse() {
-        var body = (CFG.YEARS || []).map(function (y) {
-            var subs = subjectsOf(y.id).map(function (s) {
-                var n = state.bySubject[y.id + '|' + s.name] || 0;
-                return '<a class="subject-card" href="#/s/' + y.id + '/' + encodeURIComponent(s.name) + '">' +
-                    '<span class="t"><b>' + esc(s.name) + '</b><small>' + n + ' محاضرة</small></span>' +
-                    '<span class="count">' + n + '</span></a>';
-            }).join('');
-            return '<div class="section"><div class="section-head"><h2>' + esc(y.name) + '</h2>' +
-                '<a class="more" href="#/y/' + y.id + '">المحاضرات</a></div><div class="grid">' + subs + '</div></div>';
-        }).join('');
-        return offlineNote() + '<h1 class="page-title">المواد بالسنة</h1><p class="page-sub">اختار سنتك، بعدين المادة.</p>' + body;
+        return offlineNote() +
+            '<h1 class="page-title">المواد</h1>' +
+            '<p class="page-sub">' + (CFG.SUBJECTS || []).length + ' مواد سريرية</p>' +
+            '<div class="grid">' + (CFG.SUBJECTS || []).map(subjectCard).join('') + '</div>';
     }
 
-    function viewYear(id) {
-        var y = (CFG.YEARS || []).filter(function (item) { return item.id === id; })[0];
-        if (!y) return notFound();
-        var subs = subjectsOf(id).map(function (s) {
-            var n = state.bySubject[id + '|' + s.name] || 0;
-            return '<a class="subject-card" href="#/s/' + id + '/' + encodeURIComponent(s.name) + '">' +
-                '<span class="t"><b>' + esc(s.name) + '</b><small>' + n + ' محاضرة</small></span>' +
-                '<span class="count">' + n + '</span></a>';
-        }).join('');
-        return crumbs([{ label: 'السنين', href: '#/browse' }, { label: y.name }]) +
-            '<h1 class="page-title">' + esc(y.name) + '</h1>' +
-            '<p class="page-sub">' + subjectsOf(id).length + ' مواد</p><div class="grid">' + subs + '</div>';
-    }
-
-    function viewSubject(yearId, subject) {
-        var list = state.lectures.filter(function (l) { return l.year === yearId && l.subject === subject; });
+    function viewSubject(subject) {
+        var list = state.lectures.filter(function (l) { return l.subject === subject; });
         return crumbs([
-            { label: 'السنين', href: '#/browse' },
-            { label: yearName(yearId), href: '#/y/' + yearId },
+            { label: 'المواد', href: '#/browse' },
             { label: subject }
         ]) +
             '<h1 class="page-title">' + esc(subject) + '</h1>' +
-            '<p class="page-sub">' + esc(yearName(yearId)) + ' · ' + list.length + ' محاضرة</p>' +
+            '<p class="page-sub">' + list.length + ' محاضرة</p>' +
             (list.length
                 ? '<div class="list">' + list.map(function (l) { return lectureRow(l); }).join('') + '</div>'
                 : '<div class="empty"><b>ما في محاضرات منشورة للمادة دي لسع</b>لو عندك محاضرة، ضيفها وهيظهر بعد موافقة المشرف.</div>');
     }
 
     function viewAdd() {
-        var years = (CFG.YEARS || []).map(function (y) {
-            return '<option value="' + y.id + '">' + esc(y.name) + '</option>';
-        }).join('');
         return '<h1 class="page-title">أضف محاضرة</h1>' +
             '<p class="page-sub">طلبك بيروح للمشرف. ما بيظهرش لحد غير بعد الموافقة.</p>' +
             '<div class="card">' +
-            '<div class="field"><label for="a-year">السنة</label><select id="a-year">' + years + '</select></div>' +
             '<div class="field"><label for="a-subject">المادة</label><select id="a-subject"></select></div>' +
             '<div class="field"><label for="a-title">عنوان المحاضرة</label><input id="a-title" placeholder="مثال: الالتهاب: الأنواع والمراحل"></div>' +
             '<div class="field"><label for="a-doctor">اسم الدكتور</label><input id="a-doctor" placeholder="د. ..."></div>' +
@@ -467,7 +431,7 @@
     function viewSearch() {
         var q = norm(state.q);
         var results = state.lectures.filter(function (l) {
-            return norm([l.title, l.doctor, l.subject, yearName(l.year), (TYPES[l.kind] || {}).label].join(' ')).indexOf(q) !== -1;
+            return norm([l.title, l.doctor, l.subject, (TYPES[l.kind] || {}).label].join(' ')).indexOf(q) !== -1;
         });
         return '<h1 class="page-title">نتيجة البحث</h1>' +
             '<p class="page-sub">«' + esc(state.q) + '» · ' + results.length + ' محاضرة</p>' +
@@ -489,7 +453,7 @@
     function tabsFor(active) {
         var items = [
             { id: 'home', label: 'الرئيسية', href: '#/', icon: '<path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4v-5H9v5H5a1 1 0 0 1-1-1z"/>' },
-            { id: 'browse', label: 'السنين', href: '#/browse', icon: '<path d="M4 6h16M4 12h16M4 18h10"/>' },
+            { id: 'browse', label: 'المواد', href: '#/browse', icon: '<path d="M4 6h16M4 12h16M4 18h10"/>' },
             { id: 'add', label: 'أضف', href: '#/add', icon: '<path d="M12 5v14M5 12h14"/>' }
         ];
         if (api.isAdmin) {
@@ -531,10 +495,8 @@
             html = viewHome();
         } else if (parts[0] === 'browse') {
             html = viewBrowse(); active = 'browse';
-        } else if (parts[0] === 'y') {
-            html = viewYear(parts[1]); active = 'browse';
         } else if (parts[0] === 's') {
-            html = viewSubject(parts[1], decodeURIComponent(parts[2] || '')); active = 'browse';
+            html = viewSubject(decodeURIComponent(parts[1] || '')); active = 'browse';
         } else if (parts[0] === 'add') {
             html = viewAdd(); active = 'add';
         } else if (parts[0] === 'mine') {
@@ -574,22 +536,19 @@
     /* ------------------------- نموذج الإضافة ------------------------- */
 
     function fillSubjectSelect() {
-        var yearSel = document.getElementById('a-year');
         var subSel = document.getElementById('a-subject');
-        if (!yearSel || !subSel) return;
-        subSel.innerHTML = subjectsOf(yearSel.value).map(function (s) {
+        if (!subSel) return;
+        subSel.innerHTML = subjectsOf().map(function (s) {
             return '<option value="' + esc(s.name) + '">' + esc(s.name) + '</option>';
         }).join('');
     }
 
     function wireAddForm() {
-        var yearSel = document.getElementById('a-year');
         var dateEl = document.getElementById('a-date');
         var fileEl = document.getElementById('a-file');
         var hint = document.getElementById('a-file-hint');
         if (dateEl) dateEl.value = new Date().toISOString().slice(0, 10);
         fillSubjectSelect();
-        if (yearSel) yearSel.addEventListener('change', fillSubjectSelect);
         if (fileEl) fileEl.addEventListener('change', function () {
             var f = fileEl.files && fileEl.files[0];
             if (!f) return;
@@ -607,7 +566,6 @@
         var file = (document.getElementById('a-file').files || [])[0];
         var title = document.getElementById('a-title').value.trim();
         var doctor = document.getElementById('a-doctor').value.trim();
-        var year = document.getElementById('a-year').value;
         var subject = document.getElementById('a-subject').value;
         var date = document.getElementById('a-date').value || new Date().toISOString().slice(0, 10);
         var kind = document.getElementById('a-kind').value;
@@ -636,7 +594,7 @@
             });
             progress.textContent = 'بنحفظ الطلب…';
             await api.createLecture({
-                year: year,
+                year: 'clinical',
                 subject: subject,
                 title: title,
                 doctor: doctor,
@@ -670,7 +628,7 @@
         var saved = isDownloaded(lecture);
         var isMedia = lecture.kind === 'audio' || lecture.kind === 'video';
         var html = '<h3 id="sheet-title">' + esc(lecture.title) + '</h3>' +
-            '<p class="meta">' + esc(lecture.subject) + ' · ' + esc(yearName(lecture.year)) + '</p>' +
+            '<p class="meta">' + esc(lecture.subject) + '</p>' +
             '<dl class="kv">' +
             '<dt>الدكتور</dt><dd>' + esc(lecture.doctor) + '</dd>' +
             '<dt>التاريخ</dt><dd>' + esc(fmtDate(lecture.lecture_date)) + '</dd>' +
@@ -692,19 +650,13 @@
                 : (saved ? 'الملف محفوظ على جهازك، بيفتح بدون إنترنت.' : 'لو حمّلته مرة، بيفتح بدون إنترنت بعد كده.')) + '</p>';
 
         if (mode === 'review') {
-            var yearOpts = (CFG.YEARS || []).map(function (y) {
-                return '<option value="' + y.id + '"' + (y.id === lecture.year ? ' selected' : '') + '>' + esc(y.name) + '</option>';
-            }).join('');
-            var subOpts = subjectsOf(lecture.year).map(function (s) {
+            var subOpts = subjectsOf().map(function (s) {
                 return '<option value="' + esc(s.name) + '"' + (s.name === lecture.subject ? ' selected' : '') + '>' + esc(s.name) + '</option>';
             }).join('');
             html += '<hr class="rule">' +
                 '<div class="field"><label for="ed-title">العنوان</label><input id="ed-title" value="' + esc(lecture.title) + '"></div>' +
                 '<div class="field"><label for="ed-doctor">الدكتور</label><input id="ed-doctor" value="' + esc(lecture.doctor) + '"></div>' +
-                '<div class="row2">' +
-                '<div class="field"><label for="ed-year">السنة</label><select id="ed-year">' + yearOpts + '</select></div>' +
                 '<div class="field"><label for="ed-subject">المادة</label><select id="ed-subject">' + subOpts + '</select></div>' +
-                '</div>' +
                 '<div class="row2">' +
                 '<div class="field"><label for="ed-date">التاريخ</label><input id="ed-date" type="date" value="' + esc(String(lecture.lecture_date).slice(0, 10)) + '"></div>' +
                 '<div class="field"><label for="ed-kind">النوع</label><select id="ed-kind">' +
@@ -725,15 +677,6 @@
         sheet.hidden = false;
         document.body.style.overflow = 'hidden';
 
-        var yearSel = document.getElementById('ed-year');
-        if (yearSel) {
-            yearSel.addEventListener('change', function () {
-                var subSel = document.getElementById('ed-subject');
-                subSel.innerHTML = subjectsOf(yearSel.value).map(function (s) {
-                    return '<option value="' + esc(s.name) + '">' + esc(s.name) + '</option>';
-                }).join('');
-            });
-        }
     }
 
     function closeSheet() {
@@ -779,7 +722,7 @@
             await api.updateLecture(lecture.id, {
                 title: document.getElementById('ed-title').value.trim(),
                 doctor: document.getElementById('ed-doctor').value.trim(),
-                year: document.getElementById('ed-year').value,
+                year: lecture.year || 'clinical',
                 subject: document.getElementById('ed-subject').value,
                 lecture_date: document.getElementById('ed-date').value,
                 kind: document.getElementById('ed-kind').value,

@@ -288,3 +288,152 @@ main:focus{outline:none}
 .alert-card.soft b{color:#6a4d10}
 .rule{border:0;border-top:1px solid var(--line);margin:16px 0}
 .notice.small{font-size:12.5px;padding:8px 10px}
+
+/* ============================================================
+   الهوية الجديدة: أخضر طبي هادي، خلفية دافئة، خط IBM Plex Sans Arabic
+   ============================================================ */
+:root{
+  --ink:#12211E;
+  --ink-2:#4A5B57;
+  --ink-3:#788885;
+  --line:#DCE7E2;
+  --bg:#F1F5F2;
+  --card:#FFFFFF;
+  --teal:#0E6A5F;
+  --teal-deep:#0A4A42;
+  --teal-soft:#E3F0EB;
+  --mint:#8FBFB0;
+  --pdf:#A8323C;
+  --pdf-soft:#FBEBEC;
+  --slides:#96570F;
+  --slides-soft:#FBF0E0;
+  --audio:#0E6A5F;
+  --audio-soft:#E3F0EB;
+  --video:#4B4E9E;
+  --video-soft:#ECECF8;
+  --radius:18px;
+  --shadow-1:0 1px 2px rgba(18,33,30,.05), 0 6px 18px rgba(18,33,30,.045);
+  --shadow-2:0 10px 30px rgba(10,74,66,.18);
+}
+
+body{
+  font-family:'Plex Arabic','Noto Sans Arabic',Tahoma,system-ui,-apple-system,sans-serif;
+  font-size:16.5px;
+  line-height:1.85;
+  letter-spacing:0;
+  background:
+    radial-gradient(1200px 400px at 100% -8%, #E7F1EC 0%, rgba(231,241,236,0) 60%),
+    var(--bg);
+  background-attachment:fixed;
+}
+h1,h2,h3,h4{line-height:1.45;letter-spacing:0}
+.page-title{font-size:26px;font-weight:700;color:var(--ink)}
+.page-sub{color:var(--ink-2);font-size:14.5px}
+
+.top{
+  background:linear-gradient(180deg,#0E6A5F 0%,#0B564C 100%);
+  border-bottom:0;
+  padding:12px 14px 14px;
+  box-shadow:0 6px 18px rgba(10,74,66,.18);
+}
+.brand-text h1{color:#fff;font-size:19px;font-weight:700}
+.brand-text p{color:rgba(255,255,255,.8)}
+.logo{
+  background:rgba(255,255,255,.16);
+  border:1px solid rgba(255,255,255,.3);
+  border-radius:14px;
+  color:#fff;
+}
+.install{
+  background:rgba(255,255,255,.14);
+  color:#fff;
+  border:1px solid rgba(255,255,255,.3);
+  border-radius:999px;
+}
+.searchbox{
+  background:#fff;
+  border:1px solid rgba(255,255,255,.5);
+  border-radius:14px;
+  box-shadow:0 2px 6px rgba(10,74,66,.18);
+}
+.searchbox input{color:var(--ink)}
+.searchbox input::placeholder{color:var(--ink-3)}
+
+.card,.row,.alert-card,.empty,.notice{
+  border-radius:var(--radius);
+  border:1px solid var(--line);
+  background:var(--card);
+  box-shadow:var(--shadow-1);
+}
+.row{padding:14px 14px}
+.row:active{transform:scale(.995)}
+.year-card{
+  border-radius:var(--radius);
+  border:1px solid var(--line);
+  background:var(--card);
+  box-shadow:var(--shadow-1);
+  padding:14px 14px;
+}
+.year-card:active{background:#F7FAF8}
+.year-num{
+  background:linear-gradient(160deg,var(--teal) 0%,var(--teal-deep) 100%);
+  color:#fff;
+  border-radius:14px;
+  font-weight:700;
+  font-size:19px;
+  box-shadow:0 4px 12px rgba(10,74,66,.22);
+}
+.subject-tile .t b{font-size:17px}
+.subject-tile .t small{color:var(--ink-2)}
+.subject-card{border-radius:var(--radius);border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow-1)}
+.count{background:var(--teal-soft);color:var(--teal-deep);border-radius:999px;font-weight:700}
+.chev{color:var(--ink-3)}
+.section-head h2{font-size:17px;color:var(--ink)}
+.more{color:var(--teal);font-weight:600}
+
+.btn{border-radius:14px;font-weight:600;letter-spacing:0}
+.btn.primary{background:linear-gradient(180deg,#0E6A5F 0%,#0B564C 100%);color:#fff;box-shadow:0 6px 16px rgba(10,74,66,.22)}
+.btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.btn.danger{background:#FBEBEC;color:var(--pdf);border:1px solid #F0CFD2}
+
+.badge{border-radius:10px;font-weight:700;letter-spacing:0}
+.badge.pdf{background:var(--pdf-soft);color:var(--pdf)}
+.badge.slides{background:var(--slides-soft);color:var(--slides)}
+.badge.audio{background:var(--audio-soft);color:var(--audio)}
+.badge.video{background:var(--video-soft);color:var(--video)}
+.chip{border-radius:999px;font-weight:600}
+.chip.pending{background:#FBF0E0;color:#8A4F0C}
+.chip.approved{background:var(--teal-soft);color:var(--teal-deep)}
+.chip.rejected{background:var(--pdf-soft);color:var(--pdf)}
+
+.sheet-card{border-radius:24px 24px 0 0;box-shadow:var(--shadow-2);border:1px solid var(--line)}
+.sheet-close{border-radius:999px;background:#F1F5F2;color:var(--ink-2)}
+.kv dt{color:var(--ink-2)}
+.kv dd{color:var(--ink);font-weight:600}
+.player{width:100%;border-radius:16px;background:#0B1A17}
+.rule{border:0;border-top:1px solid var(--line)}
+
+.field input,.field select,.field textarea{
+  border-radius:14px;border:1px solid var(--line);background:#fff;color:var(--ink);
+  font-size:16px;padding:12px 14px;
+}
+.field input:focus,.field select:focus,.field textarea:focus{
+  border-color:var(--teal);box-shadow:0 0 0 3px rgba(14,106,95,.12);outline:none;
+}
+.field label{color:var(--ink-2);font-weight:600;font-size:14px}
+
+.tabbar{
+  background:rgba(255,255,255,.96);
+  border-top:1px solid var(--line);
+  box-shadow:0 -6px 20px rgba(18,33,30,.06);
+}
+.tabbar a{color:var(--ink-2);font-size:11.5px}
+.tabbar a[aria-current="page"]{color:var(--teal-deep)}
+
+.net-bar{background:var(--teal-deep);color:#fff}
+
+@media (min-width:900px){
+  .top-row{max-width:900px}
+  main,#app{max-width:900px;margin:0 auto}
+  .page-title{font-size:30px}
+}
