@@ -288,6 +288,38 @@ var api = (function () {
             return true;
         },
 
+        /* ---------------- المفضلة و«رائج الآن» ---------------- */
+
+        async myFavorites() {
+            if (!session) return [];
+            var rows = await request('/rest/v1/rpc/my_favorites', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: '{}'
+            });
+            return Array.isArray(rows) ? rows : [];
+        },
+
+        trending(limit) {
+            return request('/rest/v1/rpc/trending_lectures', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ p_limit: limit || 8 })
+            });
+        },
+
+        addFavorite(lectureId) {
+            return request('/rest/v1/favorites', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+                body: JSON.stringify({ user_id: session.user.id, lecture_id: lectureId })
+            });
+        },
+
+        removeFavorite(lectureId) {
+            return request('/rest/v1/favorites?lecture_id=eq.' + lectureId, { method: 'DELETE' });
+        },
+
         listApproved() {
             return request('/rest/v1/lectures?select=*&status=eq.approved&order=lecture_date.desc&limit=2000');
         },

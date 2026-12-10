@@ -655,3 +655,12 @@ html.e2e{ --sat:max(env(safe-area-inset-top, 0px), 34px); }
 .auth-link.inline{display:inline;font-size:inherit;font-weight:600}
 .auth-lead{font-size:14px;line-height:1.85;color:var(--ink);margin:2px 0 12px}
 .auth-card .btn.block + .btn.block{margin-top:8px}
+
+/* ---------- المفضلة (القلب) ---------- */
+.row .fav{
+  flex:0 0 auto;align-self:center;display:grid;place-items:center;width:34px;height:34px;
+  border-radius:50%;color:#9AA3AF;cursor:pointer;
+}
+.row .fav svg{fill:currentColor}
+.row .fav.on{color:var(--teal)}
+.row .fav:active{background:#eef1f5}

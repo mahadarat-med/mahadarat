@@ -48,6 +48,8 @@
         authNotice: '',
         resetEmail: '',
         recoveryActive: false,
+        favs: new Set(),
+        trending: [],
         cachedList: false,
         textHits: [],
         byYear: {},
@@ -292,6 +294,8 @@
             state.cachedList = !!cached;
         }
         try { state.mine = (await api.listMine()) || []; } catch (e) { state.mine = []; }
+        try { state.favs = new Set((await api.myFavorites()) || []); } catch (e) { state.favs = new Set(); }
+        try { state.trending = (await api.trending(8)) || []; } catch (e) { state.trending = []; }
         if (api.isAdmin) {
             try { state.queue = (await api.listQueue()) || []; } catch (e) { state.queue = []; }
             try { state.users = (await api.listUsers()) || []; } catch (e) { state.users = []; }
@@ -499,11 +503,38 @@
         } catch (e) { }
     }
 
+    var HEART_ON = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+    var HEART_OFF = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M16.5 3c-1.74 0-3.41.81-4.5 2.09C10.91 3.81 9.24 3 7.5 3 4.42 3 2 5.42 2 8.5c0 3.78 3.4 6.86 8.55 11.54L12 21.35l1.45-1.32C18.6 15.36 22 12.28 22 8.5 22 5.42 19.58 3 16.5 3zm-4.4 15.55l-.1.1-.1-.1C7.14 14.24 4 11.39 4 8.5 4 6.5 5.5 5 7.5 5c1.54 0 3.04.99 3.57 2.36h1.87C13.46 5.99 14.96 5 16.5 5c2 0 3.5 1.5 3.5 3.5 0 2.89-3.14 5.74-7.9 10.05z"/></svg>';
+
+    function favButton(id) {
+        var on = state.favs.has(id);
+        return '<span class="fav' + (on ? ' on' : '') + '" role="button" tabindex="0" data-fav="' + esc(id) + '"' +
+            ' aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + (on ? 'شيلها من المفضلة' : 'ضيفها للمفضلة') + '">' +
+            (on ? HEART_ON : HEART_OFF) + '</span>';
+    }
+
+    /* رائج الآن: نفس المحاضرات المنشورة، مرتّبة بدرجة = مرات الفتح + ٣ × القلوب. */
+    function trendingRows() {
+        return (state.trending || []).map(function (t) {
+            var l = findLecture(t.lecture_id);
+            if (!l) return '';
+            return lectureRow(l, { subject: true, hearts: Number(t.hearts) || 0 });
+        }).join('');
+    }
+
+    function trendingSection() {
+        var rows = trendingRows();
+        if (!rows) return '';
+        return '<div class="section"><div class="section-head"><h2>رائج الآن</h2><a class="more" href="#/favorites">المفضلة</a></div>' +
+            '<div class="list">' + rows + '</div></div>';
+    }
+
     function lectureRow(lecture, opts) {
         var t = TYPES[lecture.kind] || TYPES.pdf;
         var withSubject = opts && opts.subject;
         var meta = [fmtDate(lecture.lecture_date), withSubject ? lecture.subject : '', lecture.doctor,
             fmtSize(lecture.size_bytes), fmtDur(lecture.duration_seconds)].filter(Boolean).join(' · ');
+        if (opts && opts.hearts) meta += ' · ' + arNum(opts.hearts) + ' قلب';
         var action = (opts && opts.action === 'review')
             ? '<span class="state">' + (lecture.status === 'pending' ? 'بانتظار المراجعة' : '') + '</span>'
             : '';
@@ -511,7 +542,7 @@
             '<span class="badge ' + t.cls + '">' + t.label + '</span>' +
             '<span class="t"><b>' + esc(lecture.title) + '</b><small>' + esc(meta) + '</small>' +
             (opts && opts.hideUploader ? '' : '<small class="byline">أضافها: ' + esc(state.profiles[lecture.submitted_by] || 'عضو') + '</small>') +
-            statusBadge(lecture) + '</span>' + viewsBadge(lecture) + action + '</button>';
+            statusBadge(lecture) + '</span>' + viewsBadge(lecture) + favButton(lecture.id) + action + '</button>';
     }
 
     function subjectChips(active) {
@@ -561,6 +592,7 @@
             queueCard + mineCard +
             '<div class="section"><div class="section-head"><h2>المواد</h2><a class="more" href="#/browse">الكل</a></div><div class="grid">' +
             (CFG.SUBJECTS || []).map(subjectCard).join('') + '</div></div>' +
+            trendingSection() +
             (latest ? '<div class="section"><div class="section-head"><h2>أحدث المحاضرات</h2><a class="more" href="#/browse">الكل</a></div><div class="list">' + latest + '</div></div>' : '');
     }
 
@@ -584,6 +616,35 @@
             (list.length
                 ? '<div class="list">' + list.map(function (l) { return lectureRow(l); }).join('') + '</div>'
                 : '<div class="empty"><b>ما في محاضرات منشورة للمادة دي بعد</b>لو عندك محاضرة، ضيفها وبتظهر بعد موافقة المشرف.</div>');
+    }
+
+    async function toggleFav(id) {
+        var wasOn = state.favs.has(id);
+        if (wasOn) state.favs.delete(id); else state.favs.add(id);
+        var t = (state.trending || []).filter(function (x) { return x.lecture_id === id; })[0];
+        if (t) {
+            t.hearts = Math.max(0, (Number(t.hearts) || 0) + (wasOn ? -1 : 1));
+            t.score = (Number(t.views) || 0) + 3 * t.hearts;
+            state.trending.sort(function (a, b) { return (Number(b.score) || 0) - (Number(a.score) || 0); });
+        }
+        render();
+        try {
+            if (wasOn) await api.removeFavorite(id);
+            else await api.addFavorite(id);
+        } catch (e) {
+            if (wasOn) state.favs.add(id); else state.favs.delete(id);
+            render();
+            toast('ما قدرنا نحفظ المفضلة. جرّب تاني.');
+        }
+    }
+
+    function viewFavorites() {
+        var list = state.lectures.filter(function (l) { return state.favs.has(l.id); });
+        return '<h1 class="page-title">المفضلة</h1>' +
+            '<p class="page-sub">المحاضرات اللي حفظتها بضغطة القلب.</p>' +
+            (list.length
+                ? '<div class="list">' + list.map(function (l) { return lectureRow(l, { subject: true }); }).join('') + '</div>'
+                : '<div class="empty"><b>المفضلة فاضية</b>دوس على القلب جنب أي محاضرة، وبتنحفظ هنا.</div>');
     }
 
     function viewAdd() {
@@ -744,6 +805,7 @@
             (api.mode === 'demo' ? '<p class="muted small">وضع العرض المحلي</p>' : '') +
             '</div>' +
             '<div class="grid">' +
+            '<a class="year-card" href="#/favorites"><span class="t"><b>المفضلة</b><small>' + arNum(state.favs.size) + ' محاضرة محفوظة</small></span><span class="chev">›</span></a>' +
             '<a class="year-card" href="#/mine"><span class="t"><b>طلباتي</b><small>' + state.mine.length + ' طلب · ' + pending + ' قيد المراجعة</small></span><span class="chev">›</span></a>' +
             (api.isAdmin ? '<a class="year-card" href="#/review"><span class="t"><b>المراجعة</b><small>' + state.queue.length + ' طلب بانتظارك</small></span><span class="chev">›</span></a>' : '') +
             '<a class="year-card" href="#/name"><span class="t"><b>اسمك اللي بيظهر</b><small>' + esc(myDisplayName() || 'ما حدّدت اسم بعد') + '</small></span><span class="chev">›</span></a>' +
@@ -1264,6 +1326,8 @@
             html = viewSubject(decodeURIComponent(parts[1] || '')); active = 'browse';
         } else if (parts[0] === 'add') {
             html = viewAdd(); active = 'add';
+        } else if (parts[0] === 'favorites') {
+            html = viewFavorites(); active = 'account';
         } else if (parts[0] === 'mine') {
             html = viewMine(); active = 'mine';
         } else if (parts[0] === 'review') {
@@ -2129,6 +2193,13 @@
         if (reviewEl) {
             var lec = findLecture(reviewEl.getAttribute('data-review'));
             if (lec) openSheet(lec, 'review');
+            return;
+        }
+
+        var favEl = target.closest('[data-fav]');
+        if (favEl) {
+            ev.stopPropagation();
+            toggleFav(favEl.getAttribute('data-fav'));
             return;
         }
 
