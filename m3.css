@@ -740,3 +740,20 @@ html.e2e{ --sat:max(env(safe-area-inset-top, 0px), 34px); }
 .tabbar a[aria-current="page"] svg{color:#fff;fill:#fff}
 .tabbar a[aria-current="page"] span{color:#fff;font-weight:600}
 .tabbar a svg{width:23px;height:23px}
+
+/* ============================================================
+   v50 — كرتان متجاورتان للقسمين، بألوان هادئة (الخيار ١)
+   ============================================================ */
+.section.sec-pair{display:flex;gap:10px;background:transparent;border:0;border-radius:0;padding:0;margin:0 0 16px;box-shadow:none;overflow:visible}
+.sec-pair .sec-tile{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:16px;padding:18px 10px 16px;min-height:134px;box-sizing:border-box;text-decoration:none;border:0}
+.sec-pair .sec-tile .ico{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;margin-bottom:2px;flex:0 0 auto}
+.sec-pair .sec-tile .ico svg{width:26px;height:26px}
+.sec-pair .sec-tile b{font-size:14.5px;font-weight:700;line-height:1.2;text-align:center;letter-spacing:.1px}
+.sec-pair .sec-tile small{font-size:10.5px;font-weight:500;text-align:center;opacity:.86;line-height:1.35}
+.sec-pair .sec-tile.materials{background:#EDF2FB}
+.sec-pair .sec-tile.materials .ico{background:#DCE7F8!important;color:#012E72!important}
+.sec-pair .sec-tile.materials b,.sec-pair .sec-tile.materials small{color:#0B2E63}
+.sec-pair .sec-tile.cases{background:#E8F6F8}
+.sec-pair .sec-tile.cases .ico{background:#D2EEF2!important;color:#0A6F7E!important}
+.sec-pair .sec-tile.cases b,.sec-pair .sec-tile.cases small{color:#0A5D6B}
+.sec-pair .sec-tile:active{filter:brightness(.97)}
