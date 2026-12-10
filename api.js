@@ -198,7 +198,7 @@ var api = (function () {
         recordView(lectureId) {
             return request('/rest/v1/lecture_views', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates,return=minimal' },
+                headers: { 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates,return=representation' },
                 body: JSON.stringify({ lecture_id: lectureId, user_id: session.user.id })
             });
         },
