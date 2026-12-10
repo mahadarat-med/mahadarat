@@ -227,6 +227,21 @@
         } catch (e) { /* التخزين مقفول */ }
     }
 
+    /* علامة «محفوظة» في القائمة من غير ما نعيد رسم الشاشة */
+    function markRowSaved(id) {
+        try {
+            var row = document.querySelector('[data-lecture="' + id + '"]');
+            if (!row || row.querySelector('.off-badge')) return;
+            var span = document.createElement('span');
+            span.className = 'off-badge';
+            span.title = 'محفوظة — بتفتح بدون إنترنت';
+            span.setAttribute('aria-label', 'محفوظة — بتفتح بدون إنترنت');
+            span.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 20h14"/></svg>';
+            var fav = row.querySelector('.fav');
+            if (fav && fav.parentNode === row) row.insertBefore(span, fav); else row.appendChild(span);
+        } catch (e) { /* بنكمل */ }
+    }
+
     /* المحاضرات اللي نصها محفوظ على الجهاز — للعلامة الصغيرة في القائمة */
     async function refreshSavedText() {
         if (!('caches' in window)) return;
@@ -259,6 +274,7 @@
                 headers: { 'Content-Type': 'application/json' }
             }));
             state.saved.add(lecture.id);
+            markRowSaved(lecture.id);
         } catch (e) { }
         return pages;
     }
@@ -359,7 +375,10 @@
             var rows = (await api.listProfiles()) || [];
             state.profiles = {};
             rows.forEach(function (p) { state.profiles[p.id] = p.full_name || 'عضو'; });
-        } catch (e) { state.profiles = {}; }
+            try { localStorage.setItem('mt.profiles', JSON.stringify(state.profiles)); } catch (e2) { }
+        } catch (e) {
+            try { state.profiles = JSON.parse(localStorage.getItem('mt.profiles') || '{}'); } catch (e3) { state.profiles = {}; }
+        }
         // آخر رسالة من المشرف (بتظهر جوّا التطبيق كمان لو الإشعارات مقفولة)
         try {
             var bcs = (await api.latestBroadcast()) || [];
