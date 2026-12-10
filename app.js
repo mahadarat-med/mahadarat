@@ -105,6 +105,23 @@
         return String(n).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; });
     }
 
+    /* كلمة المعدود بالعربي: مفرد / مثنى / جمع — عشان «٢ مواد» ما تطلع */
+    function arWord(n, one, two, few) {
+        if (n === 1) return one;
+        if (n === 2) return two;
+        return few;
+    }
+    function subjWord(n) { return arWord(n, 'مادة', 'مادتين', 'مواد'); }
+    /* عدد المواد اللي فيها محاضرات منشورة فعلاً */
+    function subjectsWithContent() {
+        return (CFG.SUBJECTS || []).filter(function (s) { return (state.bySubject[s.name] || 0) > 0; }).length;
+    }
+    function subjPhrase(n) {
+        if (n === 1) return 'في مادة واحدة';
+        if (n === 2) return 'في مادتين';
+        return 'في ' + arNum(n) + ' مواد';
+    }
+
     function fmtDate(iso) {
         if (!iso) return '';
         var p = String(iso).slice(0, 10).split('-');
@@ -570,7 +587,7 @@
         subjectsOf().forEach(function (s) {
             out += '<a role="listitem" href="#/s/' + encodeURIComponent(s.name) + '"' +
                 (s.name === active ? ' aria-current="true"' : '') + '>' + esc(s.name) +
-                '<span class="n">' + (state.bySubject[s.name] || 0) + '</span></a>';
+                '<span class="n">' + arNum(state.bySubject[s.name] || 0) + '</span></a>';
         });
         return out + '</div>';
     }
@@ -590,12 +607,13 @@
     }
 
     function sectionButtons() {
-        var nSub = (CFG.SUBJECTS || []).length;
+        var nSub = subjectsWithContent();
         var nLec = state.lectures.length;
         var nCases = casesOf('').length;
+        var matSub = arNum(nLec) + ' محاضرة' + (nSub ? ' ' + subjPhrase(nSub) : '');
         return '<div class="section sec-pair">' +
             secBtn('materials', '#/browse', esc(SEC_EN.materials),
-                esc('المواد الطبية') + ' · ' + arNum(nSub) + ' مواد · ' + arNum(nLec) + ' محاضرة') +
+                esc('المواد الطبية') + ' · ' + matSub) +
             secBtn('cases', '#/cases', esc(SEC_EN.cases),
                 arNum(nCases) + ' حالة') +
             '</div>';
@@ -659,7 +677,7 @@
         var first = name.split(' ')[0] || '';
         var latest = state.lectures.slice(0, 6).map(function (l) { return lectureRow(l, { subject: true }); }).join('');
         var queueCard = (api.isAdmin && state.queue.length)
-            ? '<a class="alert-card" href="#/review"><b>' + state.queue.length + ' محاضرة بتنتظر موافقتك</b><small>افتح المراجعة، شوف الملف، وبعدين اعتمد أو ارفض.</small></a>'
+            ? '<a class="alert-card" href="#/review"><b>' + arNum(state.queue.length) + ' محاضرة بتنتظر موافقتك</b><small>افتح المراجعة، شوف الملف، وبعدين اعتمد أو ارفض.</small></a>'
             : '';
         var mineCard = (!api.isAdmin && state.mine.filter(function (l) { return l.status === 'pending'; }).length)
             ? '<a class="alert-card soft" href="#/mine"><b>عندك طلبات قيد المراجعة</b><small>بتظهر للناس بعد موافقة المشرف بس.</small></a>'
@@ -668,7 +686,7 @@
             offlineNote() +
             broadcastCard() +
             '<h1 class="page-title">' + (first ? 'أهلاً ' + esc(first) : 'المكتبة') + '</h1>' +
-            '<p class="page-sub">' + arNum(state.lectures.length) + ' محاضرة منشورة في ' + arNum((CFG.SUBJECTS || []).length) + ' مواد</p>' +
+            '<p class="page-sub">' + arNum(state.lectures.length) + ' محاضرة منشورة' + (state.lectures.length && subjectsWithContent() ? ' ' + subjPhrase(subjectsWithContent()) : '') + '</p>' +
             recentSection() +
             queueCard + mineCard +
             sectionButtons() +
@@ -680,7 +698,7 @@
     function viewBrowse() {
         return offlineNote() +
             '<h1 class="page-title">المواد الطبية</h1>' +
-            '<p class="page-sub">' + (CFG.SUBJECTS || []).length + ' مواد سريرية في كلية الطب والجراحة</p>' +
+            '<p class="page-sub">' + arNum((CFG.SUBJECTS || []).length) + ' ' + subjWord((CFG.SUBJECTS || []).length) + ' سريرية في كلية الطب والجراحة · ' + arNum(subjectsWithContent()) + ' فيها محاضرات</p>' +
             subjectChips('') +
             '<div class="grid">' + (CFG.SUBJECTS || []).map(subjectCard).join('') + '</div>';
     }
@@ -692,7 +710,7 @@
             { label: subject }
         ]) +
             '<h1 class="page-title">' + esc(subject) + '</h1>' +
-            '<p class="page-sub">' + (subjectMeta(subject).en ? esc(subjectMeta(subject).en) + ' · ' : '') + list.length + ' محاضرة</p>' +
+            '<p class="page-sub">' + (subjectMeta(subject).en ? esc(subjectMeta(subject).en) + ' · ' : '') + arNum(list.length) + ' محاضرة</p>' +
             subjectChips(subject) +
             (list.length
                 ? '<div class="list">' + list.map(function (l) { return lectureRow(l); }).join('') + '</div>'
@@ -901,7 +919,7 @@
             }).join('')
             : '<div class="empty"><b>ما في طلبات بتنتظر</b>أول ما حد يرفع محاضرة بتظهر هنا.</div>';
         return '<h1 class="page-title">المراجعة</h1>' +
-            '<p class="page-sub">' + list.length + ' طلب بانتظار قرارك. الملفات دي ما بتظهر لأي زول لحد ما تعتمدها.</p>' +
+            '<p class="page-sub">' + arNum(list.length) + ' طلب بانتظار قرارك. الملفات دي ما بتظهر لأي زول لحد ما تعتمدها.</p>' +
             '<div class="list">' + body + '</div>' +
             broadcastBlock() +
             usersBlock();
@@ -1000,8 +1018,8 @@
             '</div>' +
             '<div class="grid">' +
             '<a class="year-card" href="#/favorites"><span class="t"><b>المفضلة</b><small>' + arNum(state.favs.size) + ' محاضرة محفوظة</small></span><span class="chev">›</span></a>' +
-            '<a class="year-card" href="#/mine"><span class="t"><b>طلباتي</b><small>' + state.mine.length + ' طلب · ' + pending + ' قيد المراجعة</small></span><span class="chev">›</span></a>' +
-            (api.isAdmin ? '<a class="year-card" href="#/review"><span class="t"><b>المراجعة</b><small>' + state.queue.length + ' طلب بانتظارك</small></span><span class="chev">›</span></a>' : '') +
+            '<a class="year-card" href="#/mine"><span class="t"><b>طلباتي</b><small>' + arNum(state.mine.length) + ' طلب · ' + arNum(pending) + ' قيد المراجعة</small></span><span class="chev">›</span></a>' +
+            (api.isAdmin ? '<a class="year-card" href="#/review"><span class="t"><b>المراجعة</b><small>' + arNum(state.queue.length) + ' طلب بانتظارك</small></span><span class="chev">›</span></a>' : '') +
             '<a class="year-card" href="#/name"><span class="t"><b>اسمك اللي بيظهر</b><small>' + esc(myDisplayName() || 'ما حدّدت اسم بعد') + '</small></span><span class="chev">›</span></a>' +
             (api.mode === 'supabase'
                 ? '<a class="year-card" href="#/password"><span class="t"><b>' + (api.isAdmin ? 'غيّر كلمة سر المشرف' : 'غيّر كلمة السر') + '</b><small>من هنا، بكلمة السر الحالية</small></span><span class="chev">›</span></a>'
@@ -1370,8 +1388,8 @@
                 '<span class="t"><b>' + esc(l.title) + '</b><small class="snippet">' + esc(h.snippet || '') + '</small></span></button>';
         }).join('');
         return '<h1 class="page-title">نتيجة البحث</h1>' +
-            '<p class="page-sub">«' + esc(state.q) + '» · ' + results.length + ' محاضرة' +
-            (hits.length ? ' · ' + hits.length + ' صفحة جوّا النص' : '') + '</p>' +
+            '<p class="page-sub">«' + esc(state.q) + '» · ' + arNum(results.length) + ' محاضرة' +
+            (hits.length ? ' · ' + arNum(hits.length) + ' صفحة جوّا النص' : '') + '</p>' +
             (results.length
                 ? '<div class="list">' + results.map(function (l) { return lectureRow(l, { subject: true }); }).join('') + '</div>'
                 : (hits.length ? '' : '<div class="empty"><b>ما لقينا حاجة</b>جرّب كلمة أقصر، أو اسم المادة.</div>')) +
@@ -1577,7 +1595,7 @@
         searchbox.hidden = !signedIn;
         tabsEl.hidden = !signedIn;
         document.getElementById('brand-title').innerHTML = 'Medoria <span class="brand-ar">الحقيبة الطبية</span>';
-        document.getElementById('brand-sub').textContent = 'محاضرات ' + (CFG.FACULTY_NAME || 'كلية الطب والجراحة') + ' · ' + state.lectures.length + ' محاضرة';
+        document.getElementById('brand-sub').textContent = 'محاضرات ' + (CFG.FACULTY_NAME || 'كلية الطب والجراحة') + ' · ' + arNum(state.lectures.length) + ' محاضرة';
 
         if (api.mode === 'unconfigured') { app.innerHTML = viewUnconfigured(); if (fabEl) fabEl.hidden = true; return; }
         if (!signedIn) { app.innerHTML = viewAuth(); if (fabEl) fabEl.hidden = true; return; }
@@ -1864,7 +1882,7 @@
 
             progress.textContent = '';
             var summary = res
-                ? (res.pages.length + ' صفحة · نص ' + fmtSize(res.textBytes) + (res.visualBytes ? ' · صور ' + fmtSize(res.visualBytes) : ''))
+                ? (arNum(res.pages.length) + ' صفحة · نص ' + fmtSize(res.textBytes) + (res.visualBytes ? ' · صور ' + fmtSize(res.visualBytes) : ''))
                 : ('ملف ' + fmtSize(file.size));
             toast('اترسل — ' + summary + '. بيظهر بعد موافقة المشرف.');
             await loadAll();
