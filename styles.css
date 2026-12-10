@@ -645,3 +645,13 @@ html.e2e{ --sat:max(env(safe-area-inset-top, 0px), 34px); }
 .card.bcast h2{font-size:15px;margin:0}
 .card.bcast .section-head{margin-bottom:6px}
 .card.bcast .more{background:none;border:0;color:var(--brand);font:inherit;font-size:13px;cursor:pointer;padding:2px 6px}
+
+/* ---------- استعادة كلمة السر ---------- */
+.auth-row{display:flex;justify-content:flex-start;margin:-2px 0 14px}
+.auth-link{
+  border:0;background:none;padding:0;color:var(--teal);font:inherit;font-size:13.5px;
+  font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;
+}
+.auth-link.inline{display:inline;font-size:inherit;font-weight:600}
+.auth-lead{font-size:14px;line-height:1.85;color:var(--ink);margin:2px 0 12px}
+.auth-card .btn.block + .btn.block{margin-top:8px}

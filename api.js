@@ -207,6 +207,87 @@ var api = (function () {
             return true;
         },
 
+        /* ---------------- استعادة كلمة السر ---------------- */
+
+        /* البريد اللي رابط الاستعادة بيرجع عليه. لازم يكون من العناوين المسموحة
+           في إعدادات المشروع، عشان كده بنستخدم عنوان التطبيق الرسمي. */
+        recoveryRedirect() {
+            var here = location.origin + location.pathname;
+            if (/^https:\/\/mahadarat-med\.github\.io\//.test(here)) return here;
+            if (/^https:\/\/medoria\.pages\.dev\//.test(here)) return here;
+            return 'https://mahadarat-med.github.io/mahadarat/';
+        },
+
+        /* بنطلب رابط استعادة. الخادم بيرد بنجاح حتى لو البريد ما مسجل —
+           عشان ما نكشفش مين عنده حساب. */
+        async requestReset(email) {
+            if (mode !== 'supabase') throw new Error('no_server');
+            await request('/auth/v1/recover', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: email, redirect_to: this.recoveryRedirect() })
+            });
+            return true;
+        },
+
+        /* بنقرا التوكنات اللي رابط الاستعادة بيرجّعها في آخر العنوان.
+           ما بنلمس أي حاجة تانية في العنوان. */
+        readAuthFragment() {
+            var raw = String(location.hash || '').replace(/^#/, '');
+            if (!raw || (raw.indexOf('access_token=') === -1 && raw.indexOf('error_description=') === -1)) return null;
+            var out = {};
+            raw.split('&').forEach(function (pair) {
+                var i = pair.indexOf('=');
+                if (i < 1) return;
+                var k = decodeURIComponent(pair.slice(0, i));
+                var v = decodeURIComponent(pair.slice(i + 1).replace(/\+/g, ' '));
+                out[k] = v;
+            });
+            if (out.error_description || out.error) {
+                return { error: out.error_code || out.error || 'link', detail: out.error_description };
+            }
+            if (!out.access_token) return null;
+            return {
+                access_token: out.access_token,
+                refresh_token: out.refresh_token || null,
+                type: out.type || ''
+            };
+        },
+
+        /* بنفتح جلسة مؤقتة بالتوكن اللي في الرابط. */
+        async adoptSession(tokens) {
+            saveSession({ access_token: tokens.access_token, refresh_token: tokens.refresh_token, user: null });
+            var user = await request('/auth/v1/user');
+            saveSession({ access_token: tokens.access_token, refresh_token: tokens.refresh_token, user: user });
+            return user;
+        },
+
+        /* كلمة سر جديدة بجلسة الاستعادة (بدون كلمة السر القديمة). */
+        async setNewPassword(next) {
+            if (!session || !session.access_token) throw new Error('no_session');
+            var upd = await fetch(base + '/auth/v1/user', {
+                method: 'PUT',
+                headers: {
+                    apikey: apiKey(),
+                    Authorization: 'Bearer ' + session.access_token,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ password: next })
+            });
+            if (!upd.ok) {
+                var text = await upd.text();
+                var message = text;
+                try {
+                    var parsed = JSON.parse(text);
+                    message = parsed.message || parsed.error_description || parsed.msg || parsed.error || text;
+                } catch (e) { /* نص عادي */ }
+                var err = new Error(message || ('خطأ ' + upd.status));
+                err.status = upd.status;
+                throw err;
+            }
+            return true;
+        },
+
         listApproved() {
             return request('/rest/v1/lectures?select=*&status=eq.approved&order=lecture_date.desc&limit=2000');
         },

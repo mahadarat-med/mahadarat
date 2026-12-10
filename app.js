@@ -46,6 +46,8 @@
         authMode: 'login',
         authError: '',
         authNotice: '',
+        resetEmail: '',
+        recoveryActive: false,
         cachedList: false,
         textHits: [],
         byYear: {},
@@ -319,6 +321,7 @@
 
     function viewAuth() {
         var signup = state.authMode === 'signup';
+        if (state.authMode === 'forgot' || state.authMode === 'forgot-sent') return viewForgot();
         var demoHint = api.mode === 'demo'
             ? '<div class="notice small"><span>وضع العرض المحلي: حساب المشرف admin@demo.test وكلمة السر demo1234، وحساب طالب sara@demo.test بنفس الكلمة.</span></div>'
             : '';
@@ -342,6 +345,7 @@
             '<button type="button" class="pw-eye" data-pw-eye aria-label="إظهار كلمة السر" aria-pressed="false">' +
             '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M12 6c-3.79 0-7.17 2.13-8.82 5.5 1.65 3.37 5.03 5.5 8.82 5.5s7.17-2.13 8.82-5.5C19.17 8.13 15.79 6 12 6zm0 9.5c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4zm0-6.5c-1.38 0-2.5 1.12-2.5 2.5s1.12 2.5 2.5 2.5 2.5-1.12 2.5-2.5-1.12-2.5-2.5-2.5z"/></svg>' +
             '</button></div>' +
+            '<div class="auth-row"><button type="button" class="auth-link" data-forgot>نسيت كلمة المرور؟</button></div>' +
             (state.authError ? '<p class="form-error">' + esc(state.authError) + '</p>' : '') +
             (state.authNotice ? '<p class="form-ok">' + esc(state.authNotice) + '</p>' : '') +
             '<button class="btn primary block" data-auth-submit>' + (signup ? 'اعمل حساب' : 'دخول') + '</button>' +
@@ -349,6 +353,78 @@
             '</div>' +
             demoHint +
             '</div>';
+    }
+
+    /* نسيت كلمة المرور: نطلب البريد، والخادم يبعت رابط. ما بنقول لو البريد
+       مسجل ولا لا — نفس الرد في الحالتين. */
+    function viewForgot() {
+        var sent = state.authMode === 'forgot-sent';
+        return '<div class="auth">' +
+            '<div class="auth-head">' +
+            '<div class="auth-logo"><img src="icons/mark-96.png" alt="Medoria" width="64" height="64"></div>' +
+            '<h1 class="page-title">نسيت كلمة المرور</h1>' +
+            '<p class="page-sub">بنبعت ليك رابط على بريدك، تفتحه وتحط كلمة سر جديدة.</p>' +
+            '</div>' +
+            '<div class="auth-card">' +
+            (sent
+                ? '<p class="auth-lead">لو البريد دا مسجل عندنا، وصلك رابط فيه زر «استعادة كلمة السر». افتحه من نفس التلفون دا وكمّل.</p>' +
+                '<div class="notice small"><span>ما لقيت الرسالة؟ شوف مجلد الـspam، أو جرّب تاني بعد شوية. لو حسابك مسجل ببريد ما بتقدر تفتحه، كلّم مشرف المكتبة.</span></div>' +
+                '<button class="btn block" data-back-login>رجوع للدخول</button>'
+                : '<div class="field"><label for="f-reset-email">البريد اللي سجلت بيه</label>' +
+                '<input id="f-reset-email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" dir="ltr" placeholder="name@example.com" value="' + esc(state.resetEmail || '') + '">' +
+                '<p class="hintline">حتى لو بتدخل باسم مستخدم، اكتب البريد اللي سجلت بيه الحساب.</p></div>' +
+                (state.authError ? '<p class="form-error">' + esc(state.authError) + '</p>' : '') +
+                '<button class="btn primary block" data-send-reset>ابعت لي الرابط</button>' +
+                '<button class="btn block" data-back-login>رجوع للدخول</button>') +
+            '</div>' +
+            '</div>';
+    }
+
+    /* شاشة كلمة السر الجديدة — بتفتح بس من رابط الاستعادة. */
+    function viewResetPassword() {
+        return '<h1 class="page-title">كلمة سر جديدة</h1>' +
+            '<p class="page-sub">اختار كلمة سر جديدة لحسابك. بعد الحفظ، القديمة ما بتشتغل.</p>' +
+            '<div class="card">' +
+            '<div class="field"><label for="np-1">كلمة السر الجديدة</label>' +
+            '<input id="np-1" type="password" autocomplete="new-password">' +
+            '<p class="hintline" id="np-hint">٨ حروف على الأقل.</p></div>' +
+            '<div class="field"><label for="np-2">كرّرها</label>' +
+            '<input id="np-2" type="password" autocomplete="new-password"></div>' +
+            '<p class="form-error" id="np-error" hidden></p>' +
+            '<button class="btn primary block" data-save-newpass>احفظ كلمة السر</button></div>' +
+            '<p class="muted small">لو دا ما حسابك، <button type="button" class="auth-link inline" data-sign-out>اخرج من هنا</button>.</p>';
+    }
+
+    async function saveNewPassword() {
+        var a = document.getElementById('np-1');
+        var b = document.getElementById('np-2');
+        var btn = document.querySelector('[data-save-newpass]');
+        var hint = document.getElementById('np-hint');
+        var err = document.getElementById('np-error');
+        if (!a || !b) return;
+        var next = a.value || '';
+        if (err) err.hidden = true;
+        if (hint) hint.hidden = false;
+        function fail(msg) {
+            if (hint) hint.hidden = true;
+            if (err) { err.hidden = false; err.textContent = msg; }
+        }
+        if (next.length < 8) { fail('كلمة السر قصيرة: ٨ حروف على الأقل.'); return; }
+        if (next !== b.value) { fail('كلمتين السر ما متطابقتين.'); return; }
+        if (btn) { btn.disabled = true; btn.textContent = 'بنحفظ…'; }
+        try {
+            await api.setNewPassword(next);
+            state.recoveryActive = false;
+            toast('كلمة السر اتغيرت. استخدمها من بعد دا.');
+            location.hash = '#/';
+            await boot();
+        } catch (e) {
+            var msg = String(e && e.message || '');
+            if (/expired|invalid|jwt/i.test(msg)) msg = 'الرابط دا انتهى. اطلب رابط جديد من شاشة الدخول.';
+            else if (/short|at least/i.test(msg)) msg = 'كلمة السر قصيرة: ٨ حروف على الأقل.';
+            fail(msg || 'ما قدرنا نحفظ كلمة السر. جرّب تاني.');
+            if (btn) { btn.disabled = false; btn.textContent = 'احفظ كلمة السر'; }
+        }
     }
 
     function viewUnconfigured() {
@@ -1148,6 +1224,8 @@
             html = viewNamePrompt(); active = 'account';
         } else if (parts[0] === 'password') {
             html = viewPassword(); active = 'account';
+        } else if (parts[0] === 'reset') {
+            html = state.recoveryActive ? viewResetPassword() : notFound(); active = 'account';
         } else if (parts[0] === 'notify') {
             html = viewNotify(); active = 'account';
         } else if (parts[0] === 'about') {
@@ -1891,6 +1969,27 @@
             return;
         }
 
+        if (target.closest('[data-forgot]')) {
+            state.authMode = 'forgot';
+            state.authError = '';
+            state.authNotice = '';
+            render();
+            var fe = document.getElementById('f-reset-email');
+            if (fe) fe.focus();
+            return;
+        }
+
+        if (target.closest('[data-back-login]')) {
+            state.authMode = 'login';
+            state.authError = '';
+            state.authNotice = '';
+            render();
+            return;
+        }
+
+        if (target.closest('[data-send-reset]')) { sendResetLink(target.closest('[data-send-reset]')); return; }
+        if (target.closest('[data-save-newpass]')) { saveNewPassword(); return; }
+
         if (target.closest('[data-pw-eye]')) {
             var eye = target.closest('[data-pw-eye]');
             var passEl = document.getElementById('f-pass');
@@ -2137,10 +2236,62 @@
         }, wait);
     }
 
+    async function sendResetLink(btn) {
+        var el = document.getElementById('f-reset-email');
+        var email = el ? String(el.value || '').trim() : '';
+        state.authError = '';
+        if (!email || email.indexOf('@') === -1) {
+            state.resetEmail = email;
+            state.authError = 'اكتب البريد كامل، مثلاً name@example.com.';
+            render();
+            return;
+        }
+        state.resetEmail = email;
+        if (btn) { btn.disabled = true; btn.textContent = 'بنبعت…'; }
+        try {
+            await api.requestReset(email);
+            state.authMode = 'forgot-sent';
+            render();
+        } catch (e) {
+            var msg = String((e && e.message) || '');
+            if ((e && e.status === 429) || /rate|too many/i.test(msg)) {
+                msg = 'الخادم ما بيقدر يبعت رسائل كتير في الساعة. جرّب بعد شوية أو كلّم مشرف المكتبة.';
+            } else if (/authorized/i.test(msg)) {
+                msg = 'الخادم لسع ما مرخّص يبعت لدا البريد. كلّم مشرف المكتبة.';
+            }
+            state.authError = msg || 'ما قدرنا نبعت الرابط. جرّب تاني.';
+            render();
+        }
+    }
+
+    /* رابط الاستعادة بيرجّع بتوكنات في آخر العنوان. بنفتح بيها جلسة
+       وبعدين نوديهو على شاشة كلمة السر الجديدة. */
+    async function handleRecoveryLink() {
+        var got = api.readAuthFragment();
+        if (!got) return;
+        try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ما مشكلة */ }
+        if (got.error) {
+            state.authMode = 'forgot';
+            state.authError = 'الرابط دا انتهى أو اتستخدم قبل كده. اطلب رابط جديد.';
+            return;
+        }
+        try {
+            await api.adoptSession(got);
+            state.recoveryActive = true;
+            state.authMode = 'login';
+            state.authError = '';
+            location.hash = '#/reset';
+        } catch (e) {
+            state.authMode = 'forgot';
+            state.authError = 'الرابط دا ما نفع. اطلب رابط جديد.';
+        }
+    }
+
     async function boot() {
         detectEdgeToEdge();
         updateNet();
         if (api.mode === 'unconfigured') { render(); return; }
+        await handleRecoveryLink();
         if (api.isSignedIn) {
             try { await api.loadProfile(); } catch (e) { /* نكمّل بالبيانات اللي معانا */ }
             await loadAll();
