@@ -816,7 +816,7 @@
         unsupported: 'المتصفح دا ما بيدعم إشعارات الهاتف. التطبيق بيشتغل عادي، بس الرسائل بتظهر جوّاه بس.'
     };
 
-    var PUSH_STEPS = 'من إعدادات التلفون: التطبيقات ← Medoria ← الإشعارات ← سماح. ولو بتفتح من المتصفح: اضغط القفل جنب العنوان ← الإشعارات ← السماح.';
+    var PUSH_STEPS = 'عشان تفتحو: التطبيقات ← Medoria ← الإشعارات ← سماح. ولو بتفتح من المتصفح: اضغط القفل جنب العنوان ← الإشعارات ← السماح.';
 
     function viewNotify() {
         return '<h1 class="page-title">الإشعارات</h1>' +
@@ -846,7 +846,7 @@
         host.innerHTML =
             pushLine(permOk, 'سماح التلفون',
                 permOk ? 'التلفون مسموح للميدوريا تبعت إشعارات.'
-                    : (perm === 'denied' ? 'مقفول من إعدادات التلفون. ' + PUSH_STEPS : 'لسع ما اتسمح بيه.')) +
+                    : (perm === 'denied' ? 'مقفول. ' + PUSH_STEPS : 'لسع ما اتسمح بيه.')) +
             pushLine(subOk, 'ربط الجهاز', subOk ? 'الجهاز دا مربوط، بيوصله كل جديد.' : 'الجهاز ما مربوط بعد.');
         if (st === 'unsupported') { actions.innerHTML = ''; return; }
         if (st === 'on') { actions.innerHTML = '<button class="btn block" data-push-toggle="off">اقفل الإشعارات</button>'; return; }
