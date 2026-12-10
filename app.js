@@ -67,6 +67,8 @@
     var topEl = document.getElementById('top');
     var searchbox = document.getElementById('searchbox');
     var hsegEl = document.getElementById('hseg');
+    var updEl = document.getElementById('updbar');
+    var updBtn = document.getElementById('upd-btn');
     var installBtn = document.getElementById('install-btn');
     var fabEl = document.getElementById('fab');
 
@@ -1381,6 +1383,13 @@
         return !!l && HIDDEN_UPLOADERS.indexOf(l.submitted_by) !== -1;
     }
 
+    if (updBtn) updBtn.addEventListener('click', openUpdate);
+    setTimeout(checkUpdate, 1500);
+    setInterval(checkUpdate, 30 * 60 * 1000);
+    document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) checkUpdate();
+    });
+
     var RIPPLE_SEL = '.row,.year-card,.subject-card,.btn,.tabbar a,.chip-set a,.fab,.install,.seg-btn,.sheet-close,.reader-close,.q-clear,.more,.alert-card,details.q summary,[data-ripple]';
 
     document.addEventListener('pointerdown', function (ev) {
@@ -1422,6 +1431,43 @@
             scrollTick = false;
         });
     }, { passive: true });
+
+    /* ---------- تحديث التطبيق: نقارن نسختنا بالنسخة المنشورة ---------- */
+    var UPD_SITE = (window.APP_CONFIG && window.APP_CONFIG.SITE_URL) || 'https://mahadarat-med.github.io/';
+    function verNum(v) {
+        return String(v || '0').split('.').map(function (x) { return parseInt(x, 10) || 0; });
+    }
+    function verGt(a, b) {
+        var x = verNum(a), y = verNum(b), n = Math.max(x.length, y.length);
+        for (var i = 0; i < n; i++) {
+            if ((x[i] || 0) > (y[i] || 0)) return true;
+            if ((x[i] || 0) < (y[i] || 0)) return false;
+        }
+        return false;
+    }
+    function paintUpd(show) {
+        if (!updEl) return;
+        updEl.hidden = !show;
+        if (show && app && updEl.parentNode !== app) app.insertBefore(updEl, app.firstChild);
+    }
+    function checkUpdate() {
+        if (!updEl) return;
+        var forced = /(^|[?&])upd=1(&|$)/.test(location.search);
+        fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (d) {
+                if (forced) { paintUpd(true); return; }
+                if (!d || !d.version) { paintUpd(false); return; }
+                if (d.site) UPD_SITE = d.site;
+                paintUpd(verGt(d.version, (window.APP_CONFIG || {}).APP_VERSION));
+            })
+            .catch(function () { paintUpd(forced); });
+    }
+    function openUpdate() {
+        var url = UPD_SITE || 'https://mahadarat-med.github.io/';
+        var w = window.open(url, '_blank', 'noopener');
+        if (!w) location.href = url;
+    }
 
     function render() {
         var signedIn = api.isSignedIn;
@@ -1480,6 +1526,7 @@
         }
 
         app.innerHTML = html;
+        if (updEl && !updEl.hidden) app.insertBefore(updEl, app.firstChild);
         tabsEl.innerHTML = tabsFor(active);
         qClear.hidden = !qInput.value;
 

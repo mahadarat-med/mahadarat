@@ -5,6 +5,10 @@ window.APP_CONFIG = {
     SUPABASE_URL: 'https://dkbbepfowxwbzmbxyjyg.supabase.co',        // مثال: https://abcdefghijk.supabase.co
     SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRrYmJlcGZvd3h3YnptYnh5anlnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4NTk5MzcsImV4cCI6MjExMjQzNTkzN30.OkrvFDHyvpjkuHfBkMDWM-g3uFS43Lb0dHnI8HxWkBQ',   // المفتاح العام (anon / publishable) — مش السري
 
+    // ١ب) نسخة التطبيق الحالية + عنوان الموقع (لزر التحديث)
+    APP_VERSION: '1.3',
+    SITE_URL: 'https://mahadarat-med.github.io/',
+
     // ٢) اسم الكلية اللي التطبيق بيخدمها
     FACULTY_NAME: 'كلية الطب والجراحة',
 

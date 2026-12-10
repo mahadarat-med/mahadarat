@@ -1,6 +1,6 @@
 /* عامل الخدمة: يخلي التطبيق يفتح بدون إنترنت.
    ملفات المحاضرات نفسها التطبيق بيحفظها بنفسه في نفس الكاش ده (lecture-files-v2). */
-var VERSION = 'v58';
+var VERSION = 'v59';
 var SHELL_CACHE = 'lecture-shell-' + VERSION;
 
 var SHELL = [
@@ -103,6 +103,9 @@ self.addEventListener('fetch', function (event) {
   if (url.origin !== location.origin) return;
   if (url.pathname.indexOf('/rest/v1') === 0 || url.pathname.indexOf('/auth/v1') === 0 ||
       url.pathname.indexOf('/storage/v1') === 0 || url.pathname.indexOf('/__file/') === 0) return;
+
+  // ملف النسخة: دايماً من الشبكة، عشان زر التحديث ما يقرأ نسخة قديمة من الكاش
+  if (url.pathname.slice(-12) === 'version.json') return;
 
   // التنقل: الشبكة أول، ولو ما في نت نرجع للصفحة المحفوظة
   if (req.mode === 'navigate') {
