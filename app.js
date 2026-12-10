@@ -291,14 +291,15 @@
         try { state.mine = (await api.listMine()) || []; } catch (e) { state.mine = []; }
         if (api.isAdmin) {
             try { state.queue = (await api.listQueue()) || []; } catch (e) { state.queue = []; }
-            try {
-                var rows = (await api.listProfiles()) || [];
-                state.profiles = {};
-                rows.forEach(function (p) { state.profiles[p.id] = p.full_name || 'عضو'; });
-            } catch (e) { state.profiles = {}; }
         } else {
             state.queue = [];
         }
+        // أسماء اللي أضافوا المحاضرات — بتظهر لكل الأعضاء مش للمشرف بس
+        try {
+            var rows = (await api.listProfiles()) || [];
+            state.profiles = {};
+            rows.forEach(function (p) { state.profiles[p.id] = p.full_name || 'عضو'; });
+        } catch (e) { state.profiles = {}; }
         recompute();
         await refreshDownloaded();
     }
@@ -415,6 +416,7 @@
         return '<button class="row" data-lecture="' + esc(lecture.id) + '">' +
             '<span class="badge ' + t.cls + '">' + t.label + '</span>' +
             '<span class="t"><b>' + esc(lecture.title) + '</b><small>' + esc(meta) + '</small>' +
+            (opts && opts.hideUploader ? '' : '<small class="byline">أضافها: ' + esc(state.profiles[lecture.submitted_by] || 'عضو') + '</small>') +
             statusBadge(lecture) + '</span>' + viewsBadge(lecture) + action + '</button>';
     }
 
@@ -553,9 +555,58 @@
             '<div class="list">' + body + '</div>';
     }
 
+    function displayNameOk(name) {
+        var t = String(name || '').trim();
+        if (!t) return false;
+        return t.split(/\s+/).filter(function (w) { return w.length > 0; }).length >= 2;
+    }
+
+    function myDisplayName() {
+        var p = api.user && api.user.profile;
+        return (p && (p.display_name || p.full_name)) || '';
+    }
+
+    function viewNamePrompt() {
+        var current = myDisplayName();
+        return '<h1 class="page-title">عايز إسمك يظهر بمنو؟</h1>' +
+            '<p class="page-sub">الاسم دا بيظهر مع كل محاضرة بتضيفها، عشان الناس تعرف مين أضافها.</p>' +
+            '<div class="card"><div class="field"><label for="dn-name">اسمك اللي بيظهر</label>' +
+            '<input id="dn-name" value="' + esc(current) + '" autocomplete="name" placeholder="مثال: المقداد إبراهيم">' +
+            '<p class="hintline">اكتب اسمين على الأقل، بالعربي أو الإنجليزي.</p></div>' +
+            '<p class="form-error" id="dn-error" hidden></p>' +
+            '<button class="btn primary block" data-save-display-name>احفظ الاسم</button></div>' +
+            '<p class="muted small">تقدر تغيّره في أي وقت من «حسابي». ولو ما عايز هسع، <a href="#/home">كمّل من غير اسم</a>.</p>';
+    }
+
+    async function saveDisplayName() {
+        var input = document.getElementById('dn-name');
+        var err = document.getElementById('dn-error');
+        var btn = document.querySelector('[data-save-display-name]');
+        if (!input) return;
+        var value = input.value.trim().replace(/\s+/g, ' ');
+        err.hidden = true;
+        if (!displayNameOk(value)) {
+            err.hidden = false;
+            err.textContent = 'اكتب اسمين على الأقل، بالعربي أو الإنجليزي.';
+            return;
+        }
+        if (btn) { btn.disabled = true; btn.textContent = 'بنحفظ…'; }
+        try {
+            await api.setDisplayName(value);
+            await api.loadProfile();
+            toast('اتحفظ. اسمك هيظهر مع محاضراتك.');
+            location.hash = '#/home';
+            render();
+        } catch (e) {
+            err.hidden = false;
+            err.textContent = 'ما قدرنا نحفظ الاسم. جرّب تاني.';
+            if (btn) { btn.disabled = false; btn.textContent = 'احفظ الاسم'; }
+        }
+    }
+
     function viewAccount() {
         var profile = api.user && api.user.profile;
-        var name = (profile && profile.full_name) || 'عضو';
+        var name = myDisplayName() || 'عضو';
         var role = api.isAdmin ? 'مشرف المكتبة' : 'عضو';
         var pending = state.mine.filter(function (l) { return l.status === 'pending'; }).length;
         return '<h1 class="page-title">حسابي</h1>' +
@@ -567,6 +618,7 @@
             '<div class="grid">' +
             '<a class="year-card" href="#/mine"><span class="t"><b>طلباتي</b><small>' + state.mine.length + ' طلب · ' + pending + ' قيد المراجعة</small></span><span class="chev">›</span></a>' +
             (api.isAdmin ? '<a class="year-card" href="#/review"><span class="t"><b>المراجعة</b><small>' + state.queue.length + ' طلب بانتظارك</small></span><span class="chev">›</span></a>' : '') +
+            '<a class="year-card" href="#/name"><span class="t"><b>اسمك اللي بيظهر</b><small>' + esc(myDisplayName() || 'ما حدّدت اسم بعد') + '</small></span><span class="chev">›</span></a>' +
             '<a class="year-card" href="#/about"><span class="t"><b>عن المكتبة والحقوق</b><small>الإذن، النشر، وطلب الإزالة</small></span><span class="chev">›</span></a>' +
             '</div>' +
             '<div class="btn-row"><button class="btn block" data-install>تثبيت التطبيق على الشاشة</button></div>' +
@@ -789,6 +841,8 @@
             html = api.isAdmin ? viewReview() : notFound(); active = 'review';
         } else if (parts[0] === 'downloads') {
             html = viewAccount(); active = 'account';
+        } else if (parts[0] === 'name') {
+            html = viewNamePrompt(); active = 'account';
         } else if (parts[0] === 'about') {
             html = viewAbout(); active = 'account';
         } else if (parts[0] === 'account') {
@@ -1037,7 +1091,7 @@
                 (Number(lecture.visual_pages) ? ' · ' + arNum(Number(lecture.visual_pages)) + ' صورة' : '') + '</dd>' : '') +
             '<dt>مرات الفتح</dt><dd>' + viewsBadge(lecture) + '</dd>' +
             (lecture.duration_seconds ? '<dt>المدة</dt><dd>' + esc(fmtDur(lecture.duration_seconds)) + '</dd>' : '') +
-            (mode === 'review' ? '<dt>أضافها</dt><dd>' + esc(state.profiles[lecture.submitted_by] || 'عضو') + '</dd>' : '') +
+            '<dt>أضافها</dt><dd>' + esc(state.profiles[lecture.submitted_by] || 'عضو') + '</dd>' +
             '</dl>' +
             '<div id="sheet-media"></div>' +
             '<div class="btn-row">' +
@@ -1564,6 +1618,11 @@
                     await api.signIn(loginEmail, pass);
                 }
                 await boot();
+                if (api.isSignedIn && !displayNameOk(myDisplayName())) {
+                    location.hash = '#/name';
+                    render();
+                    return;
+                }
                 if (state.authMode === 'signup' && api.isSignedIn && !(api.user.profile && api.user.profile.username)) {
                     location.hash = '#/account';
                     toast('حسابك جاهز. اختار اسم مستخدم تقدر تدخل بيه بعدين.');
@@ -1631,6 +1690,7 @@
         }
 
         if (target.closest('[data-save-username]')) { saveUsername(); return; }
+        if (target.closest('[data-save-display-name]')) { saveDisplayName(); return; }
 
         if (target.closest('[data-install]')) { promptInstall(); return; }
 

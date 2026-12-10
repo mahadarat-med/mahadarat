@@ -146,7 +146,7 @@ var api = (function () {
 
         async loadProfile() {
             if (!session) return null;
-            var rows = await request('/rest/v1/profiles?select=id,full_name,role,username&id=eq.' + session.user.id);
+            var rows = await request('/rest/v1/profiles?select=id,full_name,display_name,role,username&id=eq.' + session.user.id);
             var profile = rows && rows[0] ? rows[0] : null;
             if (profile) {
                 session.user = Object.assign({}, session.user, { profile: profile });
@@ -172,8 +172,11 @@ var api = (function () {
             return request('/rest/v1/lectures?select=*&status=eq.pending&order=created_at.asc');
         },
 
+        // أسماء اللي بيضيفوا المحاضرات: view بيقرا كل الأسماء لأي عضو مسجّل
         listProfiles() {
-            return request('/rest/v1/profiles?select=id,full_name');
+            return request('/rest/v1/contributors?select=id,name').then(function (rows) {
+                return (rows || []).map(function (r) { return { id: r.id, full_name: r.name }; });
+            });
         },
 
         async createLecture(record) {
@@ -202,6 +205,15 @@ var api = (function () {
                 body: JSON.stringify({ p_identifier: identifier, p_password: password })
             });
             return typeof email === 'string' && email ? email : null;
+        },
+
+        async setDisplayName(name) {
+            var rows = await request('/rest/v1/profiles?id=eq.' + session.user.id, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
+                body: JSON.stringify({ display_name: name })
+            });
+            return rows && rows[0] ? rows[0] : null;
         },
 
         async setUsername(username) {
