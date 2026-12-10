@@ -436,6 +436,7 @@
             offlineNote() +
             '<h1 class="page-title">' + (first ? 'أهلاً ' + esc(first) : 'المكتبة') + '</h1>' +
             '<p class="page-sub">' + state.lectures.length + ' محاضرة منشورة في ' + (CFG.SUBJECTS || []).length + ' مواد</p>' +
+            recentSection() +
             subjectChips('') +
             queueCard + mineCard +
             '<div class="section"><div class="section-head"><h2>المواد</h2><a class="more" href="#/browse">الكل</a></div><div class="grid">' +
@@ -722,6 +723,19 @@
         host.appendChild(span);
         setTimeout(function () { if (span.parentNode) span.parentNode.removeChild(span); }, 340);
     }, { passive: true });
+
+    /* ---------- حفظ مكان القراءة وأنا بمرّر، وعند الخروج من التطبيق ---------- */
+    document.addEventListener('scroll', function (ev) {
+        var el = ev.target;
+        if (!el || el.id !== 'reader-body') return;
+        clearTimeout(readerTimer);
+        readerTimer = setTimeout(rememberHere, 500);
+    }, true);
+
+    function flushReading() { clearTimeout(readerTimer); rememberHere(); }
+    document.addEventListener('visibilitychange', function () { if (document.hidden) flushReading(); });
+    window.addEventListener('pagehide', flushReading);
+    window.addEventListener('blur', flushReading);
 
     /* ---------- شريط علوي وسفلي بيتحرّكوا مع التمرير ---------- */
     var scrollTick = false;
@@ -1198,7 +1212,82 @@
             }).join('') + '</section>';
     }
 
-    async function openReader(lecture, pageNo) {
+    /* ---------- «كمّل قراءتك»: آخر ٣ محاضرات ومكان الوقوف ---------- */
+    var RECENT_KEY = 'md_recent_v1';
+    var RECENT_MAX = 3;
+
+    function readRecent() {
+        try {
+            var raw = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+            if (!Array.isArray(raw)) return [];
+            return raw.filter(function (r) { return r && r.id; }).slice(0, RECENT_MAX);
+        } catch (e) { return []; }
+    }
+
+    function writeRecent(list) {
+        try { localStorage.setItem(RECENT_KEY, JSON.stringify((list || []).slice(0, RECENT_MAX))); } catch (e) { }
+    }
+
+    function recentFor(id) {
+        var list = readRecent();
+        for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+        return null;
+    }
+
+    function saveReading(lecture, page, offset) {
+        if (!lecture || !lecture.id || !page) return;
+        var list = readRecent().filter(function (r) { return r.id !== lecture.id; });
+        list.unshift({
+            id: lecture.id, title: lecture.title, subject: lecture.subject,
+            doctor: lecture.doctor, page: Number(page),
+            offset: Math.max(0, Math.round(offset || 0)), at: Date.now()
+        });
+        writeRecent(list);
+    }
+
+    function dropRecent(id) {
+        writeRecent(readRecent().filter(function (r) { return r.id !== id; }));
+    }
+
+    var readerLecture = null, readerTimer = null;
+
+    function readerPos() {
+        var body = document.getElementById('reader-body');
+        if (!body) return null;
+        var blocks = body.querySelectorAll('.pg[data-page]');
+        if (!blocks.length) return null;
+        var bodyTop = body.getBoundingClientRect().top;
+        var best = blocks[0], bestTop = 0;
+        for (var i = 0; i < blocks.length; i++) {
+            var t = blocks[i].getBoundingClientRect().top - bodyTop + body.scrollTop;
+            if (t <= body.scrollTop + 12) { best = blocks[i]; bestTop = t; }
+            else break;
+        }
+        return { page: Number(best.getAttribute('data-page')), offset: body.scrollTop - bestTop };
+    }
+
+    function rememberHere() {
+        if (!readerLecture) return;
+        var pos = readerPos();
+        if (pos) saveReading(readerLecture, pos.page, pos.offset);
+    }
+
+    function recentSection() {
+        var list = readRecent();
+        if (!list.length) return '';
+        var cards = list.map(function (r) {
+            var meta = [r.subject, 'صفحة ' + arNum(r.page)].filter(Boolean).join(' · ');
+            return '<button class="row recent" data-resume="' + esc(r.id) + '">' +
+                '<span class="t"><b>' + esc(r.title) + '</b><small>' + esc(meta) + '</small></span>' +
+                '<span class="resume-chip">كمّل</span></button>';
+        }).join('');
+        return '<div class="section recent-sec">' +
+            '<div class="section-head"><h2>كمّل قراءتك</h2>' +
+            '<button class="more" data-clear-recent>مسح</button></div>' +
+            '<div class="list">' + cards + '</div></div>';
+    }
+
+    async function openReader(lecture, pageNo, offset) {
         var el = document.getElementById('reader');
         if (!el) return;
         readerUrls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) { } });
@@ -1208,6 +1297,9 @@
         el.classList.remove('open');
         requestAnimationFrame(function () { el.classList.add('open'); });
         document.body.style.overflow = 'hidden';
+        readerLecture = lecture;
+        var resume = (pageNo || offset) ? null : recentFor(lecture.id);
+        if (resume && !pageNo) { pageNo = resume.page; offset = resume.offset; }
         document.getElementById('reader-title').textContent = lecture.title;
         document.getElementById('reader-sub').textContent = subjectFull(lecture.subject) + ' · ' + lecture.doctor;
         var body = document.getElementById('reader-body');
@@ -1228,8 +1320,13 @@
         lazyVisuals(lecture, body, pages);
         if (pageNo) {
             var target = body.querySelector('[data-page="' + pageNo + '"]');
-            if (target && target.scrollIntoView) target.scrollIntoView({ block: 'start' });
+            if (target) {
+                var bodyTop = body.getBoundingClientRect().top;
+                var pageTop = target.getBoundingClientRect().top - bodyTop + body.scrollTop;
+                body.scrollTop = Math.max(0, pageTop + (Number(offset) || 0));
+            }
         }
+        saveReading(lecture, pageNo || 1, offset || 0);
     }
 
     function lazyVisuals(lecture, root, pages) {
@@ -1263,6 +1360,8 @@
     function closeReader() {
         var el = document.getElementById('reader');
         if (!el) return;
+        rememberHere();
+        readerLecture = null;
         el.classList.remove('open');
         setTimeout(function () { if (!el.classList.contains('open')) el.hidden = true; }, 280);
         document.body.style.overflow = '';
@@ -1525,6 +1624,27 @@
         if (target.closest('[data-install]')) { promptInstall(); return; }
 
         if (target.closest('[data-fab-add]')) { location.hash = '#/add'; return; }
+
+        if (target.closest('[data-clear-recent]')) {
+            writeRecent([]);
+            render();
+            toast('اتمسح. أول ما تفتح محاضرة بترجع هنا.');
+            return;
+        }
+
+        var resumeBtn = target.closest('[data-resume]');
+        if (resumeBtn) {
+            var rid = resumeBtn.getAttribute('data-resume');
+            var rlec = findLecture(rid);
+            if (!rlec) {
+                dropRecent(rid);
+                render();
+                toast('المحاضرة دي مش متاحة هسع.');
+                return;
+            }
+            openReader(rlec);
+            return;
+        }
     });
 
     document.addEventListener('keydown', function (ev) {

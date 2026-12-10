@@ -572,3 +572,23 @@ main.page-in{animation:md-page-in var(--md-dur-med) var(--md-ease)}
 @media (prefers-reduced-motion:reduce){
   *{animation-duration:1ms !important;transition-duration:1ms !important}
 }
+
+/* ---------- «كمّل قراءتك» ---------- */
+.recent-sec .section-head .more{
+  border:0;background:transparent;color:var(--md-primary);
+  font-family:var(--md-font);font-size:13px;font-weight:600;
+  padding:6px 10px;border-radius:var(--md-shape-sm);min-height:36px;position:relative;overflow:hidden;
+}
+.row.recent{
+  background:var(--md-primary-container);
+  border-color:transparent;
+  align-items:center;
+}
+.row.recent .t b{color:var(--md-on-primary-container)}
+.row.recent .t small{color:var(--md-on-primary-container);opacity:.78}
+.resume-chip{
+  flex:none;align-self:center;
+  background:var(--md-primary);color:var(--md-on-primary);
+  border-radius:var(--md-shape-sm);padding:6px 12px;
+  font-size:12px;font-weight:700;
+}
