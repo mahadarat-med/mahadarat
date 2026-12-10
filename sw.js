@@ -1,6 +1,6 @@
 /* عامل الخدمة: يخلي التطبيق يفتح بدون إنترنت.
    ملفات المحاضرات نفسها التطبيق بيحفظها بنفسه في نفس الكاش ده (lecture-files-v2). */
-var VERSION = 'v106';
+var VERSION = 'v107';
 var SHELL_CACHE = 'lecture-shell-' + VERSION;
 
 var SHELL = [
@@ -110,18 +110,17 @@ self.addEventListener('fetch', function (event) {
   // صور صفحات المحاضرات: التطبيق بيحفظها بنفسه في كاش المحاضرات، فمش محتاجين نخزنها هنا كمان
   if (url.pathname.indexOf('/pages/') !== -1) return;
 
-  // التنقل: الشبكة أول، ولو ما في نت نرجع للصفحة المحفوظة
-  if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req).catch(function () {
-        return caches.match('index.html').then(function (hit) { return hit || caches.match('./'); });
-      })
-    );
+  // ملفات الكود: الشبكة أولاً دايماً، والكاش احتياطي بس لو النت قطع.
+  // كده أي نشر بيوصل من أول فتحة، والنت الضعيف لسه بيفتح من الكاش.
+  var CODE = ['app.js', 'api.js', 'config.js', 'index.html'];
+  var file = url.pathname.split('/').pop();
+  if (req.mode === 'navigate' || CODE.indexOf(file) !== -1) {
+    event.respondWith(netFirst(req));
     return;
   }
 
-  // ملفات التطبيق: الكاش أول (عشان النت الضعيف)، وبنحدّث الكاش في الخلفية
-  // عشان الفتحة الجاية تلقى النسخة الجديدة حتى لو العامل نفسه ما اتغيّر.
+  // باقي ملفات التطبيق (الخطوط والأيقونات): الكاش أول عشان النت الضعيف،
+  // وبنحدّث الكاش في الخلفية.
   event.respondWith(
     caches.match(req).then(function (hit) {
       var fromNet = fetch(req).then(function (res) {
@@ -135,3 +134,20 @@ self.addEventListener('fetch', function (event) {
     })
   );
 });
+
+// الشبكة أول: بنجيب من السيرفر (مع إعادة تحقق عشان كاش المتصفح ما يرجّع نسخة قديمة)،
+// وبنحدّث الكاش، ولو الشبكة فشلت بنرجع النسخة المحفوظة.
+function netFirst(req) {
+  var fresh = new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' });
+  return fetch(fresh).then(function (res) {
+    if (res && res.ok) {
+      var copy = res.clone();
+      caches.open(SHELL_CACHE).then(function (c) { c.put(req, copy); });
+    }
+    return res;
+  }).catch(function () {
+    return caches.match(req).then(function (hit) {
+      return hit || caches.match('index.html').then(function (i) { return i || caches.match('./'); });
+    });
+  });
+}
