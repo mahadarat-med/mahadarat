@@ -1063,7 +1063,7 @@
         granted: 'سماح التلفون مفتوح، بس الجهاز دا ما مربوط بالإشعارات بعد.',
         off: 'محتاج تسمح بالإشعارات في التلفون، وبعدها تربط الجهاز.',
         blocked: 'الإشعارات مقفولة من إعدادات التلفون. لو سمحت بيها من هناك، ارجع هنا واضغط الزر تحت.',
-        unsupported: 'المتصفح دا ما بيدعم إشعارات الهاتف. التطبيق بيشتغل عادي، بس الرسائل بتظهر جوّاه بس.'
+        unsupported: 'النسخة دي ما بتقدر تطلب السماح بنفسها. نزّل النسخة الجديدة من التطبيق (1.3)، أو فعّل الإشعارات من إعدادات التلفون.'
     };
 
     var PUSH_STEPS = 'عشان تفتحو: التطبيقات ← Medoria ← الإشعارات ← سماح. ولو بتفتح من المتصفح: اضغط القفل جنب العنوان ← الإشعارات ← السماح.';
@@ -1110,8 +1110,8 @@
             return;
         }
         if (st === 'unsupported') {
-            actions.innerHTML = '<a class="btn primary block" href="' + esc(openInBrowserHref()) + '" target="_blank" rel="noopener">افتح التطبيق في كروم</a>' +
-                '<p class="hintline">النسخة دي من التطبيق ما بتدعم إشعارات التلفون. افتح نفس الصفحة في كروم وسمح الإشعارات من هناك، وبعدها بتوصلك عادي.</p>';
+            actions.innerHTML = '<button class="btn primary block" data-push-steps>فعّل الإشعارات من إعدادات Medoria</button>' +
+                '<p class="hintline">الإشعارات بتتفتح من إعدادات التلفون: التطبيقات ← Medoria ← الإشعارات ← سماح. ولو النسخة اللي عندك قديمة، نزّل النسخة الجديدة 1.3 وهي بتسألك السماح جوّا التطبيق.</p>';
             return;
         }
         if (perm === 'denied') {
@@ -1120,17 +1120,6 @@
         }
         var label = permOk ? 'شغّل الإشعارات' : 'سماح للإشعارات';
         actions.innerHTML = '<button class="btn primary block" data-push-toggle="on">' + label + '</button>';
-    }
-
-    /* في التطبيق المثبّت على أندرويد الإشعارات ما بتشتغل جوّاه، فبنفتح الصفحة
-       في كروم نفسه. */
-    function openInBrowserHref() {
-        var url = 'https://mahadarat-med.github.io/mahadarat/#/notify';
-        if (/Android/i.test(navigator.userAgent)) {
-            return 'intent://mahadarat-med.github.io/mahadarat/#/notify#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' +
-                encodeURIComponent(url) + ';end';
-        }
-        return url;
     }
 
     /* خطوات السماح: المتصفح ما بيقدر يفتح إعدادات التلفون، فبنشرحها. */
