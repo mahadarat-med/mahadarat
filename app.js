@@ -873,6 +873,15 @@
         return !!(('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window) && CFG.VAPID_PUBLIC_KEY);
     }
 
+    /* شاشة الإشعارات بتظهر مرة واحدة بس بعد ما العضو يعمل حساب. */
+    var PUSH_PROMPT_KEY = 'mt.pushprompt.';
+    function pushPromptDone() {
+        try { return !!localStorage.getItem(PUSH_PROMPT_KEY + ((api.user && api.user.id) || 'anon')); } catch (e) { return true; }
+    }
+    function markPushPromptDone() {
+        try { localStorage.setItem(PUSH_PROMPT_KEY + ((api.user && api.user.id) || 'anon'), '1'); } catch (e) { /* بنكمل */ }
+    }
+
     async function pushState() {
         if (!pushSupported()) return 'unsupported';
         if (Notification.permission === 'denied') return 'blocked';
@@ -895,7 +904,10 @@
     var PUSH_STEPS = 'عشان تفتحو: التطبيقات ← Medoria ← الإشعارات ← سماح. ولو بتفتح من المتصفح: اضغط القفل جنب العنوان ← الإشعارات ← السماح.';
 
     function viewNotify() {
-        return '<h1 class="page-title">الإشعارات</h1>' +
+        return (state.justSignedUp
+            ? '<div class="alert-card"><b>حسابك جاهز</b><small>خطوة أخيرة: سمح الإشعارات عشان توصلك رسائل المشرف والمحاضرات الجديدة.</small></div>'
+            : '') +
+            '<h1 class="page-title">الإشعارات</h1>' +
             '<p class="page-sub">رسائل المشرف والمحاضرات الجديدة توصلك في إشعارات التلفون، حتى لو التطبيق مقفول.</p>' +
             '<div class="card"><div id="push-lines"><p class="muted">بنتأكد من الإشعارات…</p></div>' +
             '<div class="btn-row" id="push-actions"></div>' +
@@ -915,8 +927,9 @@
         var host = document.getElementById('push-lines');
         var actions = document.getElementById('push-actions');
         if (!host || !actions) return;
-        var st = await pushState();
         var perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+        var st = 'unsupported';
+        try { st = await pushState(); } catch (e) { st = 'unsupported'; }
         var permOk = perm === 'granted';
         var subOk = st === 'on';
         host.innerHTML =
@@ -924,10 +937,47 @@
                 permOk ? 'التلفون مسموح للميدوريا تبعت إشعارات.'
                     : (perm === 'denied' ? 'مقفول. ' + PUSH_STEPS : 'لسع ما اتسمح بيه.')) +
             pushLine(subOk, 'ربط الجهاز', subOk ? 'الجهاز دا مربوط، بيوصله كل جديد.' : 'الجهاز ما مربوط بعد.');
-        if (st === 'unsupported') { actions.innerHTML = ''; return; }
-        if (st === 'on') { actions.innerHTML = '<button class="btn block" data-push-toggle="off">اقفل الإشعارات</button>'; return; }
+
+        /* الزر موجود في كل الحالات — حتى لو الإشعارات ما مدعومة في المتصفح دا،
+           عشان العضو ما يلقى نفسه قدام تحذيرين وما في شي يضغطو. */
+        if (st === 'on') {
+            actions.innerHTML = '<button class="btn block" data-push-toggle="off">اقفل الإشعارات</button>';
+            return;
+        }
+        if (st === 'unsupported') {
+            actions.innerHTML = '<a class="btn primary block" href="' + esc(openInBrowserHref()) + '" target="_blank" rel="noopener">افتح التطبيق في كروم</a>' +
+                '<p class="hintline">النسخة دي من التطبيق ما بتدعم إشعارات التلفون. افتح نفس الصفحة في كروم وسمح الإشعارات من هناك، وبعدها بتوصلك عادي.</p>';
+            return;
+        }
+        if (perm === 'denied') {
+            actions.innerHTML = '<button class="btn primary block" data-push-steps>شوف خطوات السماح</button>';
+            return;
+        }
         var label = permOk ? 'شغّل الإشعارات' : 'سماح للإشعارات';
         actions.innerHTML = '<button class="btn primary block" data-push-toggle="on">' + label + '</button>';
+    }
+
+    /* في التطبيق المثبّت على أندرويد الإشعارات ما بتشتغل جوّاه، فبنفتح الصفحة
+       في كروم نفسه. */
+    function openInBrowserHref() {
+        var url = 'https://mahadarat-med.github.io/mahadarat/#/notify';
+        if (/Android/i.test(navigator.userAgent)) {
+            return 'intent://mahadarat-med.github.io/mahadarat/#/notify#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' +
+                encodeURIComponent(url) + ';end';
+        }
+        return url;
+    }
+
+    /* خطوات السماح: المتصفح ما بيقدر يفتح إعدادات التلفون، فبنشرحها. */
+    function showPushSteps() {
+        sheetBody.innerHTML = '<h3 id="sheet-title">خطوات سماح الإشعارات</h3>' +
+            '<p class="meta">' + esc(PUSH_STEPS) + '</p>' +
+            '<p class="meta">بعد ما تسمح من إعدادات التلفون، ارجع هنا واضغط «شغّل الإشعارات» تاني.</p>' +
+            '<div class="btn-row"><button class="btn primary block" data-close>تمام</button></div>';
+        sheet.hidden = false;
+        sheet.classList.remove('open');
+        requestAnimationFrame(function () { sheet.classList.add('open'); });
+        document.body.style.overflow = 'hidden';
     }
 
     async function enablePush() {
@@ -2045,9 +2095,19 @@
                     render();
                     return;
                 }
-                if (state.authMode === 'signup' && api.isSignedIn && !(api.user.profile && api.user.profile.username)) {
-                    location.hash = '#/account';
-                    toast('حسابك جاهز. اختار اسم مستخدم تقدر تدخل بيه بعدين.');
+                if (state.authMode === 'signup' && api.isSignedIn) {
+                    // شاشة الإشعارات مرة واحدة بس، بعد التسجيل مباشرة
+                    if (!pushPromptDone()) {
+                        markPushPromptDone();
+                        state.justSignedUp = true;
+                        location.hash = '#/notify';
+                        render();
+                        return;
+                    }
+                    if (!(api.user.profile && api.user.profile.username)) {
+                        location.hash = '#/account';
+                        toast('حسابك جاهز. اختار اسم مستخدم تقدر تدخل بيه بعدين.');
+                    }
                 }
             } catch (e) {
                 state.authError = e.message || 'ما قدرنا ندخّل. راجع البريد وكلمة السر.';
@@ -2113,6 +2173,7 @@
 
         if (target.closest('[data-save-username]')) { saveUsername(); return; }
         if (target.closest('[data-save-password]')) { savePassword(); return; }
+        if (target.closest('[data-push-steps]')) { showPushSteps(); return; }
         if (target.closest('[data-push-toggle]')) {
             if (target.closest('[data-push-toggle]').getAttribute('data-push-toggle') === 'off') disablePush();
             else enablePush();
