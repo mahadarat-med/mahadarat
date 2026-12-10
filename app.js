@@ -486,7 +486,7 @@
             '<div class="field" id="a-pdf-wrap" hidden>' +
             '<label for="a-pdf">نسخة PDF من نفس السلايدات (اختياري)</label>' +
             '<input id="a-pdf" type="file" accept=".pdf,application/pdf">' +
-            '<p class="hintline">الـPDF بيخلي الجداول والرسومات زي ما هي بالظبط. في بوربوينت: ملف ← حفظ باسم ← PDF.</p></div>' +
+            '<p class="hintline">لو معاك نسخة PDF من نفس السلايدات، حطها هنا: بتحفظ الجداول والرسومات زي ما هي. في بوربوينت: ملف ← حفظ باسم ← PDF.</p></div>' +
             '<label class="check"><input type="checkbox" id="a-keep"> احفظ الملف الأصلي كمان</label>' +
             '<p class="hintline">بدون الملف الأصلي: بتوفّر مساحة كبيرة، والنص والصور بتشتغل عادي وتتحمّل للجهاز. اللي بتخسره: شكل الدكتور الأصلي بالظبط، ولو النص فيه غلطة (خصوصاً لو مقروء آلياً) تبقى هي النسخة الوحيدة.</p>' +
             '<p class="form-error" id="a-error" hidden></p>' +
@@ -908,6 +908,7 @@
             var wrap = document.getElementById('a-pdf-wrap');
             var isPptx = /\.pptx$/i.test(f.name);
             if (wrap) wrap.hidden = !isPptx;
+            if (isPptx) hint.textContent = f.name + ' · ' + fmtSize(f.size) + ' — ده بوربوينت. لو معاك نسخة PDF من نفس السلايدات حطها تحت، عشان الجداول والرسومات تنزل زي ما هي.';
             }
         });
     }
@@ -1175,7 +1176,7 @@
 
     /* ------------------------- قراءة المحاضرة كنص ------------------------- */
 
-    var readerUrls = [], readerObs = null;
+    var readerUrls = [], readerObs = null, readerSweep = null;
 
     function textStatusNote(lecture, pages) {
         var st = lecture.text_status || 'text';
@@ -1378,6 +1379,11 @@
         readerUrls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) { } });
         readerUrls = [];
         if (readerObs) { readerObs.disconnect(); readerObs = null; }
+        if (readerSweep) {
+            var oldBody = document.getElementById('reader-body');
+            if (oldBody) oldBody.removeEventListener('scroll', readerSweep);
+            readerSweep = null;
+        }
         el.hidden = false;
         el.classList.remove('open');
         requestAnimationFrame(function () { el.classList.add('open'); });
@@ -1417,19 +1423,31 @@
     function lazyVisuals(lecture, root, pages) {
         var figs = root.querySelectorAll('[data-visual]');
         if (!figs.length) return;
+        var byNo = {};
+        pages.forEach(function (p) { byNo[p.no] = p; });
         function fill(fig) {
             if (fig.getAttribute('data-done')) return;
             fig.setAttribute('data-done', '1');
             var no = Number(fig.getAttribute('data-visual'));
-            var page = null;
-            for (var i = 0; i < pages.length; i++) if (pages[i].no === no) page = pages[i];
-            getVisual(lecture, page).then(function (blob) {
+            getVisual(lecture, byNo[no]).then(function (blob) {
                 if (!blob) { fig.innerHTML = '<div class="ph">الصورة مش موجودة</div>'; return; }
                 var url = URL.createObjectURL(blob);
                 readerUrls.push(url);
                 fig.innerHTML = '<img alt="صفحة ' + no + '" src="' + url + '">';
             });
         }
+        // احتياطي: أي صورة قريبة من الشاشة بتتحمّل مع التمرير، حتى لو المتصفح ما نبّهش
+        function sweep() {
+            var box = root.getBoundingClientRect();
+            var lo = box.top - 600, hi = box.top + root.clientHeight + 600;
+            for (var i = 0; i < figs.length; i++) {
+                if (figs[i].getAttribute('data-done')) continue;
+                var r = figs[i].getBoundingClientRect();
+                if (r.top < hi && r.bottom > lo) fill(figs[i]);
+            }
+        }
+        readerSweep = sweep;
+        root.addEventListener('scroll', sweep, { passive: true });
         if ('IntersectionObserver' in window) {
             readerObs = new IntersectionObserver(function (entries) {
                 entries.forEach(function (en) {
@@ -1437,9 +1455,8 @@
                 });
             }, { rootMargin: '500px' });
             for (var i = 0; i < figs.length; i++) readerObs.observe(figs[i]);
-        } else {
-            for (var j = 0; j < figs.length; j++) fill(figs[j]);
         }
+        sweep();
     }
 
     function closeReader() {
@@ -1451,6 +1468,11 @@
         setTimeout(function () { if (!el.classList.contains('open')) el.hidden = true; }, 280);
         document.body.style.overflow = '';
         if (readerObs) { readerObs.disconnect(); readerObs = null; }
+        if (readerSweep) {
+            var rb = document.getElementById('reader-body');
+            if (rb) rb.removeEventListener('scroll', readerSweep);
+            readerSweep = null;
+        }
         readerUrls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) { } });
         readerUrls = [];
         document.getElementById('reader-body').innerHTML = '';
