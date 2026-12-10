@@ -1593,8 +1593,11 @@
         if (parts[0] === 'case-new') wireCaseSubject();
         if (parts[0] === 'notify') paintPushState();
         if (parts[0] === 'review' && api.isAdmin) paintReach();
-        /* v69 — زر الإضافة الدائري في وسط الشريط السفلي */
-        if (fabEl) fabEl.hidden = (parts[0] === 'add' || parts[0] === 'case-new');
+        /* v71 — زر الإضافة الدائري بيظهر في صفحات المحتوى بس (الرئيسية، المواد، المفضلة) */
+        if (fabEl) {
+            var contentPage = !parts.length || parts[0] === 'browse' || parts[0] === 's' || parts[0] === 'favorites';
+            fabEl.hidden = !contentPage;
+        }
 
         var routeKey = location.hash + (state.q ? '|q' : '');
         if (routeKey !== state._routeKey) {
