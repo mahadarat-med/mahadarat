@@ -9,7 +9,7 @@ window.APP_CONFIG = {
     FACULTY_NAME: 'كلية الطب',
 
     // ٣) بريدك لطلبات إزالة المحتوى (بيظهر في صفحة «عن المكتبة»)
-    CONTACT_EMAIL: '',
+    CONTACT_EMAIL: 'migdadoo22@gmail.com',
 
     // ٤) اسم الباكت في التخزين (نفس اللي في schema.sql)
     BUCKET: 'lectures',
