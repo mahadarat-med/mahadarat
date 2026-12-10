@@ -150,6 +150,18 @@
 
             var rec = { no: n, text: text, source: 'text', conf: null, visual: null };
 
+            if (opts.allVisuals) {
+                // بنحتاج صورة كل صفحة زي ما هي (مفيش OCR هنا)
+                var full = await renderPage(page, PAGE_W);
+                var fb = await canvasToBlob(full);
+                if (fb) { rec.visual = { blob: fb, w: full.width, h: full.height }; visualBytes += fb.size; }
+                if (rec.text) textPages++;
+                if (rec.text) allText += rec.text + '\n';
+                pages.push(rec);
+                page.cleanup();
+                continue;
+            }
+
             // صفحة من غير نص = صورة ممسوحة، بنقراها آلياً
             if (core.emptyish(text) && visual) {
                 if (ocrPages + skippedOcr < maxOcr) {
@@ -322,6 +334,111 @@
         };
     }
 
+    /* ---------- pptx + نسخة PDF من نفس السلايدات ---------- */
+    function toks(t) {
+        return (window.MDCore ? MDCore.normSearch(t) : String(t || '').toLowerCase())
+            .split(/[^\w\u0600-\u06FF]+/).filter(function (w) { return w.length > 2; });
+    }
+
+    function similar(aTokens, bTokens) {
+        if (!aTokens.length || !bTokens.length) return 0;
+        var set = {};
+        bTokens.forEach(function (w) { set[w] = 1; });
+        var hit = 0;
+        aTokens.forEach(function (w) { if (set[w]) hit++; });
+        return hit / Math.max(aTokens.length, bTokens.length);
+    }
+
+    async function readPptxWithPdf(pptxFile, pdfFile, opts) {
+        opts = opts || {};
+        var onProgress = opts.onProgress || function () {};
+        onProgress({ stage: 'read', page: 1, pages: 1 });
+        if (!window.MDPptx) throw new Error('قارئ السلايدات ما اتحمّلش.');
+        var ppt = await window.MDPptx.read(pptxFile);
+        onProgress({ stage: 'visuals', page: 1, pages: ppt.slideCount });
+        var pdf = await readPdf(pdfFile, {
+            allVisuals: true, maxOcr: 0, keepOriginal: false, onProgress: onProgress
+        });
+
+        var slides = ppt.pages.slice().sort(function (a, b) { return a.no - b.no; });
+        var pdfPages = pdf.pages.slice();
+        var map = {};              // slide index -> pdf page index
+        var method = 'order';
+        var confident = 0;
+
+        if (pdfPages.length === slides.length) {
+            // نفس العدد: الترتيب هو الأساس، وبنقيس التطابق للتأكيد بس
+            for (var i = 0; i < slides.length; i++) {
+                map[i] = i;
+                var sc = similar(toks(slides[i].text), toks(pdfPages[i].text));
+                if (sc >= 0.5 || !toks(pdfPages[i].text).length) confident++;
+            }
+            if (slides.length > 2 && confident < slides.length * 0.4) {
+                // الترتيب مش مطابق للنص، فبنجرّب المطابقة بالنص
+                map = {};
+                confident = 0;
+                method = 'text';
+            }
+        } else {
+            method = 'text';
+        }
+
+        if (method === 'text') {
+            var used = {};
+            var pairs = [];
+            slides.forEach(function (s, si) {
+                var st = toks(s.text);
+                if (!st.length) return;
+                pdfPages.forEach(function (pp, pi) {
+                    var sc = similar(st, toks(pp.text));
+                    if (sc > 0) pairs.push({ si: si, pi: pi, sc: sc });
+                });
+            });
+            pairs.sort(function (a, b) { return b.sc - a.sc; });
+            pairs.forEach(function (pr) {
+                if (map[pr.si] != null || used[pr.pi] || pr.sc < 0.34) return;
+                map[pr.si] = pr.pi; used[pr.pi] = 1; confident++;
+            });
+            if (slides.length && confident < slides.length * 0.7) {
+                throw new Error('عدد صفحات الـPDF (' + pdfPages.length + ') مش زي عدد السلايدات (' +
+                    slides.length + ')، وما قدرنا نطابقهم بالنص. تأكد إن الـPDF مصدّر من نفس الملف.');
+            }
+        }
+
+        var pages = [], allText = '', visualBytes = 0, textPages = 0, visualPages = 0;
+        for (var si = 0; si < slides.length; si++) {
+            var sl = slides[si];
+            var text = core.cleanOcr(core.clean(sl.text || ''));
+            var rec = { no: si + 1, text: text, source: 'text', conf: null, visual: null };
+            var pi = map[si];
+            var src = (pi != null) ? pdfPages[pi] : null;
+            var blob = src && src.visual ? src.visual.blob : (sl.visual || null);
+            if (blob && blob.size) {
+                rec.visual = { blob: blob, w: 0, h: 0 };
+                visualBytes += blob.size; visualPages++;
+            }
+            if (text) { textPages++; allText += text + '\n'; }
+            pages.push(rec);
+        }
+
+        return {
+            pages: pages,
+            total: pages.length,
+            sourcePages: slides.length,
+            textPages: textPages,
+            ocrPages: 0,
+            skippedOcr: 0,
+            quality: quality(allText),
+            status: textPages ? 'text' : 'none',
+            visualBytes: visualBytes,
+            visualPages: visualPages,
+            paired: { method: method, matched: Object.keys(map).length, slides: slides.length, pdfPages: pdfPages.length },
+            layout: 'slides',
+            textBytes: new Blob([allText]).size,
+            textChars: allText.replace(/\s/g, '').length
+        };
+    }
+
     async function run(file, opts) {
         var ext = (String(file.name).match(/\.([a-z0-9]+)$/i) || [null, ''])[1].toLowerCase();
         if (ext === 'pdf' || file.type === 'application/pdf') return readPdf(file, opts);
@@ -338,6 +455,7 @@
         stopOcr: stopOcr,
         quality: quality,
         readPptx: readPptx,
+        readPptxWithPdf: readPptxWithPdf,
         supported: function (file) {
             var ext = (String(file.name).match(/\.([a-z0-9]+)$/i) || [null, ''])[1].toLowerCase();
             return ext === 'pdf' || ext === 'pptx' || /^image\//.test(file.type) || ['jpg', 'jpeg', 'png', 'webp'].indexOf(ext) !== -1;

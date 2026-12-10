@@ -483,6 +483,10 @@
             '</div>' +
             '<div class="field"><label for="a-file">الملف</label><input id="a-file" type="file" accept=".pdf,application/pdf,image/*,.mp3,.m4a,.mp4,.ppt,.pptx,.doc,.docx">' +
             '<p class="hintline" id="a-file-hint">PDF أو صورة أو PowerPoint (pptx). بنقرا النص على جهازك، والملف نفسه مش لازم يترفع.</p></div>' +
+            '<div class="field" id="a-pdf-wrap" hidden>' +
+            '<label for="a-pdf">نسخة PDF من نفس السلايدات (اختياري)</label>' +
+            '<input id="a-pdf" type="file" accept=".pdf,application/pdf">' +
+            '<p class="hintline">الـPDF بيخلي الجداول والرسومات زي ما هي بالظبط. في بوربوينت: ملف ← حفظ باسم ← PDF.</p></div>' +
             '<label class="check"><input type="checkbox" id="a-keep"> احفظ الملف الأصلي كمان</label>' +
             '<p class="hintline">بدون الملف الأصلي: بتوفّر مساحة كبيرة، والنص والصور بتشتغل عادي وتتحمّل للجهاز. اللي بتخسره: شكل الدكتور الأصلي بالظبط، ولو النص فيه غلطة (خصوصاً لو مقروء آلياً) تبقى هي النسخة الوحيدة.</p>' +
             '<p class="form-error" id="a-error" hidden></p>' +
@@ -901,6 +905,9 @@
                 hint.textContent += ' — الملف ده مش PDF ولا صورة، فما بنقدرش نطلع منه نص. علّم «احفظ الملف الأصلي» عشان يترفع زي ما هو.';
             } else {
                 hint.textContent += ' — بنقرا النص على جهازك.';
+            var wrap = document.getElementById('a-pdf-wrap');
+            var isPptx = /\.pptx$/i.test(f.name);
+            if (wrap) wrap.hidden = !isPptx;
             }
         });
     }
@@ -944,16 +951,31 @@
         btn.disabled = true;
         try {
             var res = null;
+            var pdfEl = document.getElementById('a-pdf');
+            var pdfFile = pdfEl && pdfEl.files ? pdfEl.files[0] : null;
+            var isPptx = /\.pptx$/i.test(file.name);
+            var onProg = function (s) {
+                if (s.stage === 'read') progress.textContent = 'بنقرا الصفحة ' + s.page + ' من ' + s.pages + '…';
+                else if (s.stage === 'ocr') progress.textContent = 'بنقرا صورة صفحة ' + s.page + ' آلياً (أبطأ شوية)…';
+                else if (s.stage === 'visuals') progress.textContent = 'بنضغط صور الصفحات… ' + s.page + '/' + s.pages;
+            };
             if (readable) {
                 progress.textContent = 'بنقرا الملف على جهازك…';
-                res = await MDAI.run(file, {
-                    keepOriginal: keep,
-                    onProgress: function (s) {
-                        if (s.stage === 'read') progress.textContent = 'بنقرا الصفحة ' + s.page + ' من ' + s.pages + '…';
-                        else if (s.stage === 'ocr') progress.textContent = 'بنقرا صورة صفحة ' + s.page + ' آلياً (أبطأ شوية)…';
-                        else if (s.stage === 'visuals') progress.textContent = 'بنضغط صور الصفحات… ' + s.page + '/' + s.pages;
+                if (isPptx && pdfFile) {
+                    progress.textContent = 'بنطابق السلايدات مع الـPDF…';
+                    try {
+                        res = await MDAI.readPptxWithPdf(file, pdfFile, { onProgress: onProg });
+                        toast('السلايدات اتطابقت مع الـPDF: ' + res.paired.matched + ' من ' + res.paired.slides);
+                    } catch (pairErr) {
+                        var goOn = await askSheet('ما قدرنا نطابق الـPDF',
+                            String(pairErr.message || '') + ' نكمل بالسلايدات لوحدها؟ النص والبحث بيشتغلوا، بس الجداول والرسومات مش هتظهر.',
+                            'كمّل بالسلايدات', false);
+                        if (!goOn) { btn.disabled = false; progress.textContent = ''; return; }
+                        res = await MDAI.run(file, { keepOriginal: keep, onProgress: onProg });
                     }
-                });
+                } else {
+                    res = await MDAI.run(file, { keepOriginal: keep, onProgress: onProg });
+                }
                 var anyVisual = res.pages.some(function (p) { return !!p.visual; });
                 if (!res.textChars && !anyVisual) {
                     return fail('ما قدرنا نطلع أي نص من الملف ده. جرّب نسخة أوضح أو PDF.');
