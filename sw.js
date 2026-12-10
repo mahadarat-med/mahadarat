@@ -1,6 +1,6 @@
 /* عامل الخدمة: يخلي التطبيق يفتح بدون إنترنت.
    ملفات المحاضرات نفسها التطبيق بيحفظها بنفسه في نفس الكاش ده (lecture-files-v2). */
-var VERSION = 'v3';
+var VERSION = 'v4';
 var SHELL_CACHE = 'lecture-shell-' + VERSION;
 
 var SHELL = [
@@ -19,6 +19,8 @@ var SHELL = [
   'fonts/plex-latin-600.woff2',
   'fonts/plex-latin-700.woff2',
   'icons/icon-192.png',
+  'icons/mark-96.png',
+  'icons/favicon-32.png',
   'icons/icon-512.png'
 ];
 

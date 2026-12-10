@@ -1,15 +1,15 @@
 {
-  "name": "محاضرات كلية الطب والجراحة",
-  "short_name": "محاضرات",
-  "description": "مكتبة محاضرات كلية الطب والجراحة: الباطنية، الأطفال، النساء والتوليد، والجراحة العامة. يضيفها الطلبة وبتنشر بعد موافقة المشرف، وتشتغل بدون إنترنت بعد التحميل.",
+  "name": "Medoria — الحقيبة الطبية",
+  "short_name": "Medoria",
+  "description": "Medoria — الحقيبة الطبية: مكتبة محاضرات كلية الطب والجراحة (الباطنية، الأطفال، النساء والتوليد، الجراحة العامة). يضيفها الطلبة وبتنشر بعد موافقة المشرف، وتشتغل بدون إنترنت بعد التحميل.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#F1F5F2",
-  "theme_color": "#0E6A5F",
+  "background_color": "#F4F6FA",
+  "theme_color": "#0A3588",
   "categories": [
     "education",
     "medical"

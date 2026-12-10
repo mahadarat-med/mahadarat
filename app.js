@@ -215,8 +215,9 @@
             '<path d="M12 6.4C10.4 5 8.4 4.3 6.3 4.3c-.9 0-1.7.1-2.3.3v13.1c.6-.2 1.4-.3 2.3-.3 2.1 0 4.1.7 5.7 2.1"/>' +
             '<path d="M12 6.4c1.6-1.4 3.6-2.1 5.7-2.1.9 0 1.7.1 2.3.3v13.1c-.6-.2-1.4-.3-2.3-.3-2.1 0-4.1.7-5.7 2.1"/>' +
             '<path d="M12 6.4v13.1"/></svg></div>' +
-            '<h1 class="page-title">محاضرات ' + esc(CFG.FACULTY_NAME || 'كلية الطب') + '</h1>' +
-            '<p class="page-sub">مكتبة المحاضرات: أي عضو يضيف، والمنشور بيظهر بعد موافقة المشرف.</p>' +
+            '<h1 class="page-title">Medoria</h1>' +
+            '<p class="page-sub">الحقيبة الطبية — محاضرات ' + esc(CFG.FACULTY_NAME || 'كلية الطب') + '</p>' +
+            '<p class="page-sub">أي عضو يضيف، والمنشور بيظهر بعد موافقة المشرف.</p>' +
             '<div class="seg">' +
             '<button class="seg-btn' + (signup ? '' : ' active') + '" data-auth-mode="login">دخول</button>' +
             '<button class="seg-btn' + (signup ? ' active' : '') + '" data-auth-mode="signup">حساب جديد</button>' +
@@ -412,10 +413,10 @@
 
     function viewAbout() {
         var contact = CFG.CONTACT_EMAIL || '';
-        return '<h1 class="page-title">عن المكتبة</h1>' +
+        return '<h1 class="page-title">Medoria — الحقيبة الطبية</h1>' +
             '<p class="page-sub">' + esc(CFG.FACULTY_NAME || 'كلية الطب') + '</p>' +
             '<div class="card"><h3>إيه دي؟</h3>' +
-            '<p>مكتبة محاضرات لكلية الطب: سلايدات وملازم وتسجيلات، أي عضو يقدر يضيف، والمشرف بيراجع قبل النشر. كل محاضرة مكتوب عليها اسم الدكتور وتاريخها.</p>' +
+            '<p>Medoria الحقيبة الطبية: مكتبة محاضرات كلية الطب والجراحة (الباطنية، الأطفال، النساء والتوليد، الجراحة العامة): سلايدات وملازم وتسجيلات، أي عضو يقدر يضيف، والمشرف بيراجع قبل النشر. كل محاضرة مكتوب عليها اسم الدكتور وتاريخها.</p>' +
             '<p>بعد ما تحمّل المحاضرة مرة، بتفتحها بدون إنترنت.</p></div>' +
             '<div class="card"><h3>الحقوق والإزالة</h3>' +
             '<p>السلايدات والتسجيلات ملك الدكتور اللي عملها، وأحياناً ملك الكلية. اللي بيرفع محاضرة لازم يكون خد إذن صاحبها، واسم الدكتور بيظهر معاها دايماً.</p>' +
@@ -479,8 +480,8 @@
         topEl.hidden = !signedIn;
         searchbox.hidden = !signedIn;
         tabsEl.hidden = !signedIn;
-        document.getElementById('brand-title').textContent = 'محاضرات ' + (CFG.FACULTY_NAME || 'كلية الطب');
-        document.getElementById('brand-sub').textContent = state.lectures.length + ' محاضرة منشورة';
+        document.getElementById('brand-title').innerHTML = 'Medoria <span class="brand-ar">الحقيبة الطبية</span>';
+        document.getElementById('brand-sub').textContent = 'محاضرات ' + (CFG.FACULTY_NAME || 'كلية الطب والجراحة') + ' · ' + state.lectures.length + ' محاضرة';
 
         if (api.mode === 'unconfigured') { app.innerHTML = viewUnconfigured(); return; }
         if (!signedIn) { app.innerHTML = viewAuth(); return; }

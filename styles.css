@@ -1,19 +1,19 @@
 /* محاضرات الطب — واجهة عربية من اليمين للشمال، مصمّمة للموبايل أولاً */
 :root{
-  --ink:#1b2422;
-  --ink-2:#5b6664;
-  --ink-3:#8b9491;
-  --line:#e6e8e6;
-  --bg:#f6f7f5;
+  --ink:#0B1B33;
+  --ink-2:#465A76;
+  --ink-3:#78889E;
+  --line:#DCE4F2;
+  --bg:#F4F6FA;
   --card:#ffffff;
-  --teal:#0f766e;
-  --teal-soft:#e6f2ef;
+  --teal:#0A3588;
+  --teal-soft:#E7EEFB;
   --pdf:#b4232f;
   --pdf-soft:#fdeceb;
   --slides:#b06000;
   --slides-soft:#fdf1e0;
-  --audio:#0f766e;
-  --audio-soft:#e6f2ef;
+  --audio:#0A3588;
+  --audio-soft:#E7EEFB;
   --video:#5b4bb8;
   --video-soft:#eeecfa;
   --radius:16px;
@@ -232,7 +232,7 @@ main:focus{outline:none}
 .toast[hidden]{display:none}
 .toast{
   position:fixed;inset-inline:16px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:70;
-  background:#1b2422;color:#fff;border-radius:12px;padding:10px 14px;font-size:13.5px;
+  background:#0B1B33;color:#fff;border-radius:12px;padding:10px 14px;font-size:13.5px;
   text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.2);
 }
 
@@ -293,27 +293,27 @@ main:focus{outline:none}
    الهوية الجديدة: أخضر طبي هادي، خلفية دافئة، خط IBM Plex Sans Arabic
    ============================================================ */
 :root{
-  --ink:#12211E;
-  --ink-2:#4A5B57;
-  --ink-3:#788885;
-  --line:#DCE7E2;
-  --bg:#F1F5F2;
+  --ink:#0B1B33;
+  --ink-2:#465A76;
+  --ink-3:#78889E;
+  --line:#DCE4F2;
+  --bg:#F4F6FA;
   --card:#FFFFFF;
-  --teal:#0E6A5F;
-  --teal-deep:#0A4A42;
-  --teal-soft:#E3F0EB;
-  --mint:#8FBFB0;
+  --teal:#0A3588;
+  --teal-deep:#002D81;
+  --teal-soft:#E7EEFB;
+  --mint:#00A1B1;
   --pdf:#A8323C;
   --pdf-soft:#FBEBEC;
   --slides:#96570F;
   --slides-soft:#FBF0E0;
-  --audio:#0E6A5F;
-  --audio-soft:#E3F0EB;
-  --video:#4B4E9E;
-  --video-soft:#ECECF8;
+  --audio:#0A3588;
+  --audio-soft:#E7EEFB;
+  --video:#00707F;
+  --video-soft:#E4F3F6;
   --radius:18px;
-  --shadow-1:0 1px 2px rgba(18,33,30,.05), 0 6px 18px rgba(18,33,30,.045);
-  --shadow-2:0 10px 30px rgba(10,74,66,.18);
+  --shadow-1:0 1px 2px rgba(11,27,51,.05), 0 6px 18px rgba(11,27,51,.045);
+  --shadow-2:0 10px 30px rgba(0,45,129,.18);
 }
 
 body{
@@ -322,7 +322,7 @@ body{
   line-height:1.85;
   letter-spacing:0;
   background:
-    radial-gradient(1200px 400px at 100% -8%, #E7F1EC 0%, rgba(231,241,236,0) 60%),
+    radial-gradient(1200px 400px at 100% -8%, #E6EDFB 0%, rgba(231,241,236,0) 60%),
     var(--bg);
   background-attachment:fixed;
 }
@@ -331,10 +331,10 @@ h1,h2,h3,h4{line-height:1.45;letter-spacing:0}
 .page-sub{color:var(--ink-2);font-size:14.5px}
 
 .top{
-  background:linear-gradient(180deg,#0E6A5F 0%,#0B564C 100%);
+  background:linear-gradient(180deg,#0A3588 0%,#002D81 100%);
   border-bottom:0;
   padding:12px 14px 14px;
-  box-shadow:0 6px 18px rgba(10,74,66,.18);
+  box-shadow:0 6px 18px rgba(0,45,129,.18);
 }
 .brand-text h1{color:#fff;font-size:19px;font-weight:700}
 .brand-text p{color:rgba(255,255,255,.8)}
@@ -354,7 +354,7 @@ h1,h2,h3,h4{line-height:1.45;letter-spacing:0}
   background:#fff;
   border:1px solid rgba(255,255,255,.5);
   border-radius:14px;
-  box-shadow:0 2px 6px rgba(10,74,66,.18);
+  box-shadow:0 2px 6px rgba(0,45,129,.18);
 }
 .searchbox input{color:var(--ink)}
 .searchbox input::placeholder{color:var(--ink-3)}
@@ -374,14 +374,14 @@ h1,h2,h3,h4{line-height:1.45;letter-spacing:0}
   box-shadow:var(--shadow-1);
   padding:14px 14px;
 }
-.year-card:active{background:#F7FAF8}
+.year-card:active{background:#F5F7FD}
 .year-num{
   background:linear-gradient(160deg,var(--teal) 0%,var(--teal-deep) 100%);
   color:#fff;
   border-radius:14px;
   font-weight:700;
   font-size:19px;
-  box-shadow:0 4px 12px rgba(10,74,66,.22);
+  box-shadow:0 4px 12px rgba(0,45,129,.22);
 }
 .subject-tile .t b{font-size:17px}
 .subject-tile .t small{color:var(--ink-2)}
@@ -392,7 +392,7 @@ h1,h2,h3,h4{line-height:1.45;letter-spacing:0}
 .more{color:var(--teal);font-weight:600}
 
 .btn{border-radius:14px;font-weight:600;letter-spacing:0}
-.btn.primary{background:linear-gradient(180deg,#0E6A5F 0%,#0B564C 100%);color:#fff;box-shadow:0 6px 16px rgba(10,74,66,.22)}
+.btn.primary{background:linear-gradient(180deg,#0A3588 0%,#002D81 100%);color:#fff;box-shadow:0 6px 16px rgba(0,45,129,.22)}
 .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
 .btn.danger{background:#FBEBEC;color:var(--pdf);border:1px solid #F0CFD2}
 
@@ -407,7 +407,7 @@ h1,h2,h3,h4{line-height:1.45;letter-spacing:0}
 .chip.rejected{background:var(--pdf-soft);color:var(--pdf)}
 
 .sheet-card{border-radius:24px 24px 0 0;box-shadow:var(--shadow-2);border:1px solid var(--line)}
-.sheet-close{border-radius:999px;background:#F1F5F2;color:var(--ink-2)}
+.sheet-close{border-radius:999px;background:#F4F6FA;color:var(--ink-2)}
 .kv dt{color:var(--ink-2)}
 .kv dd{color:var(--ink);font-weight:600}
 .player{width:100%;border-radius:16px;background:#0B1A17}
@@ -418,14 +418,14 @@ h1,h2,h3,h4{line-height:1.45;letter-spacing:0}
   font-size:16px;padding:12px 14px;
 }
 .field input:focus,.field select:focus,.field textarea:focus{
-  border-color:var(--teal);box-shadow:0 0 0 3px rgba(14,106,95,.12);outline:none;
+  border-color:var(--teal);box-shadow:0 0 0 3px rgba(10,53,136,.12);outline:none;
 }
 .field label{color:var(--ink-2);font-weight:600;font-size:14px}
 
 .tabbar{
   background:rgba(255,255,255,.96);
   border-top:1px solid var(--line);
-  box-shadow:0 -6px 20px rgba(18,33,30,.06);
+  box-shadow:0 -6px 20px rgba(11,27,51,.06);
 }
 .tabbar a{color:var(--ink-2);font-size:11.5px}
 .tabbar a[aria-current="page"]{color:var(--teal-deep)}
@@ -472,3 +472,31 @@ h1,h2,h3,h4{line-height:1.45;letter-spacing:0}
   .page-title{font-size:23px}
   body{font-size:16px}
 }
+
+/* ---------- Medoria: هوية الشعار (أزرق غامق + سماوي) ---------- */
+:root{
+  --brand-blue:#0A3588;
+  --brand-navy:#002D81;
+  --brand-cyan:#00A1B1;
+  --brand-cyan-ink:#00707F;
+  --brand-cyan-soft:#E4F3F6;
+}
+.top{background:linear-gradient(180deg,#0B3E96 0%,#002D81 100%)}
+.brand-ar{
+  font-size:12.5px;font-weight:600;color:#9FE3EC;
+  margin-inline-start:7px;white-space:nowrap;
+}
+.logo{
+  background:transparent;border:0;padding:0;border-radius:10px;
+  box-shadow:0 2px 8px rgba(0,0,0,.18);
+}
+.logo img{width:26px;height:26px;border-radius:8px;display:block}
+.more,.crumbs a{color:var(--brand-cyan-ink)}
+.tabbar a{position:relative}
+.tabbar a[aria-current="page"]{color:var(--brand-blue)}
+.tabbar a[aria-current="page"]::after{
+  content:"";position:absolute;top:0;width:22px;height:3px;border-radius:0 0 3px 3px;background:var(--brand-cyan);
+}
+.btn.primary{background:linear-gradient(180deg,#0B3E96 0%,#002D81 100%)}
+.year-num{background:linear-gradient(160deg,#0B3E96 0%,#002D81 100%)}
+.auth-logo img{border-radius:14px;box-shadow:0 6px 18px rgba(0,45,129,.18)}
