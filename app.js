@@ -1584,6 +1584,9 @@
             html = notFound();
         }
 
+        if (topEl && topEl.offsetHeight) {
+            document.documentElement.style.setProperty('--hdr', topEl.offsetHeight + 'px');
+        }
         app.innerHTML = html;
         if (updEl && !updEl.hidden) app.insertBefore(updEl, app.firstChild);
         tabsEl.innerHTML = tabsFor(active);
