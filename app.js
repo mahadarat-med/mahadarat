@@ -572,7 +572,7 @@
             '<p class="page-sub">الاسم دا بيظهر مع كل محاضرة بتضيفها، عشان الناس تعرف مين أضافها.</p>' +
             '<div class="card"><div class="field"><label for="dn-name">اسمك اللي بيظهر</label>' +
             '<input id="dn-name" value="' + esc(current) + '" autocomplete="name" placeholder="مثال: المقداد إبراهيم">' +
-            '<p class="hintline">اكتب اسمين على الأقل، بالعربي أو الإنجليزي.</p></div>' +
+            '<p class="hintline" id="dn-hint">اكتب اسمين على الأقل، بالعربي أو الإنجليزي.</p></div>' +
             '<p class="form-error" id="dn-error" hidden></p>' +
             '<button class="btn primary block" data-save-display-name>احفظ الاسم</button></div>' +
             '<p class="muted small">تقدر تغيّره في أي وقت من «حسابي». ولو ما عايز هسع، <a href="#/home">كمّل من غير اسم</a>.</p>';
@@ -582,10 +582,14 @@
         var input = document.getElementById('dn-name');
         var err = document.getElementById('dn-error');
         var btn = document.querySelector('[data-save-display-name]');
+        var hint = document.getElementById('dn-hint');
         if (!input) return;
         var value = input.value.trim().replace(/\s+/g, ' ');
         err.hidden = true;
+        if (hint) hint.hidden = false;
         if (!displayNameOk(value)) {
+            // الخطأ بيحل محل سطر المساعدة، ما بيتكررش تحته
+            if (hint) hint.hidden = true;
             err.hidden = false;
             err.textContent = 'اكتب اسمين على الأقل، بالعربي أو الإنجليزي.';
             return;
