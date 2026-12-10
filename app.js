@@ -568,7 +568,6 @@
         return '<a class="sec-btn ' + kind + '" href="' + href + '">' +
             '<span class="ico" aria-hidden="true">' + icons[kind] + '</span>' +
             '<span class="t"><b>' + title + '</b><small>' + sub + '</small></span>' +
-            '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>' +
             '</a>';
     }
 
@@ -577,10 +576,8 @@
         var nLec = state.lectures.length;
         var nCases = casesOf('').length;
         return '<div class="section sec-list">' +
-            secBtn('materials', '#/browse', 'Medical Materials',
-                esc('المواد الطبية') + ' · ' + arNum(nSub) + ' مواد · ' + arNum(nLec) + ' محاضرة') +
-            secBtn('cases', '#/cases', 'Cases',
-                esc('الحالات') + ' · ' + arNum(nCases) + ' حالة') +
+            secBtn('materials', '#/browse', 'Medical Materials', arNum(nSub) + ' مواد') +
+            secBtn('cases', '#/cases', 'Cases', arNum(nCases) + ' حالة') +
             '</div>';
     }
 

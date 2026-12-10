@@ -672,3 +672,15 @@ html.e2e{ --sat:max(env(safe-area-inset-top, 0px), 34px); }
 /* عناوين ونصوص الحالات: كل فقرة تتّبع لغتها (عربي يمين، إنجليزي شمال) */
 .page-title,.case-body p{unicode-bidi:plaintext}
 .case-body p{text-align:start}
+
+/* v48 — banner buttons, chosen option ٣: one card, two rows split by a hairline */
+.section.sec-list{background:#fff;border:1px solid #E4E8F0;border-radius:14px;overflow:hidden;padding:0;margin:0 0 18px;box-shadow:none}
+.sec-list .sec-btn{display:flex;align-items:center;gap:11px;padding:15px 16px;background:#fff;border:0;border-radius:0;border-bottom:1px solid #E4E8F0;box-shadow:none;text-decoration:none}
+.sec-list .sec-btn:last-child{border-bottom:0}
+.sec-list .sec-btn .ico{width:24px;height:24px;background:none;border-radius:0;color:#012E72;display:grid;place-items:center;flex:0 0 auto}
+.sec-list .sec-btn.cases .ico{color:#02A0B9}
+.sec-list .sec-btn .t{flex:1;display:flex;align-items:baseline;gap:8px}
+.sec-list .sec-btn .t b{font-size:15px;font-weight:600;color:#012E72;letter-spacing:.1px}
+.sec-list .sec-btn .t small{margin-right:auto;font-size:11px;color:#6B7280;font-weight:400}
+.sec-list .sec-btn .chev{display:none}
+.sec-list .sec-btn:active{background:#F5F7FB}
