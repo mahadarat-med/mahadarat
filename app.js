@@ -806,7 +806,8 @@
             '<p class="hintline" id="a-subject-hint">الملف بينزل في قسم المواد الطبية تحت المادة اللي تختارها.</p></div>' +
             '<div class="field"><label for="a-title">عنوان المحاضرة</label><input id="a-title" placeholder="العنوان بالإنجليزي زي ما الدكتور كتبه">' +
             '<p class="hintline">مثال: <bdi dir="ltr">Hypertension: Classification and Management</bdi></p></div>' +
-            '<div class="field"><label for="a-doctor">اسم الدكتور</label><input id="a-doctor" placeholder="Dr. ..."></div>' +
+            '<div class="field"><label for="a-doctor">اسم الدكتور (اختياري)</label><input id="a-doctor" placeholder="مثال: Dr. Ahmed">' +
+            '<p class="hintline">اتركه فاضي لو ما معروف — البطاقة بتظهر من غير سطر الدكتور.</p></div>' +
             '<div class="row2">' +
             '<div class="field"><label for="a-date">التاريخ</label><input id="a-date" type="date"></div>' +
             '<div class="field"><label for="a-kind">النوع</label><select id="a-kind">' +
@@ -1300,10 +1301,10 @@
         return '<h1 class="page-title">Medoria — الحقيبة الطبية</h1>' +
             '<p class="page-sub">' + esc(CFG.FACULTY_NAME || 'كلية الطب') + '</p>' +
             '<div class="card"><h3>الحقيبة دي شنو؟</h3>' +
-            '<p>Medoria الحقيبة الطبية: مكتبة محاضرات كلية الطب والجراحة (الباطنية، الأطفال، النساء والتوليد، الجراحة العامة): سلايدات وملازم وتسجيلات، أي عضو يقدر يضيف، والمشرف بيراجع قبل النشر. كل محاضرة مكتوب عليها اسم الدكتور وتاريخها.</p>' +
+            '<p>Medoria الحقيبة الطبية: مكتبة محاضرات كلية الطب والجراحة (الباطنية، الأطفال، النساء والتوليد، الجراحة العامة): سلايدات وملازم وتسجيلات، أي عضو يقدر يضيف، والمشرف بيراجع قبل النشر. كل محاضرة مكتوب عليها المادة وتاريخها، واسم الدكتور لو معروف.</p>' +
             '<p>أول ما تفتح المحاضرة، بتتحفظ على جهازك وتفتح بعدها بدون إنترنت.</p></div>' +
             '<div class="card"><h3>الحقوق والإزالة</h3>' +
-            '<p>السلايدات والتسجيلات ملك الدكتور اللي عملها، وأحياناً ملك الكلية. اللي بيرفع محاضرة لازم يكون أخد إذن صاحبها، واسم الدكتور بيظهر معاها دايماً.</p>' +
+            '<p>السلايدات والتسجيلات ملك الدكتور اللي عملها، وأحياناً ملك الكلية. اللي بيرفع محاضرة لازم يكون أخد إذن صاحبها، واسم الدكتور بيظهر معاها لو معروف.</p>' +
             '<p>لو انت الدكتور وطلبت إننا نشيل محاضرة، بنشيلها في نفس اليوم.</p>' +
             (contact
                 ? '<div class="btn-row"><a class="btn" href="mailto:' + esc(contact) + '?subject=' + encodeURIComponent('طلب إزالة محتوى') + '">اطلب إزالة محتوى</a></div>'
@@ -1717,7 +1718,6 @@
         err.hidden = true;
         if (!file) return fail('اختار الملف الأول.');
         if (!title) return fail('اكتب عنوان المحاضرة.');
-        if (!doctor) return fail('اكتب اسم الدكتور.');
 
         var ext = (file.name.match(/\.([a-z0-9]+)$/i) || [null, 'pdf'])[1].toLowerCase();
         var kind = guessKind(file);
@@ -1853,7 +1853,7 @@
         var html = '<h3 id="sheet-title">' + esc(lecture.title) + '</h3>' +
             '<p class="meta">' + esc(subjectFull(lecture.subject)) + '</p>' +
             '<dl class="kv">' +
-            '<dt>الدكتور</dt><dd>' + esc(lecture.doctor) + '</dd>' +
+            (lecture.doctor ? '<dt>الدكتور</dt><dd>' + esc(lecture.doctor) + '</dd>' : '') +
             '<dt>التاريخ</dt><dd>' + esc(fmtDate(lecture.lecture_date)) + '</dd>' +
             '<dt>النوع</dt><dd>' + t.label + '</dd>' +
             (hasT ? '<dt>النص</dt><dd>' + arNum(pageCount) + ' صفحة · ' + esc(fmtSize(Number(lecture.text_bytes) || 0)) +
@@ -1877,7 +1877,7 @@
             }).join('');
             html += '<hr class="rule">' +
                 '<div class="field"><label for="ed-title">العنوان</label><input id="ed-title" value="' + esc(lecture.title) + '"></div>' +
-                '<div class="field"><label for="ed-doctor">الدكتور</label><input id="ed-doctor" value="' + esc(lecture.doctor) + '"></div>' +
+                '<div class="field"><label for="ed-doctor">الدكتور (اختياري)</label><input id="ed-doctor" value="' + esc(lecture.doctor) + '"></div>' +
                 '<div class="field"><label for="ed-subject">المادة</label><select id="ed-subject">' + subOpts + '</select></div>' +
                 '<div class="row2">' +
                 '<div class="field"><label for="ed-date">التاريخ</label><input id="ed-date" type="date" value="' + esc(String(lecture.lecture_date).slice(0, 10)) + '"></div>' +
@@ -2162,7 +2162,7 @@
         var resume = (pageNo || offset) ? null : recentFor(lecture.id);
         if (resume && !pageNo) { pageNo = resume.page; offset = resume.offset; }
         document.getElementById('reader-title').textContent = lecture.title;
-        document.getElementById('reader-sub').textContent = subjectFull(lecture.subject) + ' · ' + lecture.doctor;
+        document.getElementById('reader-sub').textContent = [subjectFull(lecture.subject), lecture.doctor].filter(Boolean).join(' · ');
         var body = document.getElementById('reader-body');
         body.innerHTML = '<p class="hint">بنحمّل النص…</p>';
         var pages;
