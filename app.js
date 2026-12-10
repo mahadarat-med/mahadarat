@@ -482,7 +482,7 @@
             '<option value="audio">تسجيل صوتي</option><option value="video">فيديو</option></select></div>' +
             '</div>' +
             '<div class="field"><label for="a-file">الملف</label><input id="a-file" type="file" accept=".pdf,application/pdf,image/*,.mp3,.m4a,.mp4,.ppt,.pptx,.doc,.docx">' +
-            '<p class="hintline" id="a-file-hint">PDF أو صورة. بنقرا النص على جهازك، والملف نفسه مش لازم يترفع.</p></div>' +
+            '<p class="hintline" id="a-file-hint">PDF أو صورة أو PowerPoint (pptx). بنقرا النص على جهازك، والملف نفسه مش لازم يترفع.</p></div>' +
             '<label class="check"><input type="checkbox" id="a-keep"> احفظ الملف الأصلي كمان</label>' +
             '<p class="hintline">من غير الملف الأصلي: بتوفّر مساحة كبيرة، والنص والصور بتشتغل عادي وتتحمّل للجهاز. اللي بتخسره: شكل الدكتور الأصلي بالظبط، ولو النص فيه غلطة (خصوصاً لو مقروء آلياً) تبقى هي النسخة الوحيدة.</p>' +
             '<p class="form-error" id="a-error" hidden></p>' +
@@ -707,6 +707,52 @@
         });
     }
 
+    /* ---------- ورقة القياس: الحجم الحقيقي قبل الإرسال ---------- */
+    function sizeSheet(info) {
+        return new Promise(function (resolve) {
+            var done = false;
+            function finish(v) {
+                if (done) return;
+                done = true;
+                sheetBody.removeEventListener('click', onPick);
+                closeSheet();
+                resolve(v);
+            }
+            var withoutOriginal = (info.textBytes || 0) + (info.visualBytes || 0);
+            var withOriginal = withoutOriginal + (info.originalBytes || 0);
+            var saved = info.originalBytes ? Math.round((1 - withoutOriginal / info.originalBytes) * 100) : 0;
+            var rows = [
+                ['نص المحاضرة', fmtSize(info.textBytes || 0)],
+                ['صور الصفحات', info.visualBytes ? fmtSize(info.visualBytes) + ' (' + (info.visualPages || 0) + ' صورة)' : 'ما في'],
+                ['الملف الأصلي', fmtSize(info.originalBytes || 0)]
+            ].map(function (r) {
+                return '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>';
+            }).join('');
+            sheetBody.innerHTML = '<h3 id="sheet-title">قبل ما نرسل: الحجم</h3>' +
+                '<p class="meta">' + arNum(info.pages || 0) + ' صفحة اتقرت على جهازك</p>' +
+                '<dl class="kv">' + rows +
+                '<dt>المحفوظ من غير الأصلي</dt><dd>' + esc(fmtSize(withoutOriginal)) + (saved > 0 ? ' <span class="chip approved">أقل ' + saved + '٪</span>' : '') + '</dd>' +
+                '<dt>المحفوظ مع الأصلي</dt><dd>' + esc(fmtSize(withOriginal)) + '</dd>' +
+                '</dl>' +
+                '<p class="hint">من غير الملف الأصلي بتوفّر مساحة كبيرة، والنص وصور الصفحات بتشتغل عادي وتتحمّل للجهاز. اللي بتخسره: شكل الدكتور الأصلي بالظبط.</p>' +
+                '<div class="btn-row">' +
+                '<button class="btn primary block" data-size-ok="0">أرسل من غير الملف الأصلي</button>' +
+                '<button class="btn tonal block" data-size-ok="1">أرسل واحفظ الأصلي كمان</button>' +
+                '<button class="btn ghost block" data-size-cancel>رجّعني</button>' +
+                '</div>';
+            sheet.hidden = false;
+            sheet.classList.remove('open');
+            requestAnimationFrame(function () { sheet.classList.add('open'); });
+            document.body.style.overflow = 'hidden';
+            function onPick(ev) {
+                var ok = ev.target.closest('[data-size-ok]');
+                if (ok) { finish({ keep: ok.getAttribute('data-size-ok') === '1' }); return; }
+                if (ev.target.closest('[data-size-cancel]')) finish(null);
+            }
+            sheetBody.addEventListener('click', onPick);
+        });
+    }
+
     /* ---------- رايبل Material على كل حاجة بتتضغط ---------- */
     var RIPPLE_SEL = '.row,.year-card,.subject-card,.btn,.tabbar a,.chip-set a,.fab,.install,.seg-btn,.sheet-close,.reader-close,.q-clear,.more,.alert-card,details.q summary,[data-ripple]';
 
@@ -912,6 +958,19 @@
                 if (!res.textChars && !anyVisual) {
                     return fail('ما قدرنا نطلع أي نص من الملف ده. جرّب نسخة أوضح أو PDF.');
                 }
+
+                // الحجم الحقيقي قدام العضو قبل ما يرسل، وهو اللي يختار
+                progress.textContent = '';
+                var pick = await sizeSheet({
+                    pages: res.pages.length,
+                    textBytes: res.textBytes,
+                    visualBytes: res.visualBytes,
+                    visualPages: res.pages.filter(function (p) { return !!p.visual; }).length,
+                    originalBytes: file.size
+                });
+                if (!pick) { btn.disabled = false; return; }
+                keep = pick.keep;
+                progress.textContent = 'بنحفظ الطلب…';
             }
 
             progress.textContent = 'بنحفظ الطلب…';

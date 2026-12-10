@@ -263,11 +263,52 @@
         ocrP = null;
     }
 
+    /* ---------------- PowerPoint (.pptx) ---------------- */
+    async function readPptx(file, opts) {
+        opts = opts || {};
+        var onProgress = opts.onProgress || function () {};
+        onProgress({ stage: 'read', page: 1, pages: 1 });
+        if (!window.MDPptx) throw new Error('قارئ السلايدات ما اتحمّلش.');
+        var out = await window.MDPptx.read(file);
+        var pages = [], allText = '', visualBytes = 0, textPages = 0, visualPages = 0;
+        out.pages.forEach(function (p) {
+            var text = core.cleanOcr(core.clean(p.text || ''));
+            var rec = { no: p.no, text: text, source: 'text', conf: null, visual: null };
+            if (text) textPages++;
+            if (p.visual && p.visual.size) {
+                rec.visual = { blob: p.visual, w: 0, h: 0 };
+                visualBytes += p.visual.size;
+                visualPages++;
+            }
+            if (text) allText += text + '\n';
+            pages.push(rec);
+        });
+        var q = quality(allText);
+        return {
+            pages: pages,
+            total: pages.length,
+            sourcePages: out.slideCount,
+            textPages: textPages,
+            ocrPages: 0,
+            skippedOcr: 0,
+            quality: q,
+            status: textPages ? 'text' : 'none',
+            visualBytes: visualBytes,
+            visualPages: visualPages,
+            mediaCount: out.mediaCount,
+            layout: 'slides',
+            textBytes: new Blob([allText]).size,
+            textChars: allText.replace(/\s/g, '').length
+        };
+    }
+
     async function run(file, opts) {
         var ext = (String(file.name).match(/\.([a-z0-9]+)$/i) || [null, ''])[1].toLowerCase();
         if (ext === 'pdf' || file.type === 'application/pdf') return readPdf(file, opts);
         if (/^image\//.test(file.type) || ['jpg', 'jpeg', 'png', 'webp', 'heic'].indexOf(ext) !== -1) return readImage(file, opts);
-        throw new Error('نوع الملف ده مش مدعوم للنص. المدعوم: PDF، أو صورة (JPG/PNG).');
+        if (ext === 'pptx') return readPptx(file, opts);
+        if (ext === 'ppt') throw new Error('ملف ppt القديم مش مدعوم. افتحه في بوربوينت واعمله «حفظ باسم pptx» وبعدين ارفعه.');
+        throw new Error('نوع الملف ده مش مدعوم للنص. المدعوم: PDF، صورة (JPG/PNG)، أو PowerPoint بصيغة pptx.');
     }
 
     window.MDAI = {
@@ -276,9 +317,10 @@
         readImage: readImage,
         stopOcr: stopOcr,
         quality: quality,
+        readPptx: readPptx,
         supported: function (file) {
             var ext = (String(file.name).match(/\.([a-z0-9]+)$/i) || [null, ''])[1].toLowerCase();
-            return ext === 'pdf' || /^image\//.test(file.type) || ['jpg', 'jpeg', 'png', 'webp'].indexOf(ext) !== -1;
+            return ext === 'pdf' || ext === 'pptx' || /^image\//.test(file.type) || ['jpg', 'jpeg', 'png', 'webp'].indexOf(ext) !== -1;
         }
     };
 })();

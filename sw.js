@@ -1,6 +1,6 @@
 /* عامل الخدمة: يخلي التطبيق يفتح بدون إنترنت.
    ملفات المحاضرات نفسها التطبيق بيحفظها بنفسه في نفس الكاش ده (lecture-files-v2). */
-var VERSION = 'v7';
+var VERSION = 'v8';
 var SHELL_CACHE = 'lecture-shell-' + VERSION;
 
 var SHELL = [
@@ -12,6 +12,7 @@ var SHELL = [
   'api.js',
   'config.js',
   'extract-core.js',
+  'pptx.js',
   'extract.js',
   'manifest.webmanifest',
   'fonts/fonts.css',
