@@ -291,6 +291,7 @@
         try { state.mine = (await api.listMine()) || []; } catch (e) { state.mine = []; }
         if (api.isAdmin) {
             try { state.queue = (await api.listQueue()) || []; } catch (e) { state.queue = []; }
+            try { state.users = (await api.listUsers()) || []; } catch (e) { state.users = []; }
         } else {
             state.queue = [];
         }
@@ -552,7 +553,8 @@
             : '<div class="empty"><b>ما في طلبات بتنتظر</b>أول ما حد يرفع محاضرة بتظهر هنا.</div>';
         return '<h1 class="page-title">المراجعة</h1>' +
             '<p class="page-sub">' + list.length + ' طلب بانتظار قرارك. الملفات دي ما بتظهر لأي زول لحد ما تعتمدها.</p>' +
-            '<div class="list">' + body + '</div>';
+            '<div class="list">' + body + '</div>' +
+            usersBlock();
     }
 
     function displayNameOk(name) {
@@ -606,6 +608,23 @@
             err.textContent = 'ما قدرنا نحفظ الاسم. جرّب تاني.';
             if (btn) { btn.disabled = false; btn.textContent = 'احفظ الاسم'; }
         }
+    }
+
+    function usersBlock() {
+        var users = state.users || [];
+        var withName = users.filter(function (u) { return u.has_name; }).length;
+        var rows = users.map(function (u) {
+            var nm = (u.name || '').trim();
+            return '<div class="urow">' +
+                '<span class="t"><b>' + (nm ? esc(nm) : '<span class="muted">ما حدّد اسم بعد</span>') + '</b>' +
+                '<small dir="ltr">' + esc(u.email || '') + '</small></span>' +
+                '<span class="ubadge' + (u.has_name ? ' on' : '') + '">' + (u.has_name ? 'اسمه محدّد' : 'ما حدّد اسم') + '</span>' +
+                '<span class="ujoin">' + esc(fmtDate(u.joined)) + '</span></div>';
+        }).join('');
+        return '<div class="card"><h3>المستخدمين · ' + arNum(users.length) + '</h3>' +
+            '<p class="muted small">كل اللي سجّلوا في التطبيق، ووقت ما انضموا. ' + arNum(withName) + ' منهم حدّدوا اسمهم.</p>' +
+            (users.length ? '<div class="ulist">' + rows + '</div>' : '<p class="muted small">ما في مستخدمين بعد.</p>') +
+            '</div>';
     }
 
     function viewAccount() {

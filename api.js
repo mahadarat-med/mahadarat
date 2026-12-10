@@ -173,6 +173,15 @@ var api = (function () {
         },
 
         // أسماء اللي بيضيفوا المحاضرات: view بيقرا كل الأسماء لأي عضو مسجّل
+        // قائمة المستخدمين للمشرف بس (الدالة على السيرفر بترفض غير المشرف)
+        listUsers() {
+            return request('/rest/v1/rpc/admin_list_users', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({})
+            });
+        },
+
         listProfiles() {
             return request('/rest/v1/contributors?select=id,name').then(function (rows) {
                 return (rows || []).map(function (r) { return { id: r.id, full_name: r.name }; });
