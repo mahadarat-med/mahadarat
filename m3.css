@@ -800,3 +800,37 @@ html.e2e{ --sat:max(env(safe-area-inset-top, 0px), 34px); }
 .top .brand-text p span,
 .top .brand-ar,
 .top .brand-text .brand-ar{color:rgba(255,255,255,.9)!important}
+
+/* ============================================================
+   v56 — الصفحة الرئيسية بشكل Modychat: هيدر كحلي + ورقة بيضاء
+   تنهض فوقه + شريط سفلي ببلاطات ملوّنة (البديل ب: تيل)
+   ============================================================ */
+html,body{background:linear-gradient(118deg,#14659F 0%,#0B3A66 48%,#012E72 100%)}
+.top{padding-bottom:26px}
+/* المقطع الثلاثي داخل الهيدر */
+.hseg{display:flex;gap:6px;background:rgba(255,255,255,.13);border-radius:14px;padding:5px;margin-top:11px;position:relative;z-index:2}
+.hseg a{flex:1;text-align:center;font-size:12px;font-weight:600;color:rgba(255,255,255,.78);padding:9px 6px;border-radius:10px;text-decoration:none;transition:background .15s ease,color .15s ease}
+.hseg a[aria-current="page"]{background:rgba(4,14,44,.58);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.13)}
+/* الورقة البيضاء تنهض فوق الهيدر */
+main#app{
+  background:#F6F7FB;
+  border-radius:26px 26px 0 0;
+  margin-top:-18px;
+  position:relative;
+  z-index:2;
+  box-shadow:0 -3px 16px rgba(1,46,114,.14);
+}
+/* الشريط السفلي: بلاطات ملوّنة */
+.tabbar{background:#fff;border-top:1px solid #E9EDF4;padding:7px 8px calc(8px + env(safe-area-inset-bottom))}
+.tabbar a{margin:0 2px;padding:2px 0 3px;border-radius:12px;gap:4px;background:transparent!important;box-shadow:none}
+.tabbar a[aria-current="page"]{background:transparent!important}
+.tabbar a .ic{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:transparent}
+.tabbar a .ic svg{width:20px;height:20px;color:#fff;fill:#fff}
+.tabbar a[data-tab="home"] .ic{background:#101A3D!important}
+.tabbar a[data-tab="browse"] .ic{background:#4C6EF5!important}
+.tabbar a[data-tab="add"] .ic{background:#0A8FA3!important}
+.tabbar a[data-tab="review"] .ic,.tabbar a[data-tab="mine"] .ic{background:#F5A623!important}
+.tabbar a[data-tab="account"] .ic{background:#8E6BF0!important}
+.tabbar a span:not(.ic){font-size:9.5px;color:#5B6B8C;font-weight:600}
+.tabbar a[aria-current="page"] span:not(.ic){color:#101A3D;font-weight:700}
+.tabbar a[aria-current="page"] .ic{box-shadow:0 0 0 2px #fff,0 0 0 3.5px rgba(16,26,61,.20)}
