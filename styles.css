@@ -621,3 +621,5 @@ html.e2e{ --sat:max(env(safe-area-inset-top, 0px), 34px); }
 
 /* سطر «أضافها» تحت اسم المحاضرة */
 .row .byline{display:block;font-size:12px;color:var(--md-on-surface-variant,#4A5A73);margin-top:2px;font-weight:600}
+
+.card .form-error{color:var(--pdf,#B3261E);font-weight:600}
