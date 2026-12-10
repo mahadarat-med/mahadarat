@@ -543,7 +543,7 @@
         return '<button class="row" data-lecture="' + esc(lecture.id) + '">' +
             '<span class="badge ' + t.cls + '">' + t.label + '</span>' +
             '<span class="t"><b>' + esc(lecture.title) + '</b><small>' + esc(meta) + '</small>' +
-            (opts && opts.hideUploader ? '' : '<small class="byline">أضافها: ' + esc(state.profiles[lecture.submitted_by] || 'عضو') + '</small>') +
+            ((opts && opts.hideUploader) || uploaderHidden(lecture) ? '' : '<small class="byline">أضافها: ' + esc(state.profiles[lecture.submitted_by] || 'عضو') + '</small>') +
             statusBadge(lecture) + '</span>' + viewsBadge(lecture) + favButton(lecture.id) + action + '</button>';
     }
 
@@ -1374,6 +1374,12 @@
     }
 
     /* ---------- رايبل Material على كل حاجة بتتضغط ---------- */
+    /* حساب الاختبار: اسمه ما يظهر على المحتوى المنشور */
+    var HIDDEN_UPLOADERS = ['eb4b5424-a1bc-483a-8fc0-7f0101ceb784'];
+    function uploaderHidden(l) {
+        return !!l && HIDDEN_UPLOADERS.indexOf(l.submitted_by) !== -1;
+    }
+
     var RIPPLE_SEL = '.row,.year-card,.subject-card,.btn,.tabbar a,.chip-set a,.fab,.install,.seg-btn,.sheet-close,.reader-close,.q-clear,.more,.alert-card,details.q summary,[data-ripple]';
 
     document.addEventListener('pointerdown', function (ev) {
@@ -1713,7 +1719,7 @@
                 (Number(lecture.visual_pages) ? ' · ' + arNum(Number(lecture.visual_pages)) + ' صورة' : '') + '</dd>' : '') +
             '<dt>مرات الفتح</dt><dd>' + viewsBadge(lecture) + '</dd>' +
             (lecture.duration_seconds ? '<dt>المدة</dt><dd>' + esc(fmtDur(lecture.duration_seconds)) + '</dd>' : '') +
-            '<dt>أضافها</dt><dd>' + esc(state.profiles[lecture.submitted_by] || 'عضو') + '</dd>' +
+            (uploaderHidden(lecture) ? '' : '<dt>أضافها</dt><dd>' + esc(state.profiles[lecture.submitted_by] || 'عضو') + '</dd>') +
             '</dl>' +
             '<div id="sheet-media"></div>' +
             '<div class="btn-row">' +
