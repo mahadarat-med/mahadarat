@@ -652,6 +652,9 @@
             '<a class="year-card" href="#/mine"><span class="t"><b>طلباتي</b><small>' + state.mine.length + ' طلب · ' + pending + ' قيد المراجعة</small></span><span class="chev">›</span></a>' +
             (api.isAdmin ? '<a class="year-card" href="#/review"><span class="t"><b>المراجعة</b><small>' + state.queue.length + ' طلب بانتظارك</small></span><span class="chev">›</span></a>' : '') +
             '<a class="year-card" href="#/name"><span class="t"><b>اسمك اللي بيظهر</b><small>' + esc(myDisplayName() || 'ما حدّدت اسم بعد') + '</small></span><span class="chev">›</span></a>' +
+            (api.mode === 'supabase'
+                ? '<a class="year-card" href="#/password"><span class="t"><b>' + (api.isAdmin ? 'غيّر كلمة سر المشرف' : 'غيّر كلمة السر') + '</b><small>من هنا، بكلمة السر الحالية</small></span><span class="chev">›</span></a>'
+                : '') +
             '<a class="year-card" href="#/about"><span class="t"><b>عن المكتبة والحقوق</b><small>الإذن، النشر، وطلب الإزالة</small></span><span class="chev">›</span></a>' +
             '</div>' +
             '<div class="btn-row"><button class="btn block" data-install>تثبيت التطبيق على الشاشة</button></div>' +
@@ -693,6 +696,67 @@
             else err.textContent = 'ما قدرنا نحفظ الاسم. جرّب تاني.';
             err.hidden = false;
             if (btn) { btn.disabled = false; btn.textContent = 'احفظ اسم المستخدم'; }
+        }
+    }
+
+    /* ------------------------- كلمة السر ------------------------- */
+
+    function viewPassword() {
+        var isAdmin = api.isAdmin;
+        return '<h1 class="page-title">' + (isAdmin ? 'كلمة سر المشرف' : 'كلمة السر') + '</h1>' +
+            '<p class="page-sub">' + (isAdmin ? 'دي كلمة السر اللي بتدخل بيها وتوافق على المحاضرات.' : 'دي كلمة السر اللي بتدخل بيها.') + '</p>' +
+            '<div class="card">' +
+            '<div class="field"><label for="pw-cur">كلمة السر الحالية</label>' +
+            '<input id="pw-cur" type="password" autocomplete="current-password"></div>' +
+            '<div class="field"><label for="pw-new">كلمة السر الجديدة</label>' +
+            '<input id="pw-new" type="password" autocomplete="new-password">' +
+            '<p class="hintline" id="pw-hint">٨ حروف على الأقل.</p></div>' +
+            '<div class="field"><label for="pw-new2">كرّر كلمة السر الجديدة</label>' +
+            '<input id="pw-new2" type="password" autocomplete="new-password"></div>' +
+            '<p class="form-error" id="pw-error" hidden></p>' +
+            '<button class="btn primary block" data-save-password>غيّر كلمة السر</button></div>' +
+            '<p class="muted small">بعد التغيير، كلمة السر القديمة ما بتشتغل. لو نسيت الحالية، ما بنقدر نرجّعها من هنا.</p>';
+    }
+
+    function pwError(text) {
+        var err = document.getElementById('pw-error');
+        var hint = document.getElementById('pw-hint');
+        // الخطأ بيحل محل سطر المساعدة، ما بيتكررش تحته
+        if (hint) hint.hidden = true;
+        if (err) { err.hidden = false; err.textContent = text; }
+    }
+
+    async function savePassword() {
+        var curEl = document.getElementById('pw-cur');
+        var newEl = document.getElementById('pw-new');
+        var new2El = document.getElementById('pw-new2');
+        var btn = document.querySelector('[data-save-password]');
+        var hint = document.getElementById('pw-hint');
+        var err = document.getElementById('pw-error');
+        if (!curEl || !newEl || !new2El) return;
+        var cur = curEl.value || '';
+        var next = newEl.value || '';
+        var next2 = new2El.value || '';
+        if (err) err.hidden = true;
+        if (hint) hint.hidden = false;
+        if (!cur) { pwError('اكتب كلمة السر الحالية.'); return; }
+        if (next.length < 8) { pwError('كلمة السر الجديدة قصيرة: ٨ حروف على الأقل.'); return; }
+        if (next !== next2) { pwError('كلمة السر الجديدة ما متطابقة في الخانتين.'); return; }
+        if (next === cur) { pwError('كلمة السر الجديدة زي القديمة. اختار واحدة تانية.'); return; }
+        if (btn) { btn.disabled = true; btn.textContent = 'بنغيّر…'; }
+        try {
+            await api.changePassword(cur, next);
+            toast('كلمة السر اتغيرت. استخدمها من بعد دا.');
+            location.hash = '#/account';
+            render();
+        } catch (e) {
+            var msg = String((e && e.message) || '');
+            if (msg === 'bad_current') pwError('كلمة السر الحالية ما صح. جرّب تاني.');
+            else if (msg === 'no_email') pwError('ما لقينا بريد حسابك. سجّل خروج ودخل تاني.');
+            else if (msg.indexOf('weak') !== -1 || msg.indexOf('short') !== -1) pwError('كلمة السر ضعيفة. اختار واحدة أقوى.');
+            else if (msg === 'no_server') pwError('ما بنقدر نغيّرها في وضع العرض.');
+            else pwError('ما قدرنا نغيّر كلمة السر. جرّب تاني.');
+            if (btn) { btn.disabled = false; btn.textContent = 'غيّر كلمة السر'; }
         }
     }
 
@@ -876,6 +940,8 @@
             html = viewAccount(); active = 'account';
         } else if (parts[0] === 'name') {
             html = viewNamePrompt(); active = 'account';
+        } else if (parts[0] === 'password') {
+            html = viewPassword(); active = 'account';
         } else if (parts[0] === 'about') {
             html = viewAbout(); active = 'account';
         } else if (parts[0] === 'account') {
@@ -1723,6 +1789,7 @@
         }
 
         if (target.closest('[data-save-username]')) { saveUsername(); return; }
+        if (target.closest('[data-save-password]')) { savePassword(); return; }
         if (target.closest('[data-save-display-name]')) { saveDisplayName(); return; }
 
         if (target.closest('[data-install]')) { promptInstall(); return; }

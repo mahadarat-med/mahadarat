@@ -160,6 +160,53 @@ var api = (function () {
             saveSession(null);
         },
 
+        /* تغيير كلمة السر: بنسأل الخادم عن كلمة السر الحالية أول (بجلسة جديدة)،
+           وبعدها بنغيّر بالجلسة الجديدة دي. */
+        async changePassword(current, next) {
+            if (mode !== 'supabase') throw new Error('no_server');
+            var email = (session && session.user && session.user.email) || '';
+            if (!email) throw new Error('no_email');
+            var res = await fetch(base + '/auth/v1/token?grant_type=password', {
+                method: 'POST',
+                headers: { apikey: apiKey(), 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: email, password: current })
+            });
+            if (!res.ok) {
+                var bad = new Error('bad_current');
+                bad.status = res.status;
+                throw bad;
+            }
+            var data = await res.json();
+            var upd = await fetch(base + '/auth/v1/user', {
+                method: 'PUT',
+                headers: {
+                    apikey: apiKey(),
+                    Authorization: 'Bearer ' + data.access_token,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ password: next })
+            });
+            if (!upd.ok) {
+                var text = await upd.text();
+                var message = text;
+                try {
+                    var parsed = JSON.parse(text);
+                    message = parsed.message || parsed.error_description || parsed.msg || parsed.error || text;
+                } catch (e) { /* نص عادي */ }
+                var err = new Error(message || ('خطأ ' + upd.status));
+                err.status = upd.status;
+                throw err;
+            }
+            var user = userFromSession(data) || (session && session.user);
+            if (session && session.user && session.user.profile) user.profile = session.user.profile;
+            saveSession({
+                access_token: data.access_token,
+                refresh_token: data.refresh_token || (session && session.refresh_token),
+                user: user
+            });
+            return true;
+        },
+
         listApproved() {
             return request('/rest/v1/lectures?select=*&status=eq.approved&order=lecture_date.desc&limit=2000');
         },
