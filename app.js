@@ -411,7 +411,9 @@
     function subjectCard(s) {
         var count = state.bySubject[s.name] || 0;
         return '<a class="year-card subject-tile" href="#/s/' + encodeURIComponent(s.name) + '">' +
-            '<span class="year-num">' + esc(s.short || s.name.charAt(0)) + '</span>' +
+            '<span class="year-num">' + (s.icon
+                ? '<span class="ms-icon" aria-hidden="true">' + s.icon + '</span>'
+                : esc(s.short || s.name.charAt(0))) + '</span>' +
             '<span class="t"><b>' + esc(s.name) + '</b><small>' + (s.en ? esc(s.en) + ' · ' : '') + count + ' محاضرة</small></span>' +
             '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>' +
             '</a>';

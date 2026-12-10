@@ -592,3 +592,17 @@ main.page-in{animation:md-page-in var(--md-dur-med) var(--md-ease)}
   border-radius:var(--md-shape-sm);padding:6px 12px;
   font-size:12px;font-weight:700;
 }
+
+/* أيقونة المادة: Material Symbols Rounded (FILL=1، وزن 500) على نفس التايل */
+.ms-icon{
+  font-family:'Material Symbols Rounded';
+  font-weight:500;
+  font-size:26px;
+  line-height:1;
+  display:block;
+  font-style:normal;
+  letter-spacing:0;
+  -webkit-font-smoothing:antialiased;
+  font-feature-settings:normal;
+  user-select:none;
+}
