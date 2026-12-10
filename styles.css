@@ -639,3 +639,9 @@ html.e2e{ --sat:max(env(safe-area-inset-top, 0px), 34px); }
 .ustats div{background:var(--teal-soft,#DCF1F6);border-radius:12px;padding:10px 8px;text-align:center}
 .ustats b{display:block;font-size:20px;line-height:1.2;color:#012E72}
 .ustats small{display:block;font-size:11px;color:#0B4A63;line-height:1.35;margin-top:2px}
+
+/* رسالة المشرف — بتظهر جوّا التطبيق */
+.card.bcast{border-color:#f0c98a;background:#fffaf0}
+.card.bcast h2{font-size:15px;margin:0}
+.card.bcast .section-head{margin-bottom:6px}
+.card.bcast .more{background:none;border:0;color:var(--brand);font:inherit;font-size:13px;cursor:pointer;padding:2px 6px}

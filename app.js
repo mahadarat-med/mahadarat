@@ -40,6 +40,7 @@
         mine: [],
         queue: [],
         profiles: {},
+        broadcast: null,
         downloaded: new Set(),
         q: '',
         authMode: 'login',
@@ -301,6 +302,11 @@
             state.profiles = {};
             rows.forEach(function (p) { state.profiles[p.id] = p.full_name || 'عضو'; });
         } catch (e) { state.profiles = {}; }
+        // آخر رسالة من المشرف (بتظهر جوّا التطبيق كمان لو الإشعارات مقفولة)
+        try {
+            var bcs = (await api.latestBroadcast()) || [];
+            state.broadcast = bcs[0] || null;
+        } catch (e) { state.broadcast = null; }
         recompute();
         await refreshDownloaded();
     }
@@ -460,6 +466,7 @@
             : '';
         return (api.mode === 'demo' ? '<div class="notice small"><span>وضع العرض المحلي: البيانات على جهازك، ما في سيرفر ولا حساب حقيقي.</span></div>' : '') +
             offlineNote() +
+            broadcastCard() +
             '<h1 class="page-title">' + (first ? 'أهلاً ' + esc(first) : 'المكتبة') + '</h1>' +
             '<p class="page-sub">' + state.lectures.length + ' محاضرة منشورة في ' + (CFG.SUBJECTS || []).length + ' مواد</p>' +
             recentSection() +
@@ -554,6 +561,7 @@
         return '<h1 class="page-title">المراجعة</h1>' +
             '<p class="page-sub">' + list.length + ' طلب بانتظار قرارك. الملفات دي ما بتظهر لأي زول لحد ما تعتمدها.</p>' +
             '<div class="list">' + body + '</div>' +
+            broadcastBlock() +
             usersBlock();
     }
 
@@ -654,6 +662,9 @@
             '<a class="year-card" href="#/name"><span class="t"><b>اسمك اللي بيظهر</b><small>' + esc(myDisplayName() || 'ما حدّدت اسم بعد') + '</small></span><span class="chev">›</span></a>' +
             (api.mode === 'supabase'
                 ? '<a class="year-card" href="#/password"><span class="t"><b>' + (api.isAdmin ? 'غيّر كلمة سر المشرف' : 'غيّر كلمة السر') + '</b><small>من هنا، بكلمة السر الحالية</small></span><span class="chev">›</span></a>'
+                : '') +
+            (api.mode === 'supabase'
+                ? '<a class="year-card" href="#/notify"><span class="t"><b>الإشعارات</b><small>رسائل المشرف في تلفونك</small></span><span class="chev">›</span></a>'
                 : '') +
             '<a class="year-card" href="#/about"><span class="t"><b>عن المكتبة والحقوق</b><small>الإذن، النشر، وطلب الإزالة</small></span><span class="chev">›</span></a>' +
             '</div>' +
@@ -758,6 +769,172 @@
             else pwError('ما قدرنا نغيّر كلمة السر. جرّب تاني.');
             if (btn) { btn.disabled = false; btn.textContent = 'غيّر كلمة السر'; }
         }
+    }
+
+    /* ------------------------- الإشعارات ------------------------- */
+
+    function pushB64u(value) {
+        var pad = '='.repeat((4 - (value.length % 4)) % 4);
+        var base64 = (value + pad).replace(/-/g, '+').replace(/_/g, '/');
+        var raw = atob(base64);
+        var out = new Uint8Array(raw.length);
+        for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+        return out;
+    }
+
+    function pushSupported() {
+        return !!(('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window) && CFG.VAPID_PUBLIC_KEY);
+    }
+
+    async function pushState() {
+        if (!pushSupported()) return 'unsupported';
+        if (Notification.permission === 'denied') return 'blocked';
+        try {
+            var reg = await navigator.serviceWorker.ready;
+            var sub = await reg.pushManager.getSubscription();
+            if (sub && Notification.permission === 'granted') return 'on';
+        } catch (e) { /* ما قدرنا نسأل */ }
+        return Notification.permission === 'granted' ? 'granted' : 'off';
+    }
+
+    var PUSH_TEXT = {
+        on: 'الإشعارات شغالة في الجهاز دا. أول ما المشرف يرسل رسالة بتوصلك في إشعارات التلفون.',
+        granted: 'الإشعارات مسموحة، بس الجهاز دا ما مسجّل بعد. اضغط الزر تحت.',
+        off: 'الإشعارات مقفولة. لو شغّلتها، بتوصلك رسائل المشرف والمحاضرات الجديدة في إشعارات التلفون.',
+        blocked: 'الإشعارات مقفولة من إعدادات المتصفح. عشان تشغّلها: في كروم، اضغط على القفل جنب العنوان ← الإشعارات ← السماح، وبعدين ارجع هنا.',
+        unsupported: 'المتصفح دا ما بيدعم إشعارات الهاتف. التطبيق بيشتغل عادي، بس الرسائل بتظهر جوّاه بس.'
+    };
+
+    function viewNotify() {
+        return '<h1 class="page-title">الإشعارات</h1>' +
+            '<p class="page-sub">رسائل المشرف والمحاضرات الجديدة توصلك في إشعارات التلفون، حتى لو التطبيق مقفول.</p>' +
+            '<div class="card"><p class="muted" id="push-state">بنتأكد من الإشعارات…</p>' +
+            '<div class="btn-row" id="push-actions"></div>' +
+            '<p class="form-error" id="push-error" hidden></p></div>' +
+            '<p class="muted small">تقدر تقفلها في أي وقت من هنا، أو من إعدادات التلفون. لو قفلتها، الرسائل بتظهر ليك جوّا التطبيق لما تفتحو.</p>';
+    }
+
+    async function paintPushState() {
+        var line = document.getElementById('push-state');
+        var actions = document.getElementById('push-actions');
+        if (!line || !actions) return;
+        var st = await pushState();
+        line.textContent = PUSH_TEXT[st] || PUSH_TEXT.off;
+        if (st === 'on') actions.innerHTML = '<button class="btn block" data-push-toggle="off">اقفل الإشعارات</button>';
+        else if (st === 'unsupported' || st === 'blocked') actions.innerHTML = '';
+        else actions.innerHTML = '<button class="btn primary block" data-push-toggle="on">شغّل الإشعارات</button>';
+    }
+
+    async function enablePush() {
+        var err = document.getElementById('push-error');
+        var btn = document.querySelector('[data-push-toggle]');
+        if (err) err.hidden = true;
+        if (btn) { btn.disabled = true; btn.textContent = 'بنشغّل…'; }
+        try {
+            var perm = await Notification.requestPermission();
+            if (perm !== 'granted') {
+                if (err) { err.hidden = false; err.textContent = 'ما اتسمحت الإشعارات. لو غيّرت رأيك، شغّلها من إعدادات المتصفح.'; }
+                await paintPushState();
+                return;
+            }
+            var reg = await navigator.serviceWorker.ready;
+            var sub = await reg.pushManager.getSubscription();
+            if (!sub) {
+                sub = await reg.pushManager.subscribe({
+                    userVisibleOnly: true,
+                    applicationServerKey: pushB64u(CFG.VAPID_PUBLIC_KEY)
+                });
+            }
+            var json = sub.toJSON();
+            await api.savePushSub(json);
+            toast('الإشعارات شغالة. بوصلك كل جديد.');
+        } catch (e) {
+            if (err) { err.hidden = false; err.textContent = 'ما قدرنا نشغّل الإشعارات في الجهاز دا. جرّب تاني.'; }
+        }
+        await paintPushState();
+    }
+
+    async function disablePush() {
+        var btn = document.querySelector('[data-push-toggle]');
+        if (btn) { btn.disabled = true; btn.textContent = 'بنقفل…'; }
+        try {
+            var reg = await navigator.serviceWorker.ready;
+            var sub = await reg.pushManager.getSubscription();
+            if (sub) {
+                try { await api.deletePushSub(sub.endpoint); } catch (e) { /* بنكمل */ }
+                await sub.unsubscribe();
+            }
+            toast('الإشعارات اتقفلت.');
+        } catch (e) { /* بنكمل */ }
+        await paintPushState();
+    }
+
+    /* ------------------------- رسالة المشرف للكل ------------------------- */
+
+    function broadcastBlock() {
+        return '<div class="card"><h3>رسالة لكل المستخدمين</h3>' +
+            '<div class="field"><label for="bc-title">العنوان</label>' +
+            '<input id="bc-title" maxlength="120" placeholder="مثال: محاضرات جديدة نزلت"></div>' +
+            '<div class="field"><label for="bc-body">الرسالة</label>' +
+            '<textarea id="bc-body" rows="3" maxlength="500" placeholder="اكتب الرسالة اللي توصل لكل الطلبة"></textarea></div>' +
+            '<p class="muted small" id="bc-reach">بنجيب عدد اللي شغّلوا الإشعارات…</p>' +
+            '<p class="form-error" id="bc-error" hidden></p>' +
+            '<button class="btn primary block" data-send-broadcast>أرسل للكل</button>' +
+            '<p class="muted small">بتوصل بس للي شغّلوا الإشعارات في تلفونهم. الباقين بتظهر ليهم جوّا التطبيق أول ما يفتحوه.</p></div>';
+    }
+
+    async function paintReach() {
+        var line = document.getElementById('bc-reach');
+        if (!line) return;
+        try {
+            var r = await api.pushReach();
+            var n = Number(r && r.subscribed) || 0;
+            var m = Number(r && r.users) || 0;
+            line.textContent = n
+                ? 'هتوصل لـ ' + arNum(n) + ' من ' + arNum(m) + ' عضو شغّلوا الإشعارات. الباقين بتظهر ليهم جوّا التطبيق.'
+                : 'ما في حد شغّل الإشعارات بعد (' + arNum(m) + ' عضو). الرسالة بتظهر ليهم جوّا التطبيق بس.';
+        } catch (e) {
+            line.textContent = '';
+        }
+    }
+
+    async function sendBroadcast() {
+        var titleEl = document.getElementById('bc-title');
+        var bodyEl = document.getElementById('bc-body');
+        var err = document.getElementById('bc-error');
+        var btn = document.querySelector('[data-send-broadcast]');
+        if (!titleEl || !bodyEl) return;
+        var title = titleEl.value.trim();
+        var text = bodyEl.value.trim();
+        if (err) err.hidden = true;
+        if (!title) { if (err) { err.hidden = false; err.textContent = 'اكتب عنوان الرسالة.'; } return; }
+        if (!text) { if (err) { err.hidden = false; err.textContent = 'اكتب نص الرسالة.'; } return; }
+        var ok = await askSheet('ترسل لكل المستخدمين؟', 'الرسالة: ' + title + '\n' + text, 'أرسل', false);
+        if (!ok) return;
+        if (btn) { btn.disabled = true; btn.textContent = 'بنرسل…'; }
+        try {
+            var res = await api.sendBroadcast(title, text);
+            var n = Number(res && res.sent) || 0;
+            toast(n ? 'اترسلت لـ ' + arNum(n) + ' عضو.' : 'اتحفظت. ما في حد شغّل الإشعارات بعد.');
+            titleEl.value = '';
+            bodyEl.value = '';
+            try { state.broadcast = await api.latestBroadcast(); } catch (e) { /* بنكمل */ }
+            render();
+        } catch (e) {
+            if (err) { err.hidden = false; err.textContent = 'ما قدرنا نرسل. جرّب تاني.'; }
+            if (btn) { btn.disabled = false; btn.textContent = 'أرسل للكل'; }
+        }
+    }
+
+    function broadcastCard() {
+        var b = state.broadcast;
+        if (!b) return '';
+        var seen = '';
+        try { seen = localStorage.getItem('mt.bcast.' + b.id) || ''; } catch (e) { seen = ''; }
+        if (seen) return '';
+        return '<div class="card bcast"><div class="section-head"><h2>رسالة من المشرف</h2>' +
+            '<button class="more" data-bcast-dismiss="' + esc(b.id) + '">تم</button></div>' +
+            '<p><b>' + esc(b.title) + '</b></p><p>' + esc(b.body) + '</p></div>';
     }
 
     function viewAbout() {
@@ -942,6 +1119,8 @@
             html = viewNamePrompt(); active = 'account';
         } else if (parts[0] === 'password') {
             html = viewPassword(); active = 'account';
+        } else if (parts[0] === 'notify') {
+            html = viewNotify(); active = 'account';
         } else if (parts[0] === 'about') {
             html = viewAbout(); active = 'account';
         } else if (parts[0] === 'account') {
@@ -955,6 +1134,8 @@
         qClear.hidden = !qInput.value;
 
         if (parts[0] === 'add') wireAddForm();
+        if (parts[0] === 'notify') paintPushState();
+        if (parts[0] === 'review' && api.isAdmin) paintReach();
         if (fabEl) fabEl.hidden = (parts[0] === 'add');
 
         var routeKey = location.hash + (state.q ? '|q' : '');
@@ -1790,6 +1971,18 @@
 
         if (target.closest('[data-save-username]')) { saveUsername(); return; }
         if (target.closest('[data-save-password]')) { savePassword(); return; }
+        if (target.closest('[data-push-toggle]')) {
+            if (target.closest('[data-push-toggle]').getAttribute('data-push-toggle') === 'off') disablePush();
+            else enablePush();
+            return;
+        }
+        if (target.closest('[data-send-broadcast]')) { sendBroadcast(); return; }
+        var dismiss = target.closest('[data-bcast-dismiss]');
+        if (dismiss) {
+            try { localStorage.setItem('mt.bcast.' + dismiss.getAttribute('data-bcast-dismiss'), '1'); } catch (e) { /* بنكمل */ }
+            render();
+            return;
+        }
         if (target.closest('[data-save-display-name]')) { saveDisplayName(); return; }
 
         if (target.closest('[data-install]')) { promptInstall(); return; }

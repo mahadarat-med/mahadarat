@@ -211,6 +211,58 @@ var api = (function () {
             return request('/rest/v1/lectures?select=*&status=eq.approved&order=lecture_date.desc&limit=2000');
         },
 
+        /* ---------------- إشعارات الهاتف ---------------- */
+
+        savePushSub(sub) {
+            return request('/rest/v1/push_subs?on_conflict=endpoint', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+                body: JSON.stringify({
+                    user_id: session.user.id,
+                    endpoint: sub.endpoint,
+                    p256dh: sub.keys.p256dh,
+                    auth: sub.keys.auth,
+                    ua: String(navigator.userAgent || '').slice(0, 200)
+                })
+            });
+        },
+
+        deletePushSub(endpoint) {
+            return request('/rest/v1/push_subs?endpoint=eq.' + encodeURIComponent(endpoint), { method: 'DELETE' });
+        },
+
+        pushReach() {
+            return request('/rest/v1/rpc/push_reach', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: '{}'
+            });
+        },
+
+        async sendBroadcast(title, text) {
+            var res = await fetch(base + '/functions/v1/broadcast', {
+                method: 'POST',
+                headers: {
+                    apikey: apiKey(),
+                    Authorization: 'Bearer ' + session.access_token,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ title: title, body: text })
+            });
+            var data = null;
+            try { data = await res.json(); } catch (e) { data = null; }
+            if (!res.ok) {
+                var err = new Error((data && data.error) || ('خطأ ' + res.status));
+                err.status = res.status;
+                throw err;
+            }
+            return data || {};
+        },
+
+        latestBroadcast() {
+            return request('/rest/v1/broadcasts?select=id,title,body,created_at&order=created_at.desc&limit=1');
+        },
+
         listMine() {
             return request('/rest/v1/lectures?select=*&submitted_by=eq.' + session.user.id + '&order=created_at.desc');
         },

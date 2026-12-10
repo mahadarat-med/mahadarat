@@ -1,6 +1,6 @@
 /* عامل الخدمة: يخلي التطبيق يفتح بدون إنترنت.
    ملفات المحاضرات نفسها التطبيق بيحفظها بنفسه في نفس الكاش ده (lecture-files-v2). */
-var VERSION = 'v31';
+var VERSION = 'v32';
 var SHELL_CACHE = 'lecture-shell-' + VERSION;
 
 var SHELL = [
@@ -55,6 +55,41 @@ self.addEventListener('activate', function (event) {
         if (k !== SHELL_CACHE && k !== 'lecture-files-v2') return caches.delete(k);
       }));
     }).then(function () { return self.clients.claim(); })
+  );
+});
+
+self.addEventListener('push', function (event) {
+  var data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) { data = { body: (event.data && event.data.text()) || '' }; }
+  var title = data.title || 'Medoria — الحقيبة الطبية';
+  var options = {
+    body: data.body || '',
+    icon: 'icons/icon-192.png',
+    badge: 'icons/icon-96.png',
+    dir: 'rtl',
+    lang: 'ar',
+    tag: data.tag || 'medoria',
+    renotify: true,
+    data: { url: data.url || './#/home' }
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', function (event) {
+  event.notification.close();
+  var target = (event.notification.data && event.notification.data.url) || './#/home';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+      for (var i = 0; i < list.length; i++) {
+        var c = list[i];
+        if (c.url.indexOf(location.origin) === 0) {
+          if (c.focus) c.focus();
+          if (c.navigate) return c.navigate(target);
+          return;
+        }
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(target);
+    })
   );
 });
 

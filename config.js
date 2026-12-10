@@ -17,6 +17,9 @@ window.APP_CONFIG = {
     // ٤) أقصى حجم للملف الواحد بالميجابايت (حد Supabase المجاني ٥٠ م.ب)
     MAX_UPLOAD_MB: 50,
 
+    // ٤ب) مفتاح إشعارات الهاتف العام (VAPID) — المفتاح الخاص محفوظ في الخادم بس
+    VAPID_PUBLIC_KEY: 'BAtsZsAz7RVcVtDfmkTfaoZxXFB6z-wqZrjuEVbuKwXHOTewicPNZWga6padUWvYe4RqCtOGSw_c5fkwmzRtTUs',
+
     // ٥) السنوات والمواد — عدّلها زي ما كليتك بتمشي
     YEARS: [],
     SUBJECTS: [
