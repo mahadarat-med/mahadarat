@@ -18,6 +18,7 @@
 <link rel="preload" href="fonts/plex-arabic-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="m3.css">
 </head>
 <body>
 
@@ -44,6 +45,11 @@
 <main id="app" tabindex="-1"></main>
 
 <nav class="tabbar" id="tabs" aria-label="التنقل" hidden></nav>
+
+<button id="fab" class="fab" hidden data-fab-add aria-label="أضف محاضرة">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  <span>أضف محاضرة</span>
+</button>
 
 <div id="sheet" class="sheet" hidden>
   <div class="sheet-backdrop" data-close></div>

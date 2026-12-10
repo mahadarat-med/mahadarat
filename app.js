@@ -40,6 +40,7 @@
     var topEl = document.getElementById('top');
     var searchbox = document.getElementById('searchbox');
     var installBtn = document.getElementById('install-btn');
+    var fabEl = document.getElementById('fab');
 
     /* ------------------------- أدوات ------------------------- */
 
@@ -86,8 +87,13 @@
     function toast(msg) {
         toastEl.textContent = msg;
         toastEl.hidden = false;
+        toastEl.classList.remove('show');
+        requestAnimationFrame(function () { toastEl.classList.add('show'); });
         clearTimeout(toast._t);
-        toast._t = setTimeout(function () { toastEl.hidden = true; }, 2800);
+        toast._t = setTimeout(function () {
+            toastEl.classList.remove('show');
+            setTimeout(function () { toastEl.hidden = true; }, 240);
+        }, 2800);
     }
 
     function uid() {
@@ -390,6 +396,17 @@
             statusBadge(lecture) + '</span>' + viewsBadge(lecture) + action + '</button>';
     }
 
+    function subjectChips(active) {
+        var out = '<div class="chip-set" role="list">' +
+            '<a role="listitem" href="#/browse"' + (!active ? ' aria-current="true"' : '') + '>كل المواد</a>';
+        subjectsOf().forEach(function (s) {
+            out += '<a role="listitem" href="#/s/' + encodeURIComponent(s.name) + '"' +
+                (s.name === active ? ' aria-current="true"' : '') + '>' + esc(s.name) +
+                '<span class="n">' + arNum(state.bySubject[s.name] || 0) + '</span></a>';
+        });
+        return out + '</div>';
+    }
+
     function subjectCard(s) {
         var count = state.bySubject[s.name] || 0;
         return '<a class="year-card subject-tile" href="#/s/' + encodeURIComponent(s.name) + '">' +
@@ -418,8 +435,8 @@
             offlineNote() +
             '<h1 class="page-title">' + (first ? 'أهلاً ' + esc(first) : 'المكتبة') + '</h1>' +
             '<p class="page-sub">' + state.lectures.length + ' محاضرة منشورة في ' + (CFG.SUBJECTS || []).length + ' مواد</p>' +
+            subjectChips('') +
             queueCard + mineCard +
-            '<div class="btn-row" style="margin:0 0 18px"><a class="btn primary block" href="#/add">أضف محاضرة للمكتبة</a></div>' +
             '<div class="section"><div class="section-head"><h2>المواد</h2><a class="more" href="#/browse">الكل</a></div><div class="grid">' +
             (CFG.SUBJECTS || []).map(subjectCard).join('') + '</div></div>' +
             (latest ? '<div class="section"><div class="section-head"><h2>أحدث المحاضرات</h2><a class="more" href="#/browse">الكل</a></div><div class="list">' + latest + '</div></div>' : '');
@@ -429,6 +446,7 @@
         return offlineNote() +
             '<h1 class="page-title">المواد</h1>' +
             '<p class="page-sub">' + (CFG.SUBJECTS || []).length + ' مواد سريرية</p>' +
+            subjectChips('') +
             '<div class="grid">' + (CFG.SUBJECTS || []).map(subjectCard).join('') + '</div>';
     }
 
@@ -440,6 +458,7 @@
         ]) +
             '<h1 class="page-title">' + esc(subject) + '</h1>' +
             '<p class="page-sub">' + (subjectMeta(subject).en ? esc(subjectMeta(subject).en) + ' · ' : '') + list.length + ' محاضرة</p>' +
+            subjectChips(subject) +
             (list.length
                 ? '<div class="list">' + list.map(function (l) { return lectureRow(l); }).join('') + '</div>'
                 : '<div class="empty"><b>ما في محاضرات منشورة للمادة دي لسع</b>لو عندك محاضرة، ضيفها وهيظهر بعد موافقة المشرف.</div>');
@@ -653,10 +672,67 @@
         items.push({ id: 'account', label: 'حسابي', href: '#/account', icon: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/>' });
         return items.map(function (item) {
             return '<a href="' + item.href + '" data-tab="' + item.id + '"' + (item.id === active ? ' aria-current="page"' : '') + '>' +
-                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + item.icon + '</svg>' +
+                '<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + item.icon + '</svg></span>' +
                 '<span>' + esc(item.label) + '</span></a>';
         }).join('');
     }
+
+    /* ---------- تأكيد بشكل ورقة سفلية بدل نافذة المتصفح ---------- */
+    function askSheet(title, body, okLabel, danger) {
+        return new Promise(function (resolve) {
+            var done = false;
+            function finish(v) {
+                if (done) return;
+                done = true;
+                closeSheet();
+                resolve(v);
+            }
+            sheetBody.innerHTML = '<h3 id="sheet-title">' + esc(title) + '</h3>' +
+                '<p class="meta">' + esc(body) + '</p>' +
+                '<div class="btn-row">' +
+                '<button class="btn ' + (danger ? 'danger' : 'primary') + ' block" data-ask-ok>' + esc(okLabel) + '</button>' +
+                '<button class="btn ghost block" data-ask-no>رجّعني</button>' +
+                '</div>';
+            sheet.hidden = false;
+            sheet.classList.remove('open');
+            requestAnimationFrame(function () { sheet.classList.add('open'); });
+            document.body.style.overflow = 'hidden';
+            sheetBody.addEventListener('click', function onPick(ev2) {
+                if (ev2.target.closest('[data-ask-ok]')) { sheetBody.removeEventListener('click', onPick); finish(true); }
+                else if (ev2.target.closest('[data-ask-no]')) { sheetBody.removeEventListener('click', onPick); finish(false); }
+            });
+        });
+    }
+
+    /* ---------- رايبل Material على كل حاجة بتتضغط ---------- */
+    var RIPPLE_SEL = '.row,.year-card,.subject-card,.btn,.tabbar a,.chip-set a,.fab,.install,.seg-btn,.sheet-close,.reader-close,.q-clear,.more,.alert-card,details.q summary,[data-ripple]';
+
+    document.addEventListener('pointerdown', function (ev) {
+        var host = ev.target.closest ? ev.target.closest(RIPPLE_SEL) : null;
+        if (!host || host.hasAttribute('disabled')) return;
+        var r = host.getBoundingClientRect();
+        var size = Math.max(r.width, r.height) * 1.15;
+        var span = document.createElement('span');
+        span.className = 'md-ripple';
+        span.style.width = span.style.height = size + 'px';
+        span.style.left = (ev.clientX - r.left - size / 2) + 'px';
+        span.style.top = (ev.clientY - r.top - size / 2) + 'px';
+        host.appendChild(span);
+        setTimeout(function () { if (span.parentNode) span.parentNode.removeChild(span); }, 340);
+    }, { passive: true });
+
+    /* ---------- شريط علوي وسفلي بيتحرّكوا مع التمرير ---------- */
+    var scrollTick = false;
+    window.addEventListener('scroll', function () {
+        if (scrollTick) return;
+        scrollTick = true;
+        requestAnimationFrame(function () {
+            var on = window.scrollY > 6;
+            topEl.classList.toggle('scrolled', on);
+            tabsEl.classList.toggle('scrolled', on);
+            scrollTick = false;
+        });
+    }, { passive: true });
 
     function render() {
         var signedIn = api.isSignedIn;
@@ -666,8 +742,8 @@
         document.getElementById('brand-title').innerHTML = 'Medoria <span class="brand-ar">الحقيبة الطبية</span>';
         document.getElementById('brand-sub').textContent = 'محاضرات ' + (CFG.FACULTY_NAME || 'كلية الطب والجراحة') + ' · ' + state.lectures.length + ' محاضرة';
 
-        if (api.mode === 'unconfigured') { app.innerHTML = viewUnconfigured(); return; }
-        if (!signedIn) { app.innerHTML = viewAuth(); return; }
+        if (api.mode === 'unconfigured') { app.innerHTML = viewUnconfigured(); if (fabEl) fabEl.hidden = true; return; }
+        if (!signedIn) { app.innerHTML = viewAuth(); if (fabEl) fabEl.hidden = true; return; }
 
         var parts = parseRoute();
         var html = '';
@@ -703,7 +779,16 @@
 
         if (parts[0] === 'add') wireAddForm();
         if (parts[0] === 'downloads') updateQuota();
-        window.scrollTo(0, 0);
+        if (fabEl) fabEl.hidden = (parts[0] === 'add');
+
+        var routeKey = location.hash + (state.q ? '|q' : '');
+        if (routeKey !== state._routeKey) {
+            state._routeKey = routeKey;
+            app.classList.remove('page-in');
+            void app.offsetWidth;
+            app.classList.add('page-in');
+            window.scrollTo(0, 0);
+        }
     }
 
     async function updateQuota() {
@@ -948,12 +1033,16 @@
 
         sheetBody.innerHTML = html;
         sheet.hidden = false;
+        sheet.classList.remove('open');
+        requestAnimationFrame(function () { sheet.classList.add('open'); });
         document.body.style.overflow = 'hidden';
 
     }
 
     function closeSheet() {
-        sheet.hidden = true;
+        sheet.classList.remove('open');
+        var closing = sheet;
+        setTimeout(function () { if (!closing.classList.contains('open')) closing.hidden = true; }, 260);
         document.body.style.overflow = '';
         if (state.objectUrl) { URL.revokeObjectURL(state.objectUrl); state.objectUrl = null; }
         sheetBody.innerHTML = '';
@@ -1114,6 +1203,8 @@
         readerUrls = [];
         if (readerObs) { readerObs.disconnect(); readerObs = null; }
         el.hidden = false;
+        el.classList.remove('open');
+        requestAnimationFrame(function () { el.classList.add('open'); });
         document.body.style.overflow = 'hidden';
         document.getElementById('reader-title').textContent = lecture.title;
         document.getElementById('reader-sub').textContent = subjectFull(lecture.subject) + ' · ' + lecture.doctor;
@@ -1170,7 +1261,8 @@
     function closeReader() {
         var el = document.getElementById('reader');
         if (!el) return;
-        el.hidden = true;
+        el.classList.remove('open');
+        setTimeout(function () { if (!el.classList.contains('open')) el.hidden = true; }, 280);
         document.body.style.overflow = '';
         if (readerObs) { readerObs.disconnect(); readerObs = null; }
         readerUrls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) { } });
@@ -1418,7 +1510,8 @@
 
         var clearBtn = target.closest('[data-clear-all]');
         if (clearBtn) {
-            if (!confirm('تحذف كل المحاضرات المحفوظة من الجهاز؟')) return;
+            var sure = await askSheet('تحذف كل التحميلات؟', 'كل المحاضرات المحفوظة على الجهاز بتتشال. تقدر تنزّلها تاني في أي وقت.', 'احذف', true);
+            if (!sure) return;
             await clearAllFiles();
             toast('اتحذف كل شي');
             render();
@@ -1428,6 +1521,8 @@
         if (target.closest('[data-save-username]')) { saveUsername(); return; }
 
         if (target.closest('[data-install]')) { promptInstall(); return; }
+
+        if (target.closest('[data-fab-add]')) { location.hash = '#/add'; return; }
     });
 
     document.addEventListener('keydown', function (ev) {
