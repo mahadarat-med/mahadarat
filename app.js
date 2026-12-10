@@ -235,7 +235,7 @@
             (state.authError ? '<p class="form-error">' + esc(state.authError) + '</p>' : '') +
             (state.authNotice ? '<p class="form-ok">' + esc(state.authNotice) + '</p>' : '') +
             '<button class="btn primary block" data-auth-submit>' + (signup ? 'اعمل حساب' : 'دخول') + '</button>' +
-            '<p class="muted small">المكتبة لكلية ' + esc(CFG.FACULTY_NAME || 'الطب') + ' بس، والدخول بحساب الكلية.</p>' +
+            '<p class="muted small">المكتبة دي ' + esc(CFG.FACULTY_NAME || 'كلية الطب') + ' بس، والدخول بحساب الكلية.</p>' +
             demoHint +
             '</div>';
     }
