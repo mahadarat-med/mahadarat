@@ -36,7 +36,9 @@
     var LIST_PREFIX = 'mt.list.';
 
     /* أسماء الأقسام بالإنجليزي — مكان واحد، أي تغيير هنا بيمشي على كل الشاشات */
-    var SEC_EN = { materials: 'Medical Materials', cases: 'Cases & Problems' };
+    var CASE_LABEL = 'Cases & Problems';
+    var SEC_EN = { materials: 'Medical Materials', cases: CASE_LABEL };
+    var SEC_LABEL = { materials: 'المواد الطبية', cases: CASE_LABEL };
     /* نصوص مكان الكتابة في فورم الحالة — مؤقتة، بنستنى صياغة المستخدم وبتتبدل من هنا بس */
     var CASE_PH = {
         title: 'مثال: ألم بطن حاد في شاب',
@@ -591,7 +593,7 @@
             secBtn('materials', '#/browse', esc(SEC_EN.materials),
                 esc('المواد الطبية') + ' · ' + arNum(nSub) + ' مواد · ' + arNum(nLec) + ' محاضرة') +
             secBtn('cases', '#/cases', esc(SEC_EN.cases),
-                esc('الحالات') + ' · ' + arNum(nCases) + ' حالة') +
+                arNum(nCases) + ' حالة') +
             '</div>';
     }
 
@@ -693,21 +695,21 @@
     }
 
     function casesSection() {
-        return '<div class="section"><div class="section-head"><h2>الحالات</h2><a class="more" href="#/cases">الكل</a></div>' +
+        return '<div class="section"><div class="section-head"><h2>' + esc(CASE_LABEL) + '</h2><a class="more" href="#/cases">الكل</a></div>' +
             '<div class="grid">' + (CFG.SUBJECTS || []).map(caseSubjectCard).join('') + '</div></div>';
     }
 
     function viewCasesBrowse() {
         var total = casesOf('').length;
-        return '<h1 class="page-title">الحالات</h1>' +
+        return '<h1 class="page-title">' + esc(CASE_LABEL) + '</h1>' +
             '<p class="page-sub">حالات سريرية مقسومة على مواد الكلية. ' + arNum(total) + ' حالة منشورة.</p>' +
             '<div class="grid">' + (CFG.SUBJECTS || []).map(caseSubjectCard).join('') + '</div>' +
-            '<p class="muted small">الحالات بتتضاف من المشرف والأعضاء، وبتظهر بعد المراجعة.</p>';
+            '<p class="muted small">بتتضاف من المشرف والأعضاء، وبتظهر بعد المراجعة.</p>';
     }
 
     function viewCaseList(subject) {
         var list = casesOf(subject);
-        return crumbs([{ label: 'الحالات', href: '#/cases' }, { label: subject }]) +
+        return crumbs([{ label: CASE_LABEL, href: '#/cases' }, { label: subject }]) +
             '<h1 class="page-title">' + esc(subject) + '</h1>' +
             '<p class="page-sub">' + arNum(list.length) + ' حالة في المادة دي.</p>' +
             (list.length
@@ -728,7 +730,7 @@
         var body = String(c.body || '').split(/\n{2,}/).map(function (par) {
             return '<p>' + esc(par).replace(/\n/g, '<br>') + '</p>';
         }).join('');
-        return crumbs([{ label: 'الحالات', href: '#/cases' }, { label: c.subject, href: '#/cases/' + encodeURIComponent(c.subject) }]) +
+        return crumbs([{ label: CASE_LABEL, href: '#/cases' }, { label: c.subject, href: '#/cases/' + encodeURIComponent(c.subject) }]) +
             '<h1 class="page-title">' + esc(c.title) + '</h1>' +
             '<p class="page-sub">' + esc(subjectFull(c.subject)) + ' · ' + esc(fmtDate(c.created_at)) + '</p>' +
             '<div class="card case-body">' + body + '</div>';
@@ -741,12 +743,12 @@
             '<div class="card">' +
             '<div class="field"><label>المادة</label>' +
             '<button type="button" class="picker-field" id="c-subject-btn">' +
-            '<span class="pf-sec">الحالات | ' + esc(SEC_EN.cases) + '</span>' +
+            '<span class="pf-sec">' + esc(SEC_LABEL.cases) + '</span>' +
             '<span class="pf-val" id="c-subject-val">' + esc(subj || 'اختر المادة') + '</span>' +
             '<svg class="pf-chev" viewBox="0 -960 960 960" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M480-344 240-584l56-56 184 184 184-184 56 56-240 240Z"/></svg>' +
             '</button>' +
             '<input type="hidden" id="c-subject" value="' + esc(subj) + '">' +
-            '<p class="hintline">الحالة بتظهر في قسم الحالات تحت المادة دي.</p></div>' +
+            '<p class="hintline">الحالة بتظهر في قسم ' + esc(CASE_LABEL) + ' تحت المادة دي.</p></div>' +
             '<div class="field"><label for="c-title">عنوان الحالة</label><input id="c-title" placeholder="' + esc(CASE_PH.title) + '"></div>' +
             '<div class="field"><label for="c-body">نص الحالة</label><textarea id="c-body" rows="12" placeholder="' + esc(CASE_PH.body) + '"></textarea>' +
             '<p class="hintline">سطر فاضي بين كل فقرة عشان تطلع مرتّبة.</p></div>' +
@@ -1494,7 +1496,7 @@
     var pkOnPick = null;
     var SECTIONS = [
         { key: 'materials', ar: 'المواد الطبية', en: SEC_EN.materials },
-        { key: 'cases', ar: 'الحالات', en: SEC_EN.cases }
+        { key: 'cases', ar: SEC_LABEL.cases, en: SEC_EN.cases }
     ];
     function openPicker(mode, current, onPick) {
         if (!pkEl || !pkBody) return;
@@ -1508,7 +1510,7 @@
                     (sec.key === 'cases' ? '<span class="pk-tag">حالة</span>' : '') +
                     '</button>';
             }).join('');
-            return '<div class="pk-sec"><div class="pk-sh"><b>' + sec.ar + '</b><span>' + esc(sec.en) + '</span></div>' + items + '</div>';
+            return '<div class="pk-sec"><div class="pk-sh"><b>' + esc(sec.ar) + '</b>' + (sec.en && sec.en !== sec.ar ? '<span>' + esc(sec.en) + '</span>' : '') + '</div>' + items + '</div>';
         }).join('');
         pkEl.hidden = false;
         document.body.classList.add('pk-open');
