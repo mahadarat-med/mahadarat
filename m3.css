@@ -606,3 +606,15 @@ main.page-in{animation:md-page-in var(--md-dur-med) var(--md-ease)}
   font-feature-settings:normal;
   user-select:none;
 }
+
+/* شاشة البداية: الشعار الكامل على أبيض، بتختفي أول ما التطبيق يجهز */
+.splash{
+  position:fixed;inset:0;z-index:200;background:#FFFFFF;
+  display:grid;place-items:center;
+  transition:opacity .38s var(--md-ease), visibility .38s;
+  animation:splash-fallback .4s var(--md-ease) 6s forwards;
+}
+.splash img{width:min(62vw,260px);height:auto;display:block}
+.splash.gone{opacity:0;visibility:hidden}
+@keyframes splash-fallback{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion: reduce){.splash{transition:none}}

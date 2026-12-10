@@ -1,6 +1,6 @@
 /* عامل الخدمة: يخلي التطبيق يفتح بدون إنترنت.
    ملفات المحاضرات نفسها التطبيق بيحفظها بنفسه في نفس الكاش ده (lecture-files-v2). */
-var VERSION = 'v14';
+var VERSION = 'v15';
 var SHELL_CACHE = 'lecture-shell-' + VERSION;
 
 var SHELL = [
@@ -23,10 +23,19 @@ var SHELL = [
   'fonts/plex-latin-600.woff2',
   'fonts/plex-latin-700.woff2',
   'fonts/material-symbols-4.woff2',
+  'icons/icon-48.png',
+  'icons/icon-96.png',
+  'icons/icon-144.png',
   'icons/icon-192.png',
-  'icons/mark-96.png',
+  'icons/icon-512.png',
+  'icons/icon-maskable-192.png',
+  'icons/icon-maskable-512.png',
+  'icons/apple-touch-icon.png',
+  'icons/favicon.ico',
+  'icons/favicon-16.png',
   'icons/favicon-32.png',
-  'icons/icon-512.png'
+  'icons/mark-96.png',
+  'icons/logo-lockup.svg'
 ];
 
 self.addEventListener('install', function (event) {

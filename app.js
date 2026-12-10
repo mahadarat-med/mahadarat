@@ -1826,6 +1826,15 @@
 
     /* ------------------------- التشغيل ------------------------- */
 
+    function hideSplash() {
+        var el = document.getElementById('splash');
+        if (!el) return;
+        requestAnimationFrame(function () {
+            el.classList.add('gone');
+            setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 450);
+        });
+    }
+
     async function boot() {
         updateNet();
         if (api.mode === 'unconfigured') { render(); return; }
@@ -1835,6 +1844,7 @@
         }
         render();
         flushViews();
+        hideSplash();
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('sw.js').catch(function () { /* بدون أوفلاين */ });
         }
