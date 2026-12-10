@@ -810,30 +810,48 @@
 
     var PUSH_TEXT = {
         on: 'الإشعارات شغالة في الجهاز دا. أول ما المشرف يرسل رسالة بتوصلك في إشعارات التلفون.',
-        granted: 'الإشعارات مسموحة، بس الجهاز دا ما مسجّل بعد. اضغط الزر تحت.',
-        off: 'الإشعارات مقفولة. لو شغّلتها، بتوصلك رسائل المشرف والمحاضرات الجديدة في إشعارات التلفون.',
-        blocked: 'الإشعارات مقفولة من إعدادات المتصفح. عشان تشغّلها: في كروم، اضغط على القفل جنب العنوان ← الإشعارات ← السماح، وبعدين ارجع هنا.',
+        granted: 'سماح التلفون مفتوح، بس الجهاز دا ما مربوط بالإشعارات بعد.',
+        off: 'محتاج تسمح بالإشعارات في التلفون، وبعدها تربط الجهاز.',
+        blocked: 'الإشعارات مقفولة من إعدادات التلفون. لو سمحت بيها من هناك، ارجع هنا واضغط الزر تحت.',
         unsupported: 'المتصفح دا ما بيدعم إشعارات الهاتف. التطبيق بيشتغل عادي، بس الرسائل بتظهر جوّاه بس.'
     };
+
+    var PUSH_STEPS = 'من إعدادات التلفون: التطبيقات ← Medoria ← الإشعارات ← سماح. ولو بتفتح من المتصفح: اضغط القفل جنب العنوان ← الإشعارات ← السماح.';
 
     function viewNotify() {
         return '<h1 class="page-title">الإشعارات</h1>' +
             '<p class="page-sub">رسائل المشرف والمحاضرات الجديدة توصلك في إشعارات التلفون، حتى لو التطبيق مقفول.</p>' +
-            '<div class="card"><p class="muted" id="push-state">بنتأكد من الإشعارات…</p>' +
+            '<div class="card"><div id="push-lines"><p class="muted">بنتأكد من الإشعارات…</p></div>' +
             '<div class="btn-row" id="push-actions"></div>' +
             '<p class="form-error" id="push-error" hidden></p></div>' +
             '<p class="muted small">تقدر تقفلها في أي وقت من هنا، أو من إعدادات التلفون. لو قفلتها، الرسائل بتظهر ليك جوّا التطبيق لما تفتحو.</p>';
     }
 
+    function pushLine(ok, label, note) {
+        return '<div class="prow' + (ok ? ' ok' : '') + '"><span class="pmark" aria-hidden="true">' +
+            (ok
+                ? '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>'
+                : '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M11 7h2v6h-2zm0 8h2v2h-2z" /><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"/></svg>') +
+            '</span><span class="ptext"><b>' + label + '</b><small>' + note + '</small></span></div>';
+    }
+
     async function paintPushState() {
-        var line = document.getElementById('push-state');
+        var host = document.getElementById('push-lines');
         var actions = document.getElementById('push-actions');
-        if (!line || !actions) return;
+        if (!host || !actions) return;
         var st = await pushState();
-        line.textContent = PUSH_TEXT[st] || PUSH_TEXT.off;
-        if (st === 'on') actions.innerHTML = '<button class="btn block" data-push-toggle="off">اقفل الإشعارات</button>';
-        else if (st === 'unsupported' || st === 'blocked') actions.innerHTML = '';
-        else actions.innerHTML = '<button class="btn primary block" data-push-toggle="on">شغّل الإشعارات</button>';
+        var perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+        var permOk = perm === 'granted';
+        var subOk = st === 'on';
+        host.innerHTML =
+            pushLine(permOk, 'سماح التلفون',
+                permOk ? 'التلفون مسموح للميدوريا تبعت إشعارات.'
+                    : (perm === 'denied' ? 'مقفول من إعدادات التلفون. ' + PUSH_STEPS : 'لسع ما اتسمح بيه.')) +
+            pushLine(subOk, 'ربط الجهاز', subOk ? 'الجهاز دا مربوط، بيوصله كل جديد.' : 'الجهاز ما مربوط بعد.');
+        if (st === 'unsupported') { actions.innerHTML = ''; return; }
+        if (st === 'on') { actions.innerHTML = '<button class="btn block" data-push-toggle="off">اقفل الإشعارات</button>'; return; }
+        var label = permOk ? 'شغّل الإشعارات' : 'سماح للإشعارات';
+        actions.innerHTML = '<button class="btn primary block" data-push-toggle="on">' + label + '</button>';
     }
 
     async function enablePush() {

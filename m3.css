@@ -688,3 +688,12 @@ html.e2e{ --sat:max(env(safe-area-inset-top, 0px), 34px); }
 .pw-eye:active{background:rgba(1,46,114,.08)}
 .auth-card .btn.primary{min-height:54px;margin-top:2px}
 .auth-foot{font-size:12.5px;color:var(--md-on-surface-variant,#5A6472);text-align:center;margin:12px 0 0}
+
+/* حالة الإشعارات — طبقتين */
+.prow{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #EDF0F4}
+.prow:last-child{border-bottom:0}
+.prow .pmark{flex:0 0 auto;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#FDECEA;color:#B3261E}
+.prow.ok .pmark{background:#E7F5EC;color:#1E7B4A}
+.prow .pmark svg{fill:currentColor}
+.prow .ptext b{display:block;font-size:14px;color:var(--md-on-surface,#14181F)}
+.prow .ptext small{display:block;font-size:12.5px;line-height:1.65;color:var(--md-on-surface-variant,#5A6472)}
