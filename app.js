@@ -2,6 +2,8 @@
 (function () {
     'use strict';
 
+    window.__MEDORIA_BUILD = 'v80';
+
     var CFG = window.APP_CONFIG || {};
 
     /* أندرويد 15 مع targetSdk 35 بيمدّ نافذة التطبيق تحت شريط الحالة،
