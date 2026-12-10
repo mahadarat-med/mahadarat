@@ -2302,14 +2302,25 @@
         return qs.slice(0, 12);
     }
 
-    function questionsBlock(pages) {
-        var qs = buildQuestions(pages);
-        if (!qs.length) return '';
-        return '<section class="pg qs"><div class="pg-head"><span>أسئلة مرشحة</span><span class="chip ocr">من نص المحاضرة</span></div>' +
-            '<p class="hintline">الأسئلة دي متولّدة من نص المحاضرة نفسه على جهازك — ما من الدكتور، وما توقّع حقيقي للامتحان. استخدمها للمراجعة، والإجابة ورقم صفحتها تحت كل سؤال.</p>' +
+    // أسئلة المحاضرة: مكتوبة ومراجعة، إنجليزي بالكامل، وكل واحدة مربوطة بصفحتها
+    function questionsBlock(qs) {
+        if (!qs || !qs.length) return '';
+        return '<section class="pg qs"><div class="pg-head"><span>Exam questions</span><span class="chip">' +
+            arNum(qs.length) + ' سؤال</span></div>' +
             qs.map(function (x, i) {
-                return '<details class="q"><summary><span class="qn">' + arNum(i + 1) + '</span>' + esc(x.q) + '</summary>' +
-                    '<div class="qa"><p>' + esc(x.a) + '</p><small>صفحة ' + arNum(x.page) + '</small></div></details>';
+                var opts = '';
+                var list = x.options && x.options.list;
+                if (list && list.length) {
+                    opts = '<ol class="q-opts" type="A">' + list.map(function (o, j) {
+                        var ok = x.options.correct === j ? ' class="ok"' : '';
+                        return '<li' + ok + '>' + esc(o) + '</li>';
+                    }).join('') + '</ol>';
+                }
+                return '<details class="q" data-q="' + i + '"><summary><span class="qn">' + arNum(i + 1) + '</span>' +
+                    esc(x.question) + '</summary>' +
+                    '<div class="qa">' + opts + '<p>' + esc(x.answer) + '</p>' +
+                    '<button type="button" class="q-page" data-goto="' + x.page_no + '">صفحة ' + arNum(x.page_no) + '</button>' +
+                    '</div></details>';
             }).join('') + '</section>';
     }
 
@@ -2430,7 +2441,9 @@
             return;
         }
         var shown = pages.filter(function (pg) { return pg.visual || String(pg.text || '').trim().length > 0; });
-        body.innerHTML = shown.map(function (pg) { return pageBlock(pg, shown.length); }).join('') + questionsBlock(shown);
+        var qs = [];
+        try { qs = await api.getQuestions(lecture.id) || []; } catch (e) { qs = []; }
+        body.innerHTML = shown.map(function (pg) { return pageBlock(pg, shown.length); }).join('') + questionsBlock(qs);
         lazyVisuals(lecture, body, pages, shown.length);
         prefetchVisuals(lecture, pages);
         body.scrollTop = 0;
@@ -2772,6 +2785,19 @@
         }
 
         if (target.closest('[data-about]')) { openAbout(); return; }
+
+        var goBtn = target.closest('[data-goto]');
+        if (goBtn) {
+            var rb = document.getElementById('reader-body');
+            var tgt = rb && rb.querySelector('.pg[data-page="' + goBtn.getAttribute('data-goto') + '"]');
+            if (tgt) {
+                var bt = rb.getBoundingClientRect().top;
+                rb.scrollTop = Math.max(0, tgt.getBoundingClientRect().top - bt + rb.scrollTop - 8);
+                tgt.classList.add('flash');
+                setTimeout(function () { tgt.classList.remove('flash'); }, 1400);
+            }
+            return;
+        }
 
         var hideBtn = target.closest('[data-hide]');
         if (hideBtn) {

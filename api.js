@@ -490,6 +490,13 @@ var api = (function () {
             });
         },
 
+        /* ---------- أسئلة المحاضرة ---------- */
+
+        getQuestions(lectureId) {
+            return request('/rest/v1/lecture_questions?select=ord,page_no,kind,question,options,answer' +
+                '&lecture_id=eq.' + lectureId + '&order=ord.asc');
+        },
+
         /* ---------- نص المحاضرات (Medoria AI) ---------- */
 
         // صفحات المحاضرة: النص + مسار صورة الصفحة لو فيها رسومات
