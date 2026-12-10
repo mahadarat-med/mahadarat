@@ -78,7 +78,7 @@
 
   <div class="card">
     <h3>الملفات اللي لازم ترفعها</h3>
-    <div class="files-list" id="files-out">ما في ملفات لسع.</div>
+    <div class="files-list" id="files-out">ما في ملفات بعد.</div>
   </div>
 
   <div class="card">
@@ -215,14 +215,14 @@
   }
 
   function paint() {
-    el('count-line').textContent = draft.length ? ('أضفت ' + draft.length + ' محاضرة.') : 'ما أضفت شي لسع.';
+    el('count-line').textContent = draft.length ? ('أضفت ' + draft.length + ' محاضرة.') : 'ما أضفت شي بعد.';
     el('files-out').innerHTML = draft.length
       ? draft.map(function (d) {
           return '<div style="margin-bottom:8px"><code>' + esc(d.file) + '</code><br><small>من: ' +
             esc(d.sourceName || '—') + ' · ' + fmtSize(d.size) + ' · غيّر اسم ملفك لـ <code>' +
             esc(d.file.split('/').pop()) + '</code></small></div>';
         }).join('')
-      : 'ما في ملفات لسع.';
+      : 'ما في ملفات بعد.';
     el('preview').value = draft.length ? JSON.stringify(draft.map(function (d) {
       var c = Object.assign({}, d); delete c.sourceName; return c;
     }), null, 1) : '';

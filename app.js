@@ -334,7 +334,7 @@
 
     function viewUnconfigured() {
         return '<div class="auth">' +
-            '<h1 class="page-title">التطبيق مش متظبّط</h1>' +
+            '<h1 class="page-title">التطبيق ما متظبّط</h1>' +
             '<p class="page-sub">لازم تحط رابط مشروع Supabase والمفتاح العام في ملف <b>config.js</b>، وتشغّل <b>schema.sql</b> في قاعدة البيانات. الخطوات كلها في ملف README.</p>' +
             '</div>';
     }
@@ -411,7 +411,7 @@
             fmtSize(lecture.size_bytes), fmtDur(lecture.duration_seconds)].filter(Boolean).join(' · ');
         var action = (opts && opts.action === 'review')
             ? '<span class="state">' + (lecture.status === 'pending' ? 'بانتظار المراجعة' : '') + '</span>'
-            : (isDownloaded(lecture) ? '<span class="state" aria-label="محفوظة">✓ محفوظة</span>' : '');
+            : '';
         return '<button class="row" data-lecture="' + esc(lecture.id) + '">' +
             '<span class="badge ' + t.cls + '">' + t.label + '</span>' +
             '<span class="t"><b>' + esc(lecture.title) + '</b><small>' + esc(meta) + '</small>' +
@@ -442,7 +442,7 @@
 
     function offlineNote() {
         if (!state.cachedList) return '';
-        return '<div class="notice small"><span>مش شغال على الشبكة، فبنعرض آخر نسخة محفوظة من القائمة.</span></div>';
+        return '<div class="notice small"><span>ما شغال على الشبكة، فبنعرض آخر نسخة محفوظة من القائمة.</span></div>';
     }
 
     function viewHome() {
@@ -455,7 +455,7 @@
         var mineCard = (!api.isAdmin && state.mine.filter(function (l) { return l.status === 'pending'; }).length)
             ? '<a class="alert-card soft" href="#/mine"><b>عندك طلبات قيد المراجعة</b><small>بتظهر للناس بعد موافقة المشرف بس.</small></a>'
             : '';
-        return (api.mode === 'demo' ? '<div class="notice small"><span>وضع العرض المحلي: البيانات على جهازك، مافيش سيرفر ولا حساب حقيقي.</span></div>' : '') +
+        return (api.mode === 'demo' ? '<div class="notice small"><span>وضع العرض المحلي: البيانات على جهازك، ما في سيرفر ولا حساب حقيقي.</span></div>' : '') +
             offlineNote() +
             '<h1 class="page-title">' + (first ? 'أهلاً ' + esc(first) : 'المكتبة') + '</h1>' +
             '<p class="page-sub">' + state.lectures.length + ' محاضرة منشورة في ' + (CFG.SUBJECTS || []).length + ' مواد</p>' +
@@ -486,12 +486,12 @@
             subjectChips(subject) +
             (list.length
                 ? '<div class="list">' + list.map(function (l) { return lectureRow(l); }).join('') + '</div>'
-                : '<div class="empty"><b>ما في محاضرات منشورة للمادة دي بعد</b>لو عندك محاضرة، ضيفها وهيظهر بعد موافقة المشرف.</div>');
+                : '<div class="empty"><b>ما في محاضرات منشورة للمادة دي بعد</b>لو عندك محاضرة، ضيفها وبتظهر بعد موافقة المشرف.</div>');
     }
 
     function viewAdd() {
         return '<h1 class="page-title">أضف محاضرة</h1>' +
-            '<p class="page-sub">طلبك بيروح للمشرف. ما بيظهرش لحد غير بعد الموافقة.</p>' +
+            '<p class="page-sub">طلبك بيمشي للمشرف. ما بتظهر للناس غير بعد موافقته.</p>' +
             '<div class="card">' +
             '<div class="field"><label for="a-subject">المادة</label><select id="a-subject"></select></div>' +
             '<div class="field"><label for="a-title">عنوان المحاضرة</label><input id="a-title" placeholder="العنوان بالإنجليزي زي ما الدكتور كتبه">' +
@@ -505,13 +505,11 @@
             '<option value="audio">تسجيل صوتي</option><option value="video">فيديو</option></select></div>' +
             '</div>' +
             '<div class="field"><label for="a-file">الملف</label><input id="a-file" type="file" accept=".pdf,application/pdf,image/*,.mp3,.m4a,.mp4,.ppt,.pptx,.doc,.docx">' +
-            '<p class="hintline" id="a-file-hint">PDF أو صورة أو PowerPoint (pptx). بنقرا النص على جهازك، والملف نفسه مش لازم يترفع.</p></div>' +
+            '<p class="hintline" id="a-file-hint">PDF أو صورة أو PowerPoint (pptx). بنقرا النص والصور على جهازك، والملف نفسه ما بيتحفظش.</p></div>' +
             '<div class="field" id="a-pdf-wrap" hidden>' +
             '<label for="a-pdf">نسخة PDF من نفس السلايدات (اختياري)</label>' +
             '<input id="a-pdf" type="file" accept=".pdf,application/pdf">' +
             '<p class="hintline">في بوربوينت: ملف ← حفظ باسم ← PDF.</p></div>' +
-            '<label class="check"><input type="checkbox" id="a-keep"> احفظ الملف الأصلي كمان</label>' +
-            '<p class="hintline">بدون الملف الأصلي: بتوفّر مساحة كبيرة، والنص والصور بتشتغل عادي وتتحمّل للجهاز. اللي بتخسره: شكل الدكتور الأصلي بالظبط، ولو النص فيه غلطة (خصوصاً لو مقروء آلياً) تبقى هي النسخة الوحيدة.</p>' +
             '<p class="form-error" id="a-error" hidden></p>' +
             '<button class="btn primary block" data-submit-lecture>أرسل للمراجعة</button>' +
             '<p class="hintline" id="a-progress"></p>' +
@@ -548,27 +546,8 @@
             }).join('')
             : '<div class="empty"><b>ما في طلبات بتنتظر</b>أول ما حد يرفع محاضرة بتظهر هنا.</div>';
         return '<h1 class="page-title">المراجعة</h1>' +
-            '<p class="page-sub">' + list.length + ' طلب بانتظار قرارك. الملفات دي مش ظاهرة لحد لحد ما تعتمدها.</p>' +
+            '<p class="page-sub">' + list.length + ' طلب بانتظار قرارك. الملفات دي ما بتظهر لأي زول لحد ما تعتمدها.</p>' +
             '<div class="list">' + body + '</div>';
-    }
-
-    function viewDownloads() {
-        var saved = state.lectures.filter(isDownloaded).concat(state.mine.filter(isDownloaded));
-        var seen = {};
-        saved = saved.filter(function (l) { if (seen[l.id]) return false; seen[l.id] = 1; return true; });
-        var total = saved.reduce(function (a, l) {
-            return a + (Number(l.text_bytes) || 0) + (Number(l.visual_bytes) || 0) +
-                (l.keep_original ? (Number(l.size_bytes) || 0) : 0);
-        }, 0);
-        var body = saved.length
-            ? '<div class="list">' + saved.map(function (l) { return lectureRow(l, { subject: true }); }).join('') + '</div>' +
-              '<div class="btn-row"><button class="btn danger block" data-clear-all>احذف كل التحميلات</button></div>'
-            : '<div class="empty"><b>ما حمّلت شي بعد</b>افتح أي محاضرة واضغط «حمّل»، والملف بيفضل معاك بدون إنترنت.</div>';
-        return '<h1 class="page-title">التحميلات</h1>' +
-            '<p class="page-sub">المحاضرات المحفوظة على الجهاز، تشتغل بدون إنترنت.</p>' +
-            '<div class="storage"><b>' + saved.length + ' محاضرة · ' + fmtSize(total) + '</b>' +
-            '<small id="quota-line">بنحسب مساحة الجهاز…</small><div class="bar"><i id="quota-bar" style="width:0%"></i></div></div>' +
-            body;
     }
 
     function viewAccount() {
@@ -584,7 +563,6 @@
             '</div>' +
             '<div class="grid">' +
             '<a class="year-card" href="#/mine"><span class="t"><b>طلباتي</b><small>' + state.mine.length + ' طلب · ' + pending + ' قيد المراجعة</small></span><span class="chev">›</span></a>' +
-            '<a class="year-card" href="#/downloads"><span class="t"><b>التحميلات</b><small>' + state.downloaded.size + ' ملف محفوظ على الجهاز</small></span><span class="chev">›</span></a>' +
             (api.isAdmin ? '<a class="year-card" href="#/review"><span class="t"><b>المراجعة</b><small>' + state.queue.length + ' طلب بانتظارك</small></span><span class="chev">›</span></a>' : '') +
             '<a class="year-card" href="#/about"><span class="t"><b>عن المكتبة والحقوق</b><small>الإذن، النشر، وطلب الإزالة</small></span><span class="chev">›</span></a>' +
             '</div>' +
@@ -622,8 +600,8 @@
             render();
         } catch (e) {
             var msg = String((e && e.message) || '');
-            if (msg.indexOf('TAKEN') !== -1) err.textContent = 'الاسم ده محجوز، جرّب غيره.';
-            else if (msg.indexOf('username_format') !== -1 || msg.indexOf('check constraint') !== -1) err.textContent = 'الاسم مش مسموح: حروف إنجليزي صغيرة وأرقام و _ أو . بس، من 3 لـ 30 حرف، وبدون أسماء محجوزة.';
+            if (msg.indexOf('TAKEN') !== -1) err.textContent = 'الاسم دا محجوز، جرّب غيره.';
+            else if (msg.indexOf('username_format') !== -1 || msg.indexOf('check constraint') !== -1) err.textContent = 'الاسم ما مسموح: حروف إنجليزي صغيرة وأرقام و _ أو . بس، من 3 لـ 30 حرف، وبدون أسماء محجوزة.';
             else err.textContent = 'ما قدرنا نحفظ الاسم. جرّب تاني.';
             err.hidden = false;
             if (btn) { btn.disabled = false; btn.textContent = 'احفظ اسم المستخدم'; }
@@ -634,9 +612,9 @@
         var contact = CFG.CONTACT_EMAIL || '';
         return '<h1 class="page-title">Medoria — الحقيبة الطبية</h1>' +
             '<p class="page-sub">' + esc(CFG.FACULTY_NAME || 'كلية الطب') + '</p>' +
-            '<div class="card"><h3>إيه دي؟</h3>' +
+            '<div class="card"><h3>الحقيبة دي شنو؟</h3>' +
             '<p>Medoria الحقيبة الطبية: مكتبة محاضرات كلية الطب والجراحة (الباطنية، الأطفال، النساء والتوليد، الجراحة العامة): سلايدات وملازم وتسجيلات، أي عضو يقدر يضيف، والمشرف بيراجع قبل النشر. كل محاضرة مكتوب عليها اسم الدكتور وتاريخها.</p>' +
-            '<p>بعد ما تحمّل المحاضرة مرة، بتفتحها بدون إنترنت.</p></div>' +
+            '<p>أول ما تفتح المحاضرة، بتتحفظ على جهازك وتفتح بعدها بدون إنترنت.</p></div>' +
             '<div class="card"><h3>الحقوق والإزالة</h3>' +
             '<p>السلايدات والتسجيلات ملك الدكتور اللي عملها، وأحياناً ملك الكلية. اللي بيرفع محاضرة لازم يكون خد إذن صاحبها، واسم الدكتور بيظهر معاها دايماً.</p>' +
             '<p>لو انت الدكتور وطلبت إننا نشيل محاضرة، بنشيلها في نفس اليوم.</p>' +
@@ -645,7 +623,7 @@
                 : '<p class="muted small">حط بريدك في <b>config.js</b> تحت <b>CONTACT_EMAIL</b> عشان يظهر زر طلب الإزالة.</p>') +
             '</div>' +
             '<div class="card"><h3>مين بيوافق؟</h3>' +
-            '<p>المشرف بس، والصلاحية دي محفوظة في قاعدة البيانات نفسها مش في الواجهة. أي محاضرة حالتها «قيد المراجعة» أو «مرفوض» ميقدرش يشوفها غير اللي رفعها والمشرف.</p></div>';
+            '<p>المشرف بس، والصلاحية دي محفوظة في قاعدة البيانات نفسها ما في الواجهة. أي محاضرة حالتها «قيد المراجعة» أو «مرفوض» ما بيشوفها غير اللي رفعها والمشرف.</p></div>';
     }
 
     function viewSearch() {
@@ -734,52 +712,6 @@
         });
     }
 
-    /* ---------- ورقة القياس: الحجم الحقيقي قبل الإرسال ---------- */
-    function sizeSheet(info) {
-        return new Promise(function (resolve) {
-            var done = false;
-            function finish(v) {
-                if (done) return;
-                done = true;
-                sheetBody.removeEventListener('click', onPick);
-                closeSheet();
-                resolve(v);
-            }
-            var withoutOriginal = (info.textBytes || 0) + (info.visualBytes || 0);
-            var withOriginal = withoutOriginal + (info.originalBytes || 0);
-            var saved = info.originalBytes ? Math.round((1 - withoutOriginal / info.originalBytes) * 100) : 0;
-            var rows = [
-                ['نص المحاضرة', fmtSize(info.textBytes || 0)],
-                ['صور الصفحات', info.visualBytes ? fmtSize(info.visualBytes) + ' (' + (info.visualPages || 0) + ' صورة)' : 'ما في'],
-                ['الملف الأصلي', fmtSize(info.originalBytes || 0)]
-            ].map(function (r) {
-                return '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>';
-            }).join('');
-            sheetBody.innerHTML = '<h3 id="sheet-title">قبل ما نرسل: الحجم</h3>' +
-                '<p class="meta">' + arNum(info.pages || 0) + ' صفحة اتقرت على جهازك</p>' +
-                '<dl class="kv">' + rows +
-                '<dt>المحفوظ بدون الأصلي</dt><dd>' + esc(fmtSize(withoutOriginal)) + (saved > 0 ? ' <span class="chip approved">أقل ' + saved + '٪</span>' : '') + '</dd>' +
-                '<dt>المحفوظ مع الأصلي</dt><dd>' + esc(fmtSize(withOriginal)) + '</dd>' +
-                '</dl>' +
-                '<p class="hint">بدون الملف الأصلي بتوفّر مساحة كبيرة، والنص وصور الصفحات بتشتغل عادي وتتحمّل للجهاز. اللي بتخسره: شكل الدكتور الأصلي بالظبط.</p>' +
-                '<div class="btn-row">' +
-                '<button class="btn primary block" data-size-ok="0">أرسل بدون الملف الأصلي</button>' +
-                '<button class="btn tonal block" data-size-ok="1">أرسل واحفظ الأصلي كمان</button>' +
-                '<button class="btn ghost block" data-size-cancel>رجّعني</button>' +
-                '</div>';
-            sheet.hidden = false;
-            sheet.classList.remove('open');
-            requestAnimationFrame(function () { sheet.classList.add('open'); });
-            document.body.style.overflow = 'hidden';
-            function onPick(ev) {
-                var ok = ev.target.closest('[data-size-ok]');
-                if (ok) { finish({ keep: ok.getAttribute('data-size-ok') === '1' }); return; }
-                if (ev.target.closest('[data-size-cancel]')) finish(null);
-            }
-            sheetBody.addEventListener('click', onPick);
-        });
-    }
-
     /* ---------- رايبل Material على كل حاجة بتتضغط ---------- */
     var RIPPLE_SEL = '.row,.year-card,.subject-card,.btn,.tabbar a,.chip-set a,.fab,.install,.seg-btn,.sheet-close,.reader-close,.q-clear,.more,.alert-card,details.q summary,[data-ripple]';
 
@@ -853,7 +785,7 @@
         } else if (parts[0] === 'review') {
             html = api.isAdmin ? viewReview() : notFound(); active = 'review';
         } else if (parts[0] === 'downloads') {
-            html = viewDownloads(); active = 'account';
+            html = viewAccount(); active = 'account';
         } else if (parts[0] === 'about') {
             html = viewAbout(); active = 'account';
         } else if (parts[0] === 'account') {
@@ -867,7 +799,6 @@
         qClear.hidden = !qInput.value;
 
         if (parts[0] === 'add') wireAddForm();
-        if (parts[0] === 'downloads') updateQuota();
         if (fabEl) fabEl.hidden = (parts[0] === 'add');
 
         var routeKey = location.hash + (state.q ? '|q' : '');
@@ -925,13 +856,13 @@
             var kind = guessKind(f);
             if (kindEl) kindEl.value = kind;
             if (window.MDAI && !MDAI.supported(f) && (kind === 'audio' || kind === 'video' || kind === 'slides')) {
-                hint.textContent += ' — الملف ده مش PDF ولا صورة، فما بنقدرش نطلع منه نص. علّم «احفظ الملف الأصلي» عشان يترفع زي ما هو.';
+                hint.textContent += ' — دا تسجيل، بيتحفظ عشان تسمعه جوّا التطبيق.';
             } else {
                 hint.textContent += ' — بنقرا النص على جهازك.';
             var wrap = document.getElementById('a-pdf-wrap');
             var isPptx = /\.pptx$/i.test(f.name);
             if (wrap) wrap.hidden = !isPptx;
-            if (isPptx) hint.textContent = f.name + ' · ' + fmtSize(f.size) + ' — ده بوربوينت. لو معاك نسخة PDF من نفس السلايدات حطها تحت، عشان الجداول والرسومات تنزل زي ما هي.';
+            if (isPptx) hint.textContent = f.name + ' · ' + fmtSize(f.size) + ' — دا بوربوينت. لو معاك نسخة PDF من نفس السلايدات حطها تحت، عشان الجداول والرسومات تنزل زي ما هي.';
             }
         });
     }
@@ -945,8 +876,8 @@
         var doctor = document.getElementById('a-doctor').value.trim();
         var subject = document.getElementById('a-subject').value;
         var date = document.getElementById('a-date').value || new Date().toISOString().slice(0, 10);
-        var keepEl = document.getElementById('a-keep');
-        var keep = !!(keepEl && keepEl.checked);
+        // المستندات بتتقرا على الجهاز وما بتترفعش؛ الصوت والفيديو بس بيتحفظوا عشان يشتغلوا جوّا التطبيق.
+        var keep = false;
 
         function fail(msg) {
             err.hidden = false;
@@ -962,14 +893,15 @@
 
         var ext = (file.name.match(/\.([a-z0-9]+)$/i) || [null, 'pdf'])[1].toLowerCase();
         var kind = guessKind(file);
+        var storeMedia = (kind === 'audio' || kind === 'video');
         var readable = !!(window.MDAI && MDAI.supported(file));
         var limit = (CFG.MAX_UPLOAD_MB || 50) * 1024 * 1024;
 
-        if (!readable && !keep) {
-            return fail('الملف ده (' + ext + ') مش PDF ولا صورة، فما بنقدرش نطلع منه نص. علّم «احفظ الملف الأصلي» عشان يترفع زي ما هو، أو حوّله PDF.');
+        if (!readable && !storeMedia) {
+            return fail('الملف دا (' + ext + ') ما نقدر نطلع منه نص. حوّله PDF أو صورة وارفع تاني.');
         }
-        if (keep && file.size > limit) {
-            return fail('الملف أكبر من ' + (CFG.MAX_UPLOAD_MB || 50) + ' م.ب. شيل علامة حفظ الملف الأصلي، والنص والصور هيتحفظوا عادي.');
+        if (storeMedia && file.size > limit) {
+            return fail('الملف أكبر من ' + (CFG.MAX_UPLOAD_MB || 50) + ' م.ب. اضغط التسجيل أو قصّه وارفع تاني.');
         }
 
         btn.disabled = true;
@@ -992,7 +924,7 @@
                         toast('السلايدات اتطابقت مع الـPDF: ' + res.paired.matched + ' من ' + res.paired.slides);
                     } catch (pairErr) {
                         var goOn = await askSheet('ما قدرنا نطابق الـPDF',
-                            String(pairErr.message || '') + ' نكمل بالسلايدات لوحدها؟ النص والبحث بيشتغلوا، بس الجداول والرسومات مش هتظهر.',
+                            String(pairErr.message || '') + ' نكمل بالسلايدات لوحدها؟ النص والبحث بيشتغلوا، بس الجداول والرسومات ما بتظهر.',
                             'كمّل بالسلايدات', false);
                         if (!goOn) { btn.disabled = false; progress.textContent = ''; return; }
                         res = await MDAI.run(file, { keepOriginal: keep, onProgress: onProg });
@@ -1005,22 +937,11 @@
                     return fail('ما قدرنا نطلع أي نص من الملف ده. جرّب نسخة أوضح أو PDF.');
                 }
 
-                // الحجم الحقيقي قدام العضو قبل ما يرسل، وهو اللي يختار
-                progress.textContent = '';
-                var pick = await sizeSheet({
-                    pages: res.pages.length,
-                    textBytes: res.textBytes,
-                    visualBytes: res.visualBytes,
-                    visualPages: res.pages.filter(function (p) { return !!p.visual; }).length,
-                    originalBytes: file.size
-                });
-                if (!pick) { btn.disabled = false; return; }
-                keep = pick.keep;
                 progress.textContent = 'بنحفظ الطلب…';
             }
 
             progress.textContent = 'بنحفظ الطلب…';
-            var path = keep ? api.user.id + '/' + uid() + '.' + ext : '';
+            var path = storeMedia ? api.user.id + '/' + uid() + '.' + ext : '';
             var textPageCount = res ? res.pages.filter(function (p) { return p.text; }).length : 0;
             var lecture = await api.createLecture({
                 year: 'clinical',
@@ -1031,8 +952,8 @@
                 kind: kind,
                 storage_path: path,
                 size_bytes: file.size,
-                original_bytes: keep ? file.size : 0,
-                keep_original: keep,
+                original_bytes: storeMedia ? file.size : 0,
+                keep_original: storeMedia,
                 status: 'pending',
                 text_status: res ? res.status : 'none',
                 text_pages: textPageCount,
@@ -1065,10 +986,10 @@
                 }));
             }
 
-            if (keep) {
-                progress.textContent = 'بنرفع الملف الأصلي…';
+            if (storeMedia) {
+                progress.textContent = 'بنرفع التسجيل…';
                 await api.upload(path, file, function (p) {
-                    progress.textContent = 'بنرفع الملف الأصلي… ' + Math.round(p * 100) + '%';
+                    progress.textContent = 'بنرفع التسجيل… ' + Math.round(p * 100) + '%';
                 });
             }
 
@@ -1097,7 +1018,6 @@
     function openSheet(lecture, mode) {
         if (mode !== 'review') recordView(lecture);
         var t = TYPES[lecture.kind] || TYPES.pdf;
-        var saved = isDownloaded(lecture);
         var isMedia = lecture.kind === 'audio' || lecture.kind === 'video';
         var pageCount = Number(lecture.text_pages) || 0;
         var hasT = pageCount > 0;
@@ -1110,7 +1030,6 @@
             '<dt>النوع</dt><dd>' + t.label + '</dd>' +
             (hasT ? '<dt>النص</dt><dd>' + arNum(pageCount) + ' صفحة · ' + esc(fmtSize(Number(lecture.text_bytes) || 0)) +
                 (Number(lecture.visual_pages) ? ' · ' + arNum(Number(lecture.visual_pages)) + ' صورة' : '') + '</dd>' : '') +
-            '<dt>الملف الأصلي</dt><dd>' + (hasOriginal ? esc(fmtSize(lecture.size_bytes)) : 'مش محفوظ (مساحة أقل)') + '</dd>' +
             '<dt>مرات الفتح</dt><dd>' + viewsBadge(lecture) + '</dd>' +
             (lecture.duration_seconds ? '<dt>المدة</dt><dd>' + esc(fmtDur(lecture.duration_seconds)) + '</dd>' : '') +
             (mode === 'review' ? '<dt>أضافها</dt><dd>' + esc(state.profiles[lecture.submitted_by] || 'عضو') + '</dd>' : '') +
@@ -1118,15 +1037,11 @@
             '<div id="sheet-media"></div>' +
             '<div class="btn-row">' +
             (hasT ? '<button class="btn primary" data-read="' + esc(lecture.id) + '">اقرأ المحاضرة</button>' : '') +
-            (hasOriginal ? '<button class="btn' + (hasT ? '' : ' primary') + '" data-preview="' + esc(lecture.id) + '">' + (isMedia ? 'شغّل' : 'الملف الأصلي') + '</button>' : '') +
-            (mode === 'review'
-                ? ''
-                : '<button class="btn" data-download="' + esc(lecture.id) + '">' + (saved ? 'محفوظة ✓' : 'حمّل للجهاز') + '</button>' +
-                  (saved ? '<button class="btn ghost" data-remove="' + esc(lecture.id) + '">احذف التحميل</button>' : '')) +
+            (isMedia && hasOriginal ? '<button class="btn' + (hasT ? '' : ' primary') + '" data-preview="' + esc(lecture.id) + '">شغّل</button>' : '') +
             '</div>' +
             '<p class="hint">' + (mode === 'review'
-                ? 'ده المحتوى زي ما هيظهر للناس بعد الموافقة. اقراه قبل ما تعتمد.'
-                : (saved ? 'المحاضرة محفوظة على جهازك، بتفتح بدون إنترنت.' : 'لو حمّلتها مرة، بتفتح بدون إنترنت بعدها.')) + '</p>';
+                ? 'دا المحتوى زي ما بيظهر للناس بعد الموافقة. اقراه قبل ما تعتمد.'
+                : 'أول ما تفتحها بتتحفظ على جهازك، وتفتح بعدها بدون إنترنت.') + '</p>';
 
         if (mode === 'review') {
             var subOpts = subjectsOf().map(function (s) {
@@ -1204,7 +1119,7 @@
     function textStatusNote(lecture, pages) {
         var st = lecture.text_status || 'text';
         var ocr = pages.filter(function (p) { return p.source === 'ocr'; }).length;
-        if (st === 'ocr') return '<div class="notice warn"><span>النص ده اتقرا آلياً من صور الصفحات، فممكن فيه أخطاء. صورة الصفحة الأصلية موجودة تحت كل صفحة — راجعها لو الرقم أو الجرعة مهمة.</span></div>';
+        if (st === 'ocr') return '<div class="notice warn"><span>النص دا اتقرا آلياً من صور الصفحات، فممكن فيه أخطاء. صورة الصفحة الأصلية موجودة تحت كل صفحة — راجعها لو الرقم أو الجرعة مهمة.</span></div>';
         if (st === 'damaged') return '<div class="notice warn"><span>نص الملف الأصلي نفسه فيه مشاكل (حروف مقلوبة أو مقطوعة). صورة الصفحة تحت كل جزء هي الأدق.</span></div>';
         if (st === 'mixed' || ocr) return '<div class="notice"><span>' + (ocr ? arNum(ocr) + ' صفحة اتقرات آلياً من صور' : 'بعض الصفحات مقروءة آلياً') + ' — الصفحات دي متعلّمة، وصورة الصفحة الأصلية جنبها.</span></div>';
         return '';
@@ -1314,7 +1229,7 @@
         var qs = buildQuestions(pages);
         if (!qs.length) return '';
         return '<section class="pg qs"><div class="pg-head"><span>أسئلة مرشحة</span><span class="chip ocr">من نص المحاضرة</span></div>' +
-            '<p class="hintline">الأسئلة دي متولّدة من نص المحاضرة نفسه على جهازك — مش من الدكتور، ومش توقّع حقيقي للامتحان. استخدمها للمراجعة، والإجابة ورقم صفحتها تحت كل سؤال.</p>' +
+            '<p class="hintline">الأسئلة دي متولّدة من نص المحاضرة نفسه على جهازك — ما من الدكتور، وما توقّع حقيقي للامتحان. استخدمها للمراجعة، والإجابة ورقم صفحتها تحت كل سؤال.</p>' +
             qs.map(function (x, i) {
                 return '<details class="q"><summary><span class="qn">' + arNum(i + 1) + '</span>' + esc(x.q) + '</summary>' +
                     '<div class="qa"><p>' + esc(x.a) + '</p><small>صفحة ' + arNum(x.page) + '</small></div></details>';
@@ -1426,7 +1341,7 @@
             return;
         }
         if (!pages.length) {
-            body.innerHTML = '<div class="empty"><b>ما في نص محفوظ للمحاضرة دي</b>لو فيها ملف أصلي، افتحه من الورقة.</div>';
+            body.innerHTML = '<div class="empty"><b>ما في نص للمحاضرة دي</b>لو الملف صور، جرّب ترفعه تاني بجودة أوضح.</div>';
             return;
         }
         body.innerHTML = textStatusNote(lecture, pages) + pages.map(function (pg) { return pageBlock(pg, pages.length); }).join('') + questionsBlock(pages);
@@ -1453,7 +1368,7 @@
             fig.setAttribute('data-done', '1');
             var no = Number(fig.getAttribute('data-visual'));
             getVisual(lecture, byNo[no]).then(function (blob) {
-                if (!blob) { fig.innerHTML = '<div class="ph">الصورة مش موجودة</div>'; return; }
+                if (!blob) { fig.innerHTML = '<div class="ph">الصورة ما موجودة</div>'; return; }
                 var url = URL.createObjectURL(blob);
                 readerUrls.push(url);
                 fig.innerHTML = '<img alt="صفحة ' + no + '" src="' + url + '">';
@@ -1508,7 +1423,7 @@
         var hits = [], seen = {};
         for (var i = 0; i < state.lectures.length; i++) {
             var l = state.lectures[i];
-            if (!isDownloaded(l) || !hasText(l)) continue;
+            if (!hasText(l)) continue;
             var pages = [];
             try { pages = await getPages(l); } catch (e) { continue; }
             for (var j = 0; j < pages.length; j++) {
@@ -1557,7 +1472,7 @@
                 review_note: null
             });
             closeSheet();
-            toast('اتنشرت ✓ بقت ظاهرة للكل');
+            toast('اتنشرت ✓ بقيت ظاهرة للكل');
             await loadAll();
             render();
         } catch (e) {
@@ -1571,7 +1486,7 @@
         var err = document.getElementById('ed-error');
         if (!note) {
             err.hidden = false;
-            err.textContent = 'اكتب سبب الرفض، عشان اللي رفعها يعرف يعمل إيه.';
+            err.textContent = 'اكتب سبب الرفض، عشان اللي رفعها يعرف يعمل شنو.';
             return;
         }
         try {
@@ -1710,45 +1625,6 @@
             return;
         }
 
-        var dlBtn = target.closest('[data-download]');
-        if (dlBtn) {
-            var lec6 = findLecture(dlBtn.getAttribute('data-download'));
-            if (!lec6) return;
-            var label = dlBtn.textContent;
-            dlBtn.disabled = true;
-            dlBtn.textContent = 'بينزل…';
-            try {
-                await saveLecture(lec6, function (p) { dlBtn.textContent = 'بينزل… ' + Math.round(p * 100) + '%'; });
-                toast('تم التحميل. بتفتح بدون إنترنت.');
-                closeSheet(); render();
-            } catch (e) {
-                dlBtn.disabled = false;
-                dlBtn.textContent = label;
-                toast(e.message || 'التحميل فشل');
-            }
-            return;
-        }
-
-        var rmBtn = target.closest('[data-remove]');
-        if (rmBtn) {
-            var lec7 = findLecture(rmBtn.getAttribute('data-remove'));
-            if (!lec7) return;
-            await removeFile(lec7);
-            toast('اتحذفت من الجهاز');
-            closeSheet(); render();
-            return;
-        }
-
-        var clearBtn = target.closest('[data-clear-all]');
-        if (clearBtn) {
-            var sure = await askSheet('تحذف كل التحميلات؟', 'كل المحاضرات المحفوظة على الجهاز بتتشال. تقدر تنزّلها تاني في أي وقت.', 'احذف', true);
-            if (!sure) return;
-            await clearAllFiles();
-            toast('اتحذف كل شي');
-            render();
-            return;
-        }
-
         if (target.closest('[data-save-username]')) { saveUsername(); return; }
 
         if (target.closest('[data-install]')) { promptInstall(); return; }
@@ -1769,7 +1645,7 @@
             if (!rlec) {
                 dropRecent(rid);
                 render();
-                toast('المحاضرة دي مش متاحة هسع.');
+                toast('المحاضرة دي ما متاحة هسع.');
                 return;
             }
             openReader(rlec);
