@@ -288,6 +288,28 @@ var api = (function () {
             return true;
         },
 
+        /* ---------------- الحالات (Cases) ---------------- */
+
+        listCases(subject) {
+            var q = '/rest/v1/cases?select=*&status=eq.approved&order=created_at.desc&limit=500';
+            if (subject) q += '&subject=eq.' + encodeURIComponent(subject);
+            return request(q);
+        },
+
+        addCase(item) {
+            return request('/rest/v1/cases', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
+                body: JSON.stringify({
+                    subject: item.subject,
+                    title: item.title,
+                    body: item.body,
+                    submitted_by: session.user.id,
+                    status: this.isAdmin ? 'approved' : 'pending'
+                })
+            });
+        },
+
         /* ---------------- المفضلة و«رائج الآن» ---------------- */
 
         async myFavorites() {

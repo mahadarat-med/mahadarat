@@ -50,6 +50,7 @@
         recoveryActive: false,
         favs: new Set(),
         trending: [],
+        cases: [],
         cachedList: false,
         textHits: [],
         byYear: {},
@@ -296,6 +297,7 @@
         try { state.mine = (await api.listMine()) || []; } catch (e) { state.mine = []; }
         try { state.favs = new Set((await api.myFavorites()) || []); } catch (e) { state.favs = new Set(); }
         try { state.trending = (await api.trending(8)) || []; } catch (e) { state.trending = []; }
+        try { state.cases = (await api.listCases()) || []; } catch (e) { state.cases = []; }
         if (api.isAdmin) {
             try { state.queue = (await api.listQueue()) || []; } catch (e) { state.queue = []; }
             try { state.users = (await api.listUsers()) || []; } catch (e) { state.users = []; }
@@ -590,16 +592,17 @@
             recentSection() +
             subjectChips('') +
             queueCard + mineCard +
-            '<div class="section"><div class="section-head"><h2>المواد</h2><a class="more" href="#/browse">الكل</a></div><div class="grid">' +
+            '<div class="section"><div class="section-head"><h2>المواد الطبية</h2><a class="more" href="#/browse">الكل</a></div><div class="grid">' +
             (CFG.SUBJECTS || []).map(subjectCard).join('') + '</div></div>' +
+            casesSection() +
             trendingSection() +
             (latest ? '<div class="section"><div class="section-head"><h2>أحدث المحاضرات</h2><a class="more" href="#/browse">الكل</a></div><div class="list">' + latest + '</div></div>' : '');
     }
 
     function viewBrowse() {
         return offlineNote() +
-            '<h1 class="page-title">المواد</h1>' +
-            '<p class="page-sub">' + (CFG.SUBJECTS || []).length + ' مواد سريرية</p>' +
+            '<h1 class="page-title">المواد الطبية</h1>' +
+            '<p class="page-sub">' + (CFG.SUBJECTS || []).length + ' مواد سريرية في كلية الطب والجراحة</p>' +
             subjectChips('') +
             '<div class="grid">' + (CFG.SUBJECTS || []).map(subjectCard).join('') + '</div>';
     }
@@ -635,6 +638,106 @@
             if (wasOn) state.favs.add(id); else state.favs.delete(id);
             render();
             toast('ما قدرنا نحفظ المفضلة. جرّب تاني.');
+        }
+    }
+
+    /* ---------------- الحالات (Cases) ---------------- */
+
+    function casesOf(subject) {
+        return (state.cases || []).filter(function (c) { return !subject || c.subject === subject; });
+    }
+
+    function caseSubjectCard(s) {
+        var n = casesOf(s.name).length;
+        return '<a class="year-card subject-tile" href="#/cases/' + encodeURIComponent(s.name) + '">' +
+            '<span class="year-num">' + (s.icon
+                ? '<span class="ms-icon" aria-hidden="true">' + s.icon + '</span>'
+                : esc(s.short || s.name.charAt(0))) + '</span>' +
+            '<span class="t"><b>' + esc(s.name) + '</b><small>' + arNum(n) + ' حالة</small></span>' +
+            '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>' +
+            '</a>';
+    }
+
+    function casesSection() {
+        return '<div class="section"><div class="section-head"><h2>الحالات</h2><a class="more" href="#/cases">الكل</a></div>' +
+            '<div class="grid">' + (CFG.SUBJECTS || []).map(caseSubjectCard).join('') + '</div></div>';
+    }
+
+    function viewCasesBrowse() {
+        var total = casesOf('').length;
+        return '<h1 class="page-title">الحالات</h1>' +
+            '<p class="page-sub">حالات سريرية مقسومة على مواد الكلية. ' + arNum(total) + ' حالة منشورة.</p>' +
+            '<div class="grid">' + (CFG.SUBJECTS || []).map(caseSubjectCard).join('') + '</div>' +
+            '<p class="muted small">الحالات بتتضاف من المشرف والأعضاء، وبتظهر بعد المراجعة.</p>';
+    }
+
+    function viewCaseList(subject) {
+        var list = casesOf(subject);
+        return crumbs([{ label: 'الحالات', href: '#/cases' }, { label: subject }]) +
+            '<h1 class="page-title">' + esc(subject) + '</h1>' +
+            '<p class="page-sub">' + arNum(list.length) + ' حالة في المادة دي.</p>' +
+            (list.length
+                ? '<div class="list">' + list.map(function (c) {
+                    return '<a class="row" href="#/case/' + esc(c.id) + '">' +
+                        '<span class="badge pdf">حالة</span>' +
+                        '<span class="t"><b>' + esc(c.title) + '</b>' +
+                        '<small>' + esc(fmtDate(c.created_at)) + '</small></span>' +
+                        '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></a>';
+                }).join('') + '</div>'
+                : '<div class="empty"><b>ما في حالات في المادة دي بعد</b>أول حالة تتنشر بتظهر هنا.</div>') +
+            '<div class="btn-row"><a class="btn" href="#/case-new/' + encodeURIComponent(subject) + '">أضف حالة</a></div>';
+    }
+
+    function viewCase(id) {
+        var c = (state.cases || []).filter(function (x) { return x.id === id; })[0];
+        if (!c) return notFound();
+        var body = String(c.body || '').split(/\n{2,}/).map(function (par) {
+            return '<p>' + esc(par).replace(/\n/g, '<br>') + '</p>';
+        }).join('');
+        return crumbs([{ label: 'الحالات', href: '#/cases' }, { label: c.subject, href: '#/cases/' + encodeURIComponent(c.subject) }]) +
+            '<h1 class="page-title">' + esc(c.title) + '</h1>' +
+            '<p class="page-sub">' + esc(subjectFull(c.subject)) + ' · ' + esc(fmtDate(c.created_at)) + '</p>' +
+            '<div class="card case-body">' + body + '</div>';
+    }
+
+    function viewCaseNew(subject) {
+        var subj = subject || (CFG.SUBJECTS && CFG.SUBJECTS[0] ? CFG.SUBJECTS[0].name : '');
+        return '<h1 class="page-title">أضف حالة</h1>' +
+            '<p class="page-sub">' + (api.isAdmin ? 'بتتنشر طوالي لأنك المشرف.' : 'بتظهر بعد موافقة المشرف.') + '</p>' +
+            '<div class="card">' +
+            '<div class="field"><label for="c-subject">المادة</label><select id="c-subject">' +
+            (CFG.SUBJECTS || []).map(function (s) {
+                return '<option value="' + esc(s.name) + '"' + (s.name === subj ? ' selected' : '') + '>' + esc(s.name) + '</option>';
+            }).join('') + '</select></div>' +
+            '<div class="field"><label for="c-title">عنوان الحالة</label><input id="c-title" placeholder="مثال: ألم بطن حاد في شاب"></div>' +
+            '<div class="field"><label for="c-body">نص الحالة</label><textarea id="c-body" rows="12" placeholder="الشكوى، التاريخ المرضي، الفحص، الفحوصات، والتشخيص والعلاج."></textarea>' +
+            '<p class="hintline">سطر فاضي بين كل فقرة عشان تطلع مرتّبة.</p></div>' +
+            '<p class="form-error" id="c-error" hidden></p>' +
+            '<button class="btn primary block" data-save-case>احفظ الحالة</button></div>';
+    }
+
+    async function saveCase() {
+        var sub = document.getElementById('c-subject');
+        var tit = document.getElementById('c-title');
+        var bod = document.getElementById('c-body');
+        var err = document.getElementById('c-error');
+        var btn = document.querySelector('[data-save-case]');
+        if (err) err.hidden = true;
+        var subject = sub ? sub.value : '';
+        var title = tit ? tit.value.trim() : '';
+        var body = bod ? bod.value.trim() : '';
+        if (!title) { if (err) { err.hidden = false; err.textContent = 'اكتب عنوان الحالة.'; } return; }
+        if (body.length < 20) { if (err) { err.hidden = false; err.textContent = 'نص الحالة قصير — اكتب الشكوى والفحص على الأقل.'; } return; }
+        if (btn) { btn.disabled = true; btn.textContent = 'بنحفظ…'; }
+        try {
+            await api.addCase({ subject: subject, title: title, body: body });
+            await loadAll();
+            toast(api.isAdmin ? 'الحالة اتنشرت.' : 'الحالة اتبعتت للمشرف.');
+            location.hash = '#/cases/' + encodeURIComponent(subject);
+            render();
+        } catch (e) {
+            if (err) { err.hidden = false; err.textContent = (e && e.message) || 'ما قدرنا نحفظ الحالة.'; }
+            if (btn) { btn.disabled = false; btn.textContent = 'احفظ الحالة'; }
         }
     }
 
@@ -1326,6 +1429,12 @@
             html = viewSubject(decodeURIComponent(parts[1] || '')); active = 'browse';
         } else if (parts[0] === 'add') {
             html = viewAdd(); active = 'add';
+        } else if (parts[0] === 'cases') {
+            html = parts[1] ? viewCaseList(decodeURIComponent(parts[1])) : viewCasesBrowse(); active = 'browse';
+        } else if (parts[0] === 'case') {
+            html = viewCase(decodeURIComponent(parts[1] || '')); active = 'browse';
+        } else if (parts[0] === 'case-new') {
+            html = viewCaseNew(parts[1] ? decodeURIComponent(parts[1]) : ''); active = 'browse';
         } else if (parts[0] === 'favorites') {
             html = viewFavorites(); active = 'account';
         } else if (parts[0] === 'mine') {
@@ -2242,6 +2351,7 @@
             return;
         }
 
+        if (target.closest('[data-save-case]')) { saveCase(); return; }
         if (target.closest('[data-save-username]')) { saveUsername(); return; }
         if (target.closest('[data-save-password]')) { savePassword(); return; }
         if (target.closest('[data-push-steps]')) { showPushSteps(); return; }
