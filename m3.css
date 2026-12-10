@@ -787,3 +787,16 @@ html.e2e{ --sat:max(env(safe-area-inset-top, 0px), 34px); }
 .top .searchbox input{color:#16233F}
 .top .searchbox input::placeholder{color:#8B97AC}
 .top .searchbox .q-clear{color:#6B7280}
+
+/* v55 — تصحيح قراءة العنوان الفرعي على الكحلي + توهج أوضح */
+.top{background:linear-gradient(118deg,#14659F 0%,#0B3A66 48%,#012E72 100%)}
+.top.scrolled{background:linear-gradient(118deg,#14659F 0%,#0B3A66 48%,#012E72 100%)}
+.top::before{
+  background:
+    radial-gradient(210px 210px at 84% 22%, rgba(255,255,255,.30) 0%, rgba(255,255,255,.12) 45%, rgba(255,255,255,0) 74%),
+    radial-gradient(120px 120px at 96% 62%, rgba(255,255,255,.16) 0%, rgba(255,255,255,0) 70%);
+}
+.top .brand-text p,
+.top .brand-text p span,
+.top .brand-ar,
+.top .brand-text .brand-ar{color:rgba(255,255,255,.9)!important}
