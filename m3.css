@@ -369,6 +369,18 @@ main{padding:16px 14px calc(184px + var(--sab))}
 .fab:active{transform:scale(.97);box-shadow:var(--md-elev-2)}
 .fab svg{width:22px;height:22px}
 
+/* v69 — زر «أضف» دائري في وسط الشريط السفلي */
+.fab.addfab{
+  inset-inline-end:50%;transform:translateX(50%);
+  width:54px;height:54px;padding:0;border-radius:50%;
+  justify-content:center;gap:0;
+  bottom:calc(44px + var(--sab));
+  background:#0A8FA3;color:#fff;
+  box-shadow:0 6px 16px rgba(10,143,163,.38),0 2px 6px rgba(0,0,0,.16);
+}
+.fab.addfab svg{width:26px;height:26px}
+.fab.addfab:active{transform:translateX(50%) scale(.97);box-shadow:0 4px 10px rgba(10,143,163,.3)}
+
 /* ============================================================
    الورقة السفلية (bottom sheet) + الحجاب
    ============================================================ */
@@ -828,6 +840,7 @@ main#app{
 .tabbar a .ic svg{width:20px;height:20px;color:#fff;fill:#fff}
 .tabbar a[data-tab="home"] .ic{background:#101A3D!important}
 .tabbar a[data-tab="favorites"] .ic{background:#DD6B8A!important}
+.tabbar a[data-tab="browse"] .ic{background:#4C6EF5!important}
 .tabbar a[data-tab="add"] .ic{background:#0A8FA3!important}
 .tabbar a[data-tab="review"] .ic,.tabbar a[data-tab="mine"] .ic{background:#F5A623!important}
 .tabbar a[data-tab="account"] .ic{background:#8E6BF0!important}
