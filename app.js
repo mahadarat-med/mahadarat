@@ -613,7 +613,7 @@
             offlineNote() +
             broadcastCard() +
             '<h1 class="page-title">' + (first ? 'أهلاً ' + esc(first) : 'المكتبة') + '</h1>' +
-            '<p class="page-sub">' + state.lectures.length + ' محاضرة منشورة في ' + (CFG.SUBJECTS || []).length + ' مواد</p>' +
+            '<p class="page-sub">' + arNum(state.lectures.length) + ' محاضرة منشورة في ' + arNum((CFG.SUBJECTS || []).length) + ' مواد</p>' +
             recentSection() +
             queueCard + mineCard +
             sectionButtons() +
