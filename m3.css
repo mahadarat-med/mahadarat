@@ -842,3 +842,7 @@ main#app{
   box-shadow:0 2px 12px rgba(1,46,114,.22);
 }
 main#app{margin-top:0;border-radius:26px 26px 0 0}
+
+/* v58 — المقطع الثلاثي: الخيار المختار واضح */
+.hseg{background:rgba(255,255,255,.15)}
+.hseg a[aria-current="page"]{background:#050F2E!important;color:#fff!important;font-weight:700;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 1px 3px rgba(0,0,0,.18)}
