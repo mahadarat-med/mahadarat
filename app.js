@@ -71,10 +71,11 @@
 
     function fmtSize(b) {
         if (!b) return '';
-        if (b < 1024) return b + ' بايت';
-        if (b < 1024 * 1024) return Math.round(b / 1024) + ' ك.ب';
-        if (b < 1024 * 1024 * 1024) return (b / (1024 * 1024)).toFixed(b < 10 * 1024 * 1024 ? 1 : 0) + ' م.ب';
-        return (b / (1024 * 1024 * 1024)).toFixed(1) + ' ج.ب';
+        var nb = '\u00A0';   // مسافة غير قابلة للقطع: الرقم ووحدته يفضلوا مع بعض
+        if (b < 1024) return b + nb + 'بايت';
+        if (b < 1024 * 1024) return Math.round(b / 1024) + nb + 'ك.ب';
+        if (b < 1024 * 1024 * 1024) return (b / (1024 * 1024)).toFixed(b < 10 * 1024 * 1024 ? 1 : 0) + nb + 'م.ب';
+        return (b / (1024 * 1024 * 1024)).toFixed(1) + nb + 'ج.ب';
     }
 
     function fmtDur(sec) {
@@ -469,7 +470,8 @@
             '<p class="page-sub">طلبك بيروح للمشرف. ما بيظهرش لحد غير بعد الموافقة.</p>' +
             '<div class="card">' +
             '<div class="field"><label for="a-subject">المادة</label><select id="a-subject"></select></div>' +
-            '<div class="field"><label for="a-title">عنوان المحاضرة</label><input id="a-title" placeholder="مثال: Hypertension: Classification and Management"></div>' +
+            '<div class="field"><label for="a-title">عنوان المحاضرة</label><input id="a-title" placeholder="العنوان بالإنجليزي زي ما الدكتور كتبه">' +
+            '<p class="hintline">مثال: <bdi dir="ltr">Hypertension: Classification and Management</bdi></p></div>' +
             '<div class="field"><label for="a-doctor">اسم الدكتور</label><input id="a-doctor" placeholder="Dr. ..."></div>' +
             '<div class="row2">' +
             '<div class="field"><label for="a-date">التاريخ</label><input id="a-date" type="date"></div>' +
