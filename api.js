@@ -343,7 +343,21 @@ var api = (function () {
         },
 
         listApproved() {
-            return request('/rest/v1/lectures?select=*&status=eq.approved&order=lecture_date.desc&limit=2000');
+            // المشرف بيشوف المحاضرات المخفية كمان (باهتة) عشان يقدر يرجّعها،
+            // وأي حد تاني ما بتوصلوش المخفية أصلاً.
+            var q = '/rest/v1/lectures?select=*&status=eq.approved&order=lecture_date.desc&limit=2000';
+            if (!this.isAdmin) q += '&hidden=eq.false';
+            return request(q);
+        },
+
+        // إخفاء/إظهار محاضرة: البيانات كلها بتفضل زي ما هي
+        setHidden(id, hidden) {
+            return this.updateLecture(id, { hidden: !!hidden });
+        },
+
+        // حذف نهائي: صفحات المحاضرة بتتشال معاها (cascade)
+        deleteLecture(id) {
+            return request('/rest/v1/lectures?id=eq.' + id, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
         },
 
         /* ---------------- إشعارات الهاتف ---------------- */

@@ -728,3 +728,7 @@ html.e2e{ --sat:max(env(safe-area-inset-top, 0px), 34px); }
   background:rgba(255,255,255,.22);color:#fff;border-radius:8px;
   padding:2px 9px;margin:0 3px;font-size:17px;font-weight:800;
 }
+/* محاضرة مخفية: المشرف بس بيشوفها، باهتة */
+.row.is-hidden{opacity:.55}
+.chip.hidden-chip{background:#eceff4;color:#5b6b7d}
+.row{-webkit-touch-callout:none}

@@ -667,11 +667,11 @@
         var action = (opts && opts.action === 'review')
             ? '<span class="state">' + (lecture.status === 'pending' ? 'بانتظار المراجعة' : '') + '</span>'
             : '';
-        return '<button class="row" data-lecture="' + esc(lecture.id) + '">' +
+        return '<button class="row' + (lecture.hidden ? ' is-hidden' : '') + '" data-lecture="' + esc(lecture.id) + '">' +
             '<span class="badge ' + t.cls + '">' + t.label + '</span>' +
             '<span class="t"><b>' + esc(lecture.title) + '</b><small>' + esc(meta) + '</small>' +
             ((opts && opts.hideUploader) || uploaderHidden(lecture) ? '' : '<small class="byline">أضافها: ' + esc(state.profiles[lecture.submitted_by] || 'عضو') + '</small>') +
-            statusBadge(lecture) + '</span>' +
+            statusBadge(lecture) + (lecture.hidden ? '<span class="chip hidden-chip">مخفية</span>' : '') + '</span>' +
             (state.saved && state.saved.has(lecture.id)
                 ? '<span class="off-badge" title="محفوظة — بتفتح بدون إنترنت" aria-label="محفوظة — بتفتح بدون إنترنت">' +
                   '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 20h14"/></svg></span>'
@@ -2052,6 +2052,101 @@
 
     }
 
+    /* ---------- لوحة المشرف: ضغطة طويلة على المحاضرة ---------- */
+
+    var suppressRowClick = 0;
+
+    function showSheetHtml(html) {
+        sheetBody.innerHTML = html;
+        sheet.hidden = false;
+        sheet.classList.remove('open');
+        requestAnimationFrame(function () { sheet.classList.add('open'); });
+        document.body.style.overflow = 'hidden';
+    }
+
+    function openAdminSheet(lecture) {
+        var hidden = !!lecture.hidden;
+        showSheetHtml('<h3 id="sheet-title">' + esc(lecture.title) + '</h3>' +
+            '<p class="meta">' + esc(subjectFull(lecture.subject)) + ' · ' +
+            (hidden ? 'مخفية عن الأعضاء' : 'ظاهرة للأعضاء') + '</p>' +
+            '<div class="btn-row">' +
+            '<button class="btn" data-hide="' + esc(lecture.id) + '">' + (hidden ? 'إظهار' : 'إخفاء') + '</button>' +
+            '<button class="btn danger" data-del="' + esc(lecture.id) + '">حذف</button>' +
+            '</div>' +
+            '<p class="hint">الإخفاء بيشيلها من قوايم الأعضاء وكل حاجة فيها بتفضل محفوظة. الحذف بيشيلها خلاص من عند الكل.</p>');
+    }
+
+    function confirmDelete(lecture) {
+        showSheetHtml('<h3 id="sheet-title">حذف محاضرة ' + esc(lecture.title) + '؟</h3>' +
+            '<p class="meta">بتتشال خلاص لكل الأعضاء، وما في رجعة.</p>' +
+            '<div class="btn-row">' +
+            '<button class="btn" data-del-no="1">لا</button>' +
+            '<button class="btn danger" data-del-yes="' + esc(lecture.id) + '">نعم احذف</button>' +
+            '</div>');
+    }
+
+    async function toggleHidden(lecture) {
+        var want = !lecture.hidden;
+        try {
+            await api.setHidden(lecture.id, want);
+            lecture.hidden = want;
+            closeSheet();
+            render();
+            toast(want ? 'اتخفت. الأعضاء ما بيشوفوها.' : 'رجعت تظهر للأعضاء.');
+        } catch (e) {
+            toast(e.message || 'ما قدرنا نغيّرها');
+        }
+    }
+
+    async function deleteLectureNow(lecture) {
+        var btn = document.querySelector('[data-del-yes]');
+        if (btn) { btn.disabled = true; btn.textContent = 'بنحذف…'; }
+        try {
+            await api.deleteLecture(lecture.id);
+            state.lectures = state.lectures.filter(function (l) { return l.id !== lecture.id; });
+            state.mine = (state.mine || []).filter(function (l) { return l.id !== lecture.id; });
+            try { cacheList(state.lectures); } catch (e) { }
+            closeSheet();
+            render();
+            toast('اتحذفت خلاص.');
+        } catch (e) {
+            if (btn) { btn.disabled = false; btn.textContent = 'نعم احذف'; }
+            toast(e.message || 'ما قدرنا نحذفها');
+        }
+    }
+
+    // الضغطة الطويلة: للمشرف بس، وما بتفتحش المحاضرة
+    (function adminLongPress() {
+        var timer = null, sx = 0, sy = 0, el = null;
+        function stop() { if (timer) { clearTimeout(timer); timer = null; } el = null; }
+        document.addEventListener('pointerdown', function (ev) {
+            if (!api.isAdmin) return;
+            var row = ev.target && ev.target.closest ? ev.target.closest('[data-lecture]') : null;
+            if (!row) return;
+            el = row; sx = ev.clientX; sy = ev.clientY;
+            if (timer) clearTimeout(timer);
+            timer = setTimeout(function () {
+                timer = null;
+                suppressRowClick = Date.now() + 1000;
+                var l = findLecture(el ? el.getAttribute('data-lecture') : '');
+                if (l) {
+                    try { if (navigator.vibrate) navigator.vibrate(14); } catch (e) { }
+                    openAdminSheet(l);
+                }
+            }, 520);
+        }, { passive: true });
+        document.addEventListener('pointermove', function (ev) {
+            if (!timer) return;
+            if (Math.abs(ev.clientX - sx) > 12 || Math.abs(ev.clientY - sy) > 12) stop();
+        }, { passive: true });
+        document.addEventListener('pointerup', stop, { passive: true });
+        document.addEventListener('pointercancel', stop, { passive: true });
+        document.addEventListener('scroll', stop, true);
+        document.addEventListener('contextmenu', function (ev) {
+            if (api.isAdmin && ev.target && ev.target.closest && ev.target.closest('[data-lecture]')) ev.preventDefault();
+        });
+    })();
+
     function closeSheet() {
         sheet.classList.remove('open');
         var closing = sheet;
@@ -2678,8 +2773,33 @@
 
         if (target.closest('[data-about]')) { openAbout(); return; }
 
+        var hideBtn = target.closest('[data-hide]');
+        if (hideBtn) {
+            var lecH = findLecture(hideBtn.getAttribute('data-hide'));
+            if (lecH) toggleHidden(lecH);
+            return;
+        }
+
+        var delBtn = target.closest('[data-del]');
+        if (delBtn) {
+            var lecD = findLecture(delBtn.getAttribute('data-del'));
+            if (lecD) confirmDelete(lecD);
+            return;
+        }
+
+        if (target.closest('[data-del-no]')) { closeSheet(); return; }
+
+        var delYes = target.closest('[data-del-yes]');
+        if (delYes) {
+            var lecY = findLecture(delYes.getAttribute('data-del-yes'));
+            if (lecY) deleteLectureNow(lecY);
+            return;
+        }
+
         var rowEl = target.closest('[data-lecture]');
         if (rowEl) {
+            // الضغطة الطويلة فتحت لوحة المشرف: ما نفتحش المحاضرة بعدها
+            if (Date.now() < suppressRowClick) { suppressRowClick = 0; return; }
             var lec2 = findLecture(rowEl.getAttribute('data-lecture'));
             if (lec2) openSheet(lec2, lec2.status === 'pending' || lec2.status === 'rejected' ? 'review' : 'view');
             return;
