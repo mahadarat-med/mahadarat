@@ -558,6 +558,31 @@
         return out + '</div>';
     }
 
+    /* زر قسم كبير: أيقونة + اسم عربي/إنجليزي + عدّاد */
+    function secBtn(kind, href, title, sub) {
+        var icons = {
+            materials: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.6C10.6 5.5 8.7 5 6.5 5c-1 0-2 .1-3 .4v13.2c1-.3 2-.4 3-.4 2.2 0 4.1.5 5.5 1.6 1.4-1.1 3.3-1.6 5.5-1.6 1 0 2 .1 3 .4V5.4c-1-.3-2-.4-3-.4-2.2 0-4.1.5-5.5 1.6Z"/><path d="M12 6.6v13.2"/></svg>',
+            cases: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="5" width="15" height="16" rx="2.6"/><path d="M9 3.6h6a1 1 0 0 1 1 1V6H8V4.6a1 1 0 0 1 1-1Z"/><path d="M8.6 11.2h6.8M8.6 14.6h6.8M8.6 18h4"/></svg>'
+        };
+        return '<a class="sec-btn ' + kind + '" href="' + href + '">' +
+            '<span class="ico" aria-hidden="true">' + icons[kind] + '</span>' +
+            '<span class="t"><b>' + title + '</b><small>' + sub + '</small></span>' +
+            '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>' +
+            '</a>';
+    }
+
+    function sectionButtons() {
+        var nSub = (CFG.SUBJECTS || []).length;
+        var nLec = state.lectures.length;
+        var nCases = casesOf('').length;
+        return '<div class="section sec-list">' +
+            secBtn('materials', '#/browse', 'Medical Materials',
+                esc('المواد الطبية') + ' · ' + arNum(nSub) + ' مواد · ' + arNum(nLec) + ' محاضرة') +
+            secBtn('cases', '#/cases', 'Cases',
+                esc('الحالات') + ' · ' + arNum(nCases) + ' حالة') +
+            '</div>';
+    }
+
     function subjectCard(s) {
         var count = state.bySubject[s.name] || 0;
         return '<a class="year-card subject-tile" href="#/s/' + encodeURIComponent(s.name) + '">' +
@@ -590,11 +615,8 @@
             '<h1 class="page-title">' + (first ? 'أهلاً ' + esc(first) : 'المكتبة') + '</h1>' +
             '<p class="page-sub">' + state.lectures.length + ' محاضرة منشورة في ' + (CFG.SUBJECTS || []).length + ' مواد</p>' +
             recentSection() +
-            subjectChips('') +
             queueCard + mineCard +
-            '<div class="section"><div class="section-head"><h2>المواد الطبية</h2><a class="more" href="#/browse">الكل</a></div><div class="grid">' +
-            (CFG.SUBJECTS || []).map(subjectCard).join('') + '</div></div>' +
-            casesSection() +
+            sectionButtons() +
             trendingSection() +
             (latest ? '<div class="section"><div class="section-head"><h2>أحدث المحاضرات</h2><a class="more" href="#/browse">الكل</a></div><div class="list">' + latest + '</div></div>' : '');
     }
