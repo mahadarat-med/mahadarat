@@ -2311,14 +2311,14 @@
                 var opts = '';
                 var list = x.options && x.options.list;
                 if (list && list.length) {
-                    opts = '<ol class="q-opts" type="A">' + list.map(function (o, j) {
+                    opts = '<ol class="q-opts" type="A" dir="ltr">' + list.map(function (o, j) {
                         var ok = x.options.correct === j ? ' class="ok"' : '';
                         return '<li' + ok + '>' + esc(o) + '</li>';
                     }).join('') + '</ol>';
                 }
                 return '<details class="q" data-q="' + i + '"><summary><span class="qn">' + arNum(i + 1) + '</span>' +
-                    esc(x.question) + '</summary>' +
-                    '<div class="qa">' + opts + '<p>' + esc(x.answer) + '</p>' +
+                    '<span class="qtext" dir="ltr">' + esc(x.question) + '</span></summary>' +
+                    '<div class="qa">' + opts + '<p class="qans" dir="ltr">' + esc(x.answer) + '</p>' +
                     '<button type="button" class="q-page" data-goto="' + x.page_no + '">صفحة ' + arNum(x.page_no) + '</button>' +
                     '</div></details>';
             }).join('') + '</section>';
