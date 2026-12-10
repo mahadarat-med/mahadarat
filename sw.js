@@ -1,0 +1,71 @@
+/* عامل الخدمة: يخلي التطبيق يفتح بدون إنترنت.
+   ملفات المحاضرات نفسها التطبيق بيحفظها بنفسه في نفس الكاش ده (lecture-files-v2). */
+var VERSION = 'v2';
+var SHELL_CACHE = 'lecture-shell-' + VERSION;
+
+var SHELL = [
+  './',
+  'index.html',
+  'styles.css',
+  'app.js',
+  'api.js',
+  'config.js',
+  'manifest.webmanifest',
+  'icons/icon-192.png',
+  'icons/icon-512.png'
+];
+
+self.addEventListener('install', function (event) {
+  event.waitUntil(
+    caches.open(SHELL_CACHE).then(function (cache) {
+      return Promise.all(SHELL.map(function (url) {
+        return cache.add(new Request(url, { cache: 'reload' })).catch(function () {});
+      }));
+    }).then(function () { return self.skipWaiting(); })
+  );
+});
+
+self.addEventListener('activate', function (event) {
+  event.waitUntil(
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.map(function (k) {
+        if (k !== SHELL_CACHE && k !== 'lecture-files-v2') return caches.delete(k);
+      }));
+    }).then(function () { return self.clients.claim(); })
+  );
+});
+
+self.addEventListener('fetch', function (event) {
+  var req = event.request;
+  if (req.method !== 'GET') return;
+
+  var url = new URL(req.url);
+
+  // طلبات الـ API والتخزين بتروح للشبكة زي ما هي (البيانات بتتخزن في التطبيق نفسه)
+  if (url.origin !== location.origin) return;
+  if (url.pathname.indexOf('/rest/v1') === 0 || url.pathname.indexOf('/auth/v1') === 0 ||
+      url.pathname.indexOf('/storage/v1') === 0 || url.pathname.indexOf('/__file/') === 0) return;
+
+  // التنقل: الشبكة أول، ولو ما في نت نرجع للصفحة المحفوظة
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req).catch(function () {
+        return caches.match('index.html').then(function (hit) { return hit || caches.match('./'); });
+      })
+    );
+    return;
+  }
+
+  // ملفات التطبيق: من الكاش، وبنكمّلها من الشبكة
+  event.respondWith(
+    caches.match(req).then(function (hit) {
+      return hit || fetch(req).then(function (res) {
+        if (res && res.ok) {
+          var copy = res.clone();
+          caches.open(SHELL_CACHE).then(function (c) { c.put(req, copy); });
+        }
+        return res;
+      });
+    })
+  );
+});

@@ -1,0 +1,249 @@
+/* طبقة الاتصال بالخادم.
+   بتشتغل مع Supabase مباشرة (REST + Auth + Storage)، وبنفس الشكل مع
+   سيرفر العرض المحلي في مجلد demo/ — عشان اللي بيجرّب يشوف نفس التطبيق
+   بنفس المسارات بدون أي حساب. */
+
+var api = (function () {
+    'use strict';
+
+    var cfg = window.APP_CONFIG || {};
+    var SESSION_KEY = 'mt.session.v1';
+
+    var base = '';
+    var mode = 'unconfigured';
+
+    if (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
+        base = String(cfg.SUPABASE_URL).replace(/\/+$/, '');
+        mode = 'supabase';
+    } else if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
+        base = '';
+        mode = 'demo';
+    }
+
+    var session = null;
+    try {
+        session = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+    } catch (e) {
+        session = null;
+    }
+
+    function saveSession(next) {
+        session = next;
+        try {
+            if (next) localStorage.setItem(SESSION_KEY, JSON.stringify(next));
+            else localStorage.removeItem(SESSION_KEY);
+        } catch (e) { /* التخزين مقفول */ }
+    }
+
+    function apiKey() {
+        return mode === 'supabase' ? cfg.SUPABASE_ANON_KEY : 'demo';
+    }
+
+    function headers(extra) {
+        var h = { apikey: apiKey() };
+        if (session && session.access_token) h.Authorization = 'Bearer ' + session.access_token;
+        if (extra) Object.keys(extra).forEach(function (k) { h[k] = extra[k]; });
+        return h;
+    }
+
+    async function refresh() {
+        if (!session || !session.refresh_token) return false;
+        var res = await fetch(base + '/auth/v1/token?grant_type=refresh_token', {
+            method: 'POST',
+            headers: { apikey: apiKey(), 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refresh_token: session.refresh_token })
+        });
+        if (!res.ok) return false;
+        var data = await res.json();
+        saveSession({
+            access_token: data.access_token,
+            refresh_token: data.refresh_token || session.refresh_token,
+            user: data.user || session.user
+        });
+        return true;
+    }
+
+    async function request(path, options, retry) {
+        var opts = options || {};
+        var res = await fetch(base + path, {
+            method: opts.method || 'GET',
+            headers: headers(opts.headers),
+            body: opts.body
+        });
+        if (res.status === 401 && !retry && session) {
+            var ok = await refresh();
+            if (ok) return request(path, options, true);
+        }
+        if (!res.ok) {
+            var text = await res.text();
+            var message = text;
+            try {
+                var parsed = JSON.parse(text);
+                message = parsed.message || parsed.error_description || parsed.msg || parsed.error || text;
+            } catch (e) { /* نص عادي */ }
+            var err = new Error(message || ('خطأ ' + res.status));
+            err.status = res.status;
+            throw err;
+        }
+        if (res.status === 204) return null;
+        var body = await res.text();
+        return body ? JSON.parse(body) : null;
+    }
+
+    function userFromSession(data) {
+        if (!data) return null;
+        if (data.user) return data.user;
+        if (data.id) return data;
+        return null;
+    }
+
+    return {
+        mode: mode,
+        faculty: cfg.FACULTY_NAME || 'كلية الطب',
+        bucket: cfg.BUCKET || 'lectures',
+
+        get session() { return session; },
+        get user() { return session && session.user ? session.user : null; },
+        get isSignedIn() { return !!(session && session.access_token && session.user); },
+        get isAdmin() {
+            var u = this.user;
+            if (!u) return false;
+            if (u.role === 'admin') return true;
+            return !!(u.profile && u.profile.role === 'admin');
+        },
+
+        async signIn(email, password) {
+            var data = await request('/auth/v1/token?grant_type=password', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: email, password: password })
+            });
+            var user = userFromSession(data);
+            saveSession({
+                access_token: data.access_token,
+                refresh_token: data.refresh_token,
+                user: user
+            });
+            return user;
+        },
+
+        async signUp(email, password, fullName) {
+            var data = await request('/auth/v1/signup', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: email, password: password, data: { full_name: fullName } })
+            });
+            if (data && data.access_token) {
+                saveSession({
+                    access_token: data.access_token,
+                    refresh_token: data.refresh_token,
+                    user: userFromSession(data)
+                });
+                return { signedIn: true, user: userFromSession(data) };
+            }
+            return { signedIn: false, user: userFromSession(data) };
+        },
+
+        async loadProfile() {
+            if (!session) return null;
+            var rows = await request('/rest/v1/profiles?select=id,full_name,role&id=eq.' + session.user.id);
+            var profile = rows && rows[0] ? rows[0] : null;
+            if (profile) {
+                session.user = Object.assign({}, session.user, { profile: profile });
+                saveSession(session);
+            }
+            return profile;
+        },
+
+        async signOut() {
+            try { await request('/auth/v1/logout', { method: 'POST' }); } catch (e) { /* بنكمل */ }
+            saveSession(null);
+        },
+
+        listApproved() {
+            return request('/rest/v1/lectures?select=*&status=eq.approved&order=lecture_date.desc&limit=2000');
+        },
+
+        listMine() {
+            return request('/rest/v1/lectures?select=*&submitted_by=eq.' + session.user.id + '&order=created_at.desc');
+        },
+
+        listQueue() {
+            return request('/rest/v1/lectures?select=*&status=eq.pending&order=created_at.asc');
+        },
+
+        listProfiles() {
+            return request('/rest/v1/profiles?select=id,full_name');
+        },
+
+        async createLecture(record) {
+            var rows = await request('/rest/v1/lectures', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
+                body: JSON.stringify(record)
+            });
+            return rows && rows[0] ? rows[0] : null;
+        },
+
+        async updateLecture(id, patch) {
+            var rows = await request('/rest/v1/lectures?id=eq.' + id, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
+                body: JSON.stringify(patch)
+            });
+            return rows && rows[0] ? rows[0] : null;
+        },
+
+        // رفع الملف: بنستخدم XHR عشان نقدر نعرض نسبة التقدم
+        upload(path, file, onProgress) {
+            return new Promise(function (resolve, reject) {
+                var xhr = new XMLHttpRequest();
+                xhr.open('POST', base + '/storage/v1/object/' + api.bucket + '/' + path);
+                var h = headers({ 'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'false' });
+                Object.keys(h).forEach(function (k) { xhr.setRequestHeader(k, h[k]); });
+                xhr.upload.onprogress = function (ev) {
+                    if (ev.lengthComputable && onProgress) onProgress(ev.loaded / ev.total);
+                };
+                xhr.onload = function () {
+                    if (xhr.status >= 200 && xhr.status < 300) resolve(true);
+                    else reject(new Error('الرفع فشل (' + xhr.status + ') ' + (xhr.responseText || '')));
+                };
+                xhr.onerror = function () { reject(new Error('الرفع فشل: الشبكة قطعت')); };
+                xhr.send(file);
+            });
+        },
+
+        // تنزيل الملف مع نسبة تقدم (XHR عشان onprogress)
+        downloadBlob(path, onProgress) {
+            return new Promise(function (resolve, reject) {
+                var xhr = new XMLHttpRequest();
+                xhr.open('GET', base + '/storage/v1/object/authenticated/' + api.bucket + '/' + path);
+                xhr.responseType = 'blob';
+                var h = headers();
+                Object.keys(h).forEach(function (k) { xhr.setRequestHeader(k, h[k]); });
+                xhr.onprogress = function (ev) {
+                    if (ev.lengthComputable && onProgress) onProgress(ev.loaded / ev.total);
+                };
+                xhr.onload = function () {
+                    if (xhr.status >= 200 && xhr.status < 300) resolve(xhr.response);
+                    else reject(new Error('ما قدرنا نفتح الملف (' + xhr.status + ')'));
+                };
+                xhr.onerror = function () { reject(new Error('ما قدرنا نفتح الملف: الشبكة قطعت')); };
+                xhr.send();
+            });
+        },
+
+        async fetchBlob(path) {
+            var res = await fetch(base + '/storage/v1/object/authenticated/' + api.bucket + '/' + path, {
+                headers: headers()
+            });
+            if (res.status === 401 && (await refresh())) {
+                res = await fetch(base + '/storage/v1/object/authenticated/' + api.bucket + '/' + path, {
+                    headers: headers()
+                });
+            }
+            if (!res.ok) throw new Error('ما قدرنا نفتح الملف (' + res.status + ')');
+            return res.blob();
+        }
+    };
+})();
