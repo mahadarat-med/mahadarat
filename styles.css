@@ -748,3 +748,5 @@ html.e2e{ --sat:max(env(safe-area-inset-top, 0px), 34px); }
 .q .qans{text-align:left;direction:ltr;unicode-bidi:isolate;margin:0;font-size:14.5px;line-height:1.85}
 .q-opts{direction:ltr;text-align:left;unicode-bidi:isolate}
 .q .qa{text-align:left}
+/* أيقونة الدكتور */
+.year-num .doc-ic{width:22px;height:22px;display:block;margin:0 auto}

@@ -662,7 +662,7 @@
     function lectureRow(lecture, opts) {
         var t = TYPES[lecture.kind] || TYPES.pdf;
         var withSubject = opts && opts.subject;
-        var meta = [fmtDate(lecture.lecture_date), withSubject ? lecture.subject : '', doctorName(lecture),
+        var meta = [fmtDate(lecture.lecture_date), withSubject ? lecture.subject : '', (opts && opts.noDoctor) ? '' : doctorName(lecture),
             fmtSize(lecture.size_bytes), fmtDur(lecture.duration_seconds)].filter(Boolean).join(' · ');
         if (opts && opts.hearts) meta += ' · ' + arNum(opts.hearts) + ' قلب';
         var action = (opts && opts.action === 'review')
@@ -822,7 +822,7 @@
     function doctorCard(d) {
         var n = lecturesOfDoctor(d.id).length;
         return '<a class="year-card subject-tile" href="#/d/' + encodeURIComponent(d.id) + '">' +
-            '<span class="year-num"><span class="ms-icon" aria-hidden="true">\uE7FD</span></span>' +
+            '<span class="year-num"><svg class="doc-ic" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="' + 'M480-480q-66 0-113-47t-47-113q0-66 47-113t113-47q66 0 113 47t47 113q0 66-47 113t-113 47ZM160-240v-32q0-34 17.5-62.5T224-378q62-31 126-46.5T480-440q66 0 130 15.5T736-378q29 15 46.5 43.5T800-272v32q0 33-23.5 56.5T720-160H240q-33 0-56.5-23.5T160-240Zm80 0h480v-32q0-11-5.5-20T700-306q-54-27-109-40.5T480-360q-56 0-111 13.5T260-306q-9 5-14.5 14t-5.5 20v32Zm240-320q33 0 56.5-23.5T560-640q0-33-23.5-56.5T480-720q-33 0-56.5 23.5T400-640q0 33 23.5 56.5T480-560Zm0-80Zm0 400Z' + '"/></svg></span>' +
             '<span class="t"><b>' + esc(d.name) + '</b><small>' + esc(d.subject) + ' · ' + arNum(n) + ' محاضرة</small></span>' +
             '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>' +
             '</a>';
@@ -840,7 +840,7 @@
             '<h1 class="page-title">' + esc(d.name) + '</h1>' +
             '<p class="page-sub">' + esc(d.subject) + ' · ' + arNum(list.length) + ' محاضرة</p>' +
             (list.length
-                ? '<div class="list">' + list.map(function (l) { return lectureRow(l); }).join('') + '</div>'
+                ? '<div class="list">' + list.map(function (l) { return lectureRow(l, { noDoctor: true }); }).join('') + '</div>'
                 : '<div class="empty"><b>ما في محاضرات للدكتور دا بعد</b>أول ما تنزل محاضراته بتظهر هنا.</div>');
     }
 
