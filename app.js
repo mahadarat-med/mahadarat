@@ -76,7 +76,6 @@
     var tabsEl = document.getElementById('tabs');
     var topEl = document.getElementById('top');
     var searchbox = document.getElementById('searchbox');
-    var hsegEl = document.getElementById('hseg');
     var updEl = document.getElementById('updbar');
     var updBtn = document.getElementById('upd-btn');
     var installBtn = document.getElementById('install-btn');
@@ -1540,7 +1539,6 @@
         var signedIn = api.isSignedIn;
         topEl.hidden = !signedIn;
         searchbox.hidden = !signedIn;
-        if (hsegEl) hsegEl.hidden = !signedIn;
         tabsEl.hidden = !signedIn;
         document.getElementById('brand-title').innerHTML = 'Medoria <span class="brand-ar">الحقيبة الطبية</span>';
         document.getElementById('brand-sub').textContent = 'محاضرات ' + (CFG.FACULTY_NAME || 'كلية الطب والجراحة') + ' · ' + state.lectures.length + ' محاضرة';
@@ -1603,14 +1601,6 @@
         if (parts[0] === 'review' && api.isAdmin) paintReach();
         /* الزر العائم اتشال: بيغطي كروت المحاضرات. الإضافة من تبويب «أضف» في الشريط السفلي */
         if (fabEl) fabEl.hidden = true;
-        if (hsegEl) {
-            var segKey = (parts[0] === 'cases' || parts[0] === 'case') ? 'cases'
-                : ((!parts[0] || parts[0] === 'browse' || parts[0] === 's') ? 'browse' : '');
-            [].forEach.call(hsegEl.querySelectorAll('a'), function (a) {
-                if (a.getAttribute('data-seg') === segKey) a.setAttribute('aria-current', 'page');
-                else a.removeAttribute('aria-current');
-            });
-        }
 
         var routeKey = location.hash + (state.q ? '|q' : '');
         if (routeKey !== state._routeKey) {
