@@ -277,27 +277,14 @@
     function recordView(lecture) {
         try {
             if (!lecture || lecture.status !== 'approved') return;
-            var seen = readStore(viewStoreKey('md_viewed_'), {});
-            if (seen[lecture.id]) return;
-            seen[lecture.id] = 1;
-            writeStore(viewStoreKey('md_viewed_'), seen);
             lecture.view_count = (Number(lecture.view_count) || 0) + 1;
             try {
                 var nodes = document.querySelectorAll('[data-lecture="' + lecture.id + '"] .views span:last-child');
                 for (var i = 0; i < nodes.length; i++) nodes[i].textContent = lecture.view_count;
             } catch (e2) { }
-            Promise.resolve(api.recordView(lecture.id)).then(function (res) {
-                // لو العضو كان فتحها قبل كده على جهاز تاني، السيرفر بيرفض التكرار: نرجّع الرقم زي ما كان
-                if (Object.prototype.toString.call(res) === '[object Array]' && res.length === 0) {
-                    lecture.view_count = Math.max(0, (Number(lecture.view_count) || 1) - 1);
-                    try {
-                        var ns = document.querySelectorAll('[data-lecture="' + lecture.id + '"] .views span:last-child');
-                        for (var j = 0; j < ns.length; j++) ns[j].textContent = lecture.view_count;
-                    } catch (e3) { }
-                }
-            }).catch(function () {
+            Promise.resolve(api.recordView(lecture.id)).catch(function () {
                 var q = readStore(viewStoreKey('md_viewq_'), []);
-                if (q.indexOf(lecture.id) === -1) q.push(lecture.id);
+                q.push(lecture.id);
                 writeStore(viewStoreKey('md_viewq_'), q);
             });
         } catch (e) { /* العدّاد ما بيمنعش فتح المحاضرة */ }

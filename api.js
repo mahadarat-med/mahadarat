@@ -146,7 +146,7 @@ var api = (function () {
 
         async loadProfile() {
             if (!session) return null;
-            var rows = await request('/rest/v1/profiles?select=id,full_name,role&id=eq.' + session.user.id);
+            var rows = await request('/rest/v1/profiles?select=id,full_name,role,username&id=eq.' + session.user.id);
             var profile = rows && rows[0] ? rows[0] : null;
             if (profile) {
                 session.user = Object.assign({}, session.user, { profile: profile });
@@ -212,11 +212,11 @@ var api = (function () {
             });
         },
 
-        // تسجيل فتح محاضرة: مرة واحدة لكل عضو (المفتاح الأساسي في القاعدة بيمنع التكرار)
+        // تسجيل فتح محاضرة: كل فتحة بتتسجل، والقاعدة بتحسب كمان عدد الأعضاء اللي فتحوها
         recordView(lectureId) {
             return request('/rest/v1/lecture_views', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates,return=representation' },
+                headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
                 body: JSON.stringify({ lecture_id: lectureId, user_id: session.user.id })
             });
         },
