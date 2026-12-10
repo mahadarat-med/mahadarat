@@ -430,6 +430,10 @@ var api = (function () {
             });
         },
 
+        listDoctors() {
+            return request('/rest/v1/doctors?select=id,subject,name,sort&order=sort.asc');
+        },
+
         listProfiles() {
             return request('/rest/v1/contributors?select=id,name').then(function (rows) {
                 return (rows || []).map(function (r) { return { id: r.id, full_name: r.name }; });

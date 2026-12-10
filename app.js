@@ -421,6 +421,7 @@
         try { state.favs = new Set((await api.myFavorites()) || []); } catch (e) { state.favs = new Set(); }
         try { state.trending = (await api.trending(8)) || []; } catch (e) { state.trending = []; }
         try { state.cases = (await api.listCases()) || []; } catch (e) { state.cases = []; }
+        try { state.doctors = (await api.listDoctors()) || []; } catch (e) { state.doctors = []; }
         if (api.isAdmin) {
             try { state.queue = (await api.listQueue()) || []; } catch (e) { state.queue = []; }
             try { state.users = (await api.listUsers()) || []; } catch (e) { state.users = []; }
@@ -661,7 +662,7 @@
     function lectureRow(lecture, opts) {
         var t = TYPES[lecture.kind] || TYPES.pdf;
         var withSubject = opts && opts.subject;
-        var meta = [fmtDate(lecture.lecture_date), withSubject ? lecture.subject : '', lecture.doctor,
+        var meta = [fmtDate(lecture.lecture_date), withSubject ? lecture.subject : '', doctorName(lecture),
             fmtSize(lecture.size_bytes), fmtDur(lecture.duration_seconds)].filter(Boolean).join(' · ');
         if (opts && opts.hearts) meta += ' · ' + arNum(opts.hearts) + ' قلب';
         var action = (opts && opts.action === 'review')
@@ -801,8 +802,51 @@
             '<div class="grid">' + (CFG.SUBJECTS || []).map(subjectCard).join('') + '</div>';
     }
 
+    /* ---------------- الدكاترة جوه المادة ---------------- */
+
+    function doctorsOf(subject) {
+        return (state.doctors || []).filter(function (d) { return d.subject === subject; });
+    }
+
+    function doctorName(lecture) {
+        if (!lecture) return '';
+        if (lecture.doctor) return lecture.doctor;
+        var d = (state.doctors || []).filter(function (x) { return x.id === lecture.doctor_id; })[0];
+        return d ? d.name : '';
+    }
+
+    function lecturesOfDoctor(id) {
+        return state.lectures.filter(function (l) { return l.doctor_id === id; });
+    }
+
+    function doctorCard(d) {
+        var n = lecturesOfDoctor(d.id).length;
+        return '<a class="year-card subject-tile" href="#/d/' + encodeURIComponent(d.id) + '">' +
+            '<span class="year-num"><span class="ms-icon" aria-hidden="true">\uE7FD</span></span>' +
+            '<span class="t"><b>' + esc(d.name) + '</b><small>' + esc(d.subject) + ' · ' + arNum(n) + ' محاضرة</small></span>' +
+            '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>' +
+            '</a>';
+    }
+
+    function viewDoctor(id) {
+        var d = (state.doctors || []).filter(function (x) { return x.id === id; })[0];
+        if (!d) return notFound();
+        var list = lecturesOfDoctor(id);
+        return crumbs([
+            { label: 'المواد', href: '#/browse' },
+            { label: d.subject, href: '#/s/' + encodeURIComponent(d.subject) },
+            { label: d.name }
+        ]) +
+            '<h1 class="page-title">' + esc(d.name) + '</h1>' +
+            '<p class="page-sub">' + esc(d.subject) + ' · ' + arNum(list.length) + ' محاضرة</p>' +
+            (list.length
+                ? '<div class="list">' + list.map(function (l) { return lectureRow(l); }).join('') + '</div>'
+                : '<div class="empty"><b>ما في محاضرات للدكتور دا بعد</b>أول ما تنزل محاضراته بتظهر هنا.</div>');
+    }
+
     function viewSubject(subject) {
         var list = state.lectures.filter(function (l) { return l.subject === subject; });
+        var docs = doctorsOf(subject);
         return crumbs([
             { label: 'المواد', href: '#/browse' },
             { label: subject }
@@ -810,9 +854,11 @@
             '<h1 class="page-title">' + esc(subject) + '</h1>' +
             '<p class="page-sub">' + (subjectMeta(subject).en ? esc(subjectMeta(subject).en) + ' · ' : '') + arNum(list.length) + ' محاضرة</p>' +
             subjectChips(subject) +
-            (list.length
-                ? '<div class="list">' + list.map(function (l) { return lectureRow(l); }).join('') + '</div>'
-                : '<div class="empty"><b>ما في محاضرات منشورة للمادة دي بعد</b>لو عندك محاضرة، ضيفها وبتظهر بعد موافقة المشرف.</div>');
+            (docs.length
+                ? '<div class="list">' + docs.map(doctorCard).join('') + '</div>'
+                : (list.length
+                    ? '<div class="list">' + list.map(function (l) { return lectureRow(l); }).join('') + '</div>'
+                    : '<div class="empty"><b>ما في محاضرات منشورة للمادة دي بعد</b>لو عندك محاضرة، ضيفها وبتظهر بعد موافقة المشرف.</div>'));
     }
 
     async function toggleFav(id) {
@@ -1710,6 +1756,8 @@
             html = viewBrowse(); active = 'browse';
         } else if (parts[0] === 's') {
             html = viewSubject(decodeURIComponent(parts[1] || '')); active = 'browse';
+        } else if (parts[0] === 'd') {
+            html = viewDoctor(decodeURIComponent(parts[1] || '')); active = 'browse';
         } else if (parts[0] === 'add') {
             html = viewAdd(); active = 'add';
         } else if (parts[0] === 'cases') {
@@ -1756,7 +1804,7 @@
         if (parts[0] === 'review' && api.isAdmin) paintReach();
         /* v72 — زر الإضافة الدائري في صفحات المحتوى: الرئيسية، المواد، المفضلة، وقسم Cases & Problems */
         if (fabEl) {
-            var contentPage = !parts.length || parts[0] === 'browse' || parts[0] === 's' || parts[0] === 'favorites' || parts[0] === 'cases';
+            var contentPage = !parts.length || parts[0] === 'browse' || parts[0] === 's' || parts[0] === 'd' || parts[0] === 'favorites' || parts[0] === 'cases';
             fabEl.hidden = !contentPage;
         }
 
@@ -2002,7 +2050,7 @@
         var html = '<h3 id="sheet-title">' + esc(lecture.title) + '</h3>' +
             '<p class="meta">' + esc(subjectFull(lecture.subject)) + '</p>' +
             '<dl class="kv">' +
-            (lecture.doctor ? '<dt>الدكتور</dt><dd>' + esc(lecture.doctor) + '</dd>' : '') +
+            (doctorName(lecture) ? '<dt>الدكتور</dt><dd>' + esc(doctorName(lecture)) + '</dd>' : '') +
             '<dt>التاريخ</dt><dd>' + esc(fmtDate(lecture.lecture_date)) + '</dd>' +
             '<dt>النوع</dt><dd>' + t.label + '</dd>' +
             (hasT ? '<dt>النص</dt><dd>' + arNum(pageCount) + ' صفحة · ' + esc(fmtSize(Number(lecture.text_bytes) || 0)) +
@@ -2422,7 +2470,7 @@
         var resume = (pageNo || offset) ? null : recentFor(lecture.id);
         if (resume && !pageNo) { pageNo = resume.page; offset = resume.offset; }
         document.getElementById('reader-title').textContent = lecture.title;
-        document.getElementById('reader-sub').textContent = [subjectFull(lecture.subject), lecture.doctor].filter(Boolean).join(' · ');
+        document.getElementById('reader-sub').textContent = [subjectFull(lecture.subject), doctorName(lecture)].filter(Boolean).join(' · ');
         var body = document.getElementById('reader-body');
         body.innerHTML = '<p class="hint">بنحمّل النص…</p>';
         var pages;
