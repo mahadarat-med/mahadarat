@@ -39,10 +39,12 @@
     var CASE_LABEL = 'Cases & Problems';
     var SEC_EN = { materials: 'Medical Materials', cases: CASE_LABEL };
     var SEC_LABEL = { materials: 'المواد الطبية', cases: CASE_LABEL };
-    /* نصوص مكان الكتابة في فورم الحالة — مؤقتة، بنستنى صياغة المستخدم وبتتبدل من هنا بس */
+    /* وصف قسم Cases & Problems — مكان واحد */
+    var CASE_DESC = 'حالات سريرية ومشكلات طبية يدرسها الطلاب والأطباء ويناقشونها للوصول إلى التشخيص ووضع الخطة العلاجية.';
+    /* نصوص مكان الكتابة في فورم الحالة — مكان واحد */
     var CASE_PH = {
-        title: 'مثال: ألم بطن حاد في شاب',
-        body: 'الشكوى، التاريخ المرضي، الفحص، الفحوصات، والتشخيص والعلاج.'
+        title: 'عنوان الحالة',
+        body: 'وصف الحالة السريرية'
     };
 
     var state = {
@@ -701,7 +703,8 @@
     function viewCasesBrowse() {
         var total = casesOf('').length;
         return '<h1 class="page-title">' + esc(CASE_LABEL) + '</h1>' +
-            '<p class="page-sub">حالات سريرية مقسومة على مواد الكلية. ' + arNum(total) + ' حالة منشورة.</p>' +
+            '<p class="page-sub">' + esc(CASE_DESC) + '</p>' +
+            '<p class="muted small">' + arNum(total) + ' حالة منشورة</p>' +
             '<div class="grid">' + (CFG.SUBJECTS || []).map(caseSubjectCard).join('') + '</div>' +
             '<p class="muted small">بتتضاف من المشرف والأعضاء، وبتظهر بعد المراجعة.</p>';
     }
