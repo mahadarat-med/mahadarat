@@ -500,3 +500,12 @@ h1,h2,h3,h4{line-height:1.45;letter-spacing:0}
 .btn.primary{background:linear-gradient(180deg,#0B3E96 0%,#002D81 100%)}
 .year-num{background:linear-gradient(160deg,#0B3E96 0%,#002D81 100%)}
 .auth-logo img{border-radius:14px;box-shadow:0 6px 18px rgba(0,45,129,.18)}
+
+/* عدّاد الفتح */
+.views{
+  display:inline-flex;align-items:center;gap:3px;
+  color:var(--ink-2);font-size:12px;font-weight:600;
+  font-variant-numeric:tabular-nums;flex:none;
+}
+.views svg{opacity:.75}
+.kv dd .views{font-size:14px}

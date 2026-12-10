@@ -194,6 +194,15 @@ var api = (function () {
             return rows && rows[0] ? rows[0] : null;
         },
 
+        // تسجيل فتح محاضرة: مرة واحدة لكل عضو (المفتاح الأساسي في القاعدة بيمنع التكرار)
+        recordView(lectureId) {
+            return request('/rest/v1/lecture_views', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates,return=minimal' },
+                body: JSON.stringify({ lecture_id: lectureId, user_id: session.user.id })
+            });
+        },
+
         // رفع الملف: بنستخدم XHR عشان نقدر نعرض نسبة التقدم
         upload(path, file, onProgress) {
             return new Promise(function (resolve, reject) {

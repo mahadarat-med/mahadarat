@@ -247,6 +247,60 @@
         return out + '</div>';
     }
 
+    var EYE = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 12S5.6 5.8 12 5.8 21.8 12 21.8 12 18.4 18.2 12 18.2 2.2 12 2.2 12z"/><circle cx="12" cy="12" r="3.1"/></svg>';
+
+    function subjectMeta(name) {
+        var list = CFG.SUBJECTS || [];
+        for (var i = 0; i < list.length; i++) if (list[i].name === name) return list[i];
+        return { name: name, en: '' };
+    }
+
+    function subjectFull(name) {
+        var m = subjectMeta(name);
+        return m.en ? m.name + ' — ' + m.en : m.name;
+    }
+
+    function viewsBadge(l) {
+        return '<span class="views" title="مرات الفتح" aria-label="مرات الفتح">' + EYE +
+            '<span>' + (Number(l.view_count) || 0) + '</span></span>';
+    }
+
+    /* ---------- عدّاد الفتح: ما بيمنعش الفتح لو فشل ---------- */
+    function viewStoreKey(prefix) {
+        return prefix + ((api.user && api.user.id) || 'anon');
+    }
+    function readStore(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
+    function writeStore(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+
+    function recordView(lecture) {
+        try {
+            if (!lecture || lecture.status !== 'approved') return;
+            var seen = readStore(viewStoreKey('md_viewed_'), {});
+            if (seen[lecture.id]) return;
+            seen[lecture.id] = 1;
+            writeStore(viewStoreKey('md_viewed_'), seen);
+            lecture.view_count = (Number(lecture.view_count) || 0) + 1;
+            Promise.resolve(api.recordView(lecture.id)).catch(function () {
+                var q = readStore(viewStoreKey('md_viewq_'), []);
+                if (q.indexOf(lecture.id) === -1) q.push(lecture.id);
+                writeStore(viewStoreKey('md_viewq_'), q);
+            });
+        } catch (e) { /* العدّاد ما بيمنعش فتح المحاضرة */ }
+    }
+
+    async function flushViews() {
+        try {
+            if (!api.isSignedIn || !navigator.onLine) return;
+            var q = readStore(viewStoreKey('md_viewq_'), []);
+            if (!q.length) return;
+            var left = [];
+            for (var i = 0; i < q.length; i++) {
+                try { await api.recordView(q[i]); } catch (e) { left.push(q[i]); }
+            }
+            writeStore(viewStoreKey('md_viewq_'), left);
+        } catch (e) { }
+    }
+
     function lectureRow(lecture, opts) {
         var t = TYPES[lecture.kind] || TYPES.pdf;
         var withSubject = opts && opts.subject;
@@ -258,14 +312,14 @@
         return '<button class="row" data-lecture="' + esc(lecture.id) + '">' +
             '<span class="badge ' + t.cls + '">' + t.label + '</span>' +
             '<span class="t"><b>' + esc(lecture.title) + '</b><small>' + esc(meta) + '</small>' +
-            statusBadge(lecture) + '</span>' + action + '</button>';
+            statusBadge(lecture) + '</span>' + viewsBadge(lecture) + action + '</button>';
     }
 
     function subjectCard(s) {
         var count = state.bySubject[s.name] || 0;
         return '<a class="year-card subject-tile" href="#/s/' + encodeURIComponent(s.name) + '">' +
             '<span class="year-num">' + esc(s.short || s.name.charAt(0)) + '</span>' +
-            '<span class="t"><b>' + esc(s.name) + '</b><small>' + count + ' محاضرة</small></span>' +
+            '<span class="t"><b>' + esc(s.name) + '</b><small>' + (s.en ? esc(s.en) + ' · ' : '') + count + ' محاضرة</small></span>' +
             '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>' +
             '</a>';
     }
@@ -310,7 +364,7 @@
             { label: subject }
         ]) +
             '<h1 class="page-title">' + esc(subject) + '</h1>' +
-            '<p class="page-sub">' + list.length + ' محاضرة</p>' +
+            '<p class="page-sub">' + (subjectMeta(subject).en ? esc(subjectMeta(subject).en) + ' · ' : '') + list.length + ' محاضرة</p>' +
             (list.length
                 ? '<div class="list">' + list.map(function (l) { return lectureRow(l); }).join('') + '</div>'
                 : '<div class="empty"><b>ما في محاضرات منشورة للمادة دي لسع</b>لو عندك محاضرة، ضيفها وهيظهر بعد موافقة المشرف.</div>');
@@ -428,7 +482,7 @@
     function viewSearch() {
         var q = norm(state.q);
         var results = state.lectures.filter(function (l) {
-            return norm([l.title, l.doctor, l.subject, (TYPES[l.kind] || {}).label].join(' ')).indexOf(q) !== -1;
+            return norm([l.title, l.doctor, l.subject, subjectMeta(l.subject).en, (TYPES[l.kind] || {}).label].join(' ')).indexOf(q) !== -1;
         });
         return '<h1 class="page-title">نتيجة البحث</h1>' +
             '<p class="page-sub">«' + esc(state.q) + '» · ' + results.length + ' محاضرة</p>' +
@@ -625,12 +679,13 @@
         var saved = isDownloaded(lecture);
         var isMedia = lecture.kind === 'audio' || lecture.kind === 'video';
         var html = '<h3 id="sheet-title">' + esc(lecture.title) + '</h3>' +
-            '<p class="meta">' + esc(lecture.subject) + '</p>' +
+            '<p class="meta">' + esc(subjectFull(lecture.subject)) + '</p>' +
             '<dl class="kv">' +
             '<dt>الدكتور</dt><dd>' + esc(lecture.doctor) + '</dd>' +
             '<dt>التاريخ</dt><dd>' + esc(fmtDate(lecture.lecture_date)) + '</dd>' +
             '<dt>النوع</dt><dd>' + t.label + '</dd>' +
             '<dt>الحجم</dt><dd>' + esc(fmtSize(lecture.size_bytes)) + '</dd>' +
+            '<dt>مرات الفتح</dt><dd>' + viewsBadge(lecture) + '</dd>' +
             (lecture.duration_seconds ? '<dt>المدة</dt><dd>' + esc(fmtDur(lecture.duration_seconds)) + '</dd>' : '') +
             (mode === 'review' ? '<dt>أضافها</dt><dd>' + esc(state.profiles[lecture.submitted_by] || 'عضو') + '</dd>' : '') +
             '</dl>' +
@@ -673,6 +728,7 @@
         sheetBody.innerHTML = html;
         sheet.hidden = false;
         document.body.style.overflow = 'hidden';
+        if (mode !== 'review') recordView(lecture);
 
     }
 
@@ -921,7 +977,7 @@
     function updateNet() {
         document.getElementById('net-bar').hidden = navigator.onLine;
     }
-    window.addEventListener('online', function () { updateNet(); if (api.isSignedIn) loadAll().then(render); });
+    window.addEventListener('online', function () { updateNet(); flushViews(); if (api.isSignedIn) loadAll().then(render); });
     window.addEventListener('offline', updateNet);
 
     /* ------------------------- التثبيت ------------------------- */
@@ -964,6 +1020,7 @@
             await loadAll();
         }
         render();
+        flushViews();
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('sw.js').catch(function () { /* بدون أوفلاين */ });
         }

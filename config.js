@@ -20,9 +20,9 @@ window.APP_CONFIG = {
     // ٥) السنوات والمواد — عدّلها زي ما كليتك بتمشي
     YEARS: [],
     SUBJECTS: [
-        { name: 'الباطنية', short: 'ب' },
-        { name: 'الأطفال', short: 'ط' },
-        { name: 'النساء والتوليد', short: 'ن' },
-        { name: 'الجراحة العامة', short: 'ج' }
+        { name: 'الباطنية', en: 'Internal Medicine', short: 'ب' },
+        { name: 'الأطفال', en: 'Pediatrics', short: 'ط' },
+        { name: 'النساء والتوليد', en: 'Obstetrics and Gynaecology', short: 'ن' },
+        { name: 'الجراحة العامة', en: 'General Surgery', short: 'ج' }
     ]
 };
