@@ -210,11 +210,7 @@
             ? '<div class="notice small"><span>وضع العرض المحلي: حساب المشرف admin@demo.test وكلمة السر demo1234، وحساب طالب sara@demo.test بنفس الكلمة.</span></div>'
             : '';
         return '<div class="auth">' +
-            '<div class="auth-logo">' +
-            '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +
-            '<path d="M12 6.4C10.4 5 8.4 4.3 6.3 4.3c-.9 0-1.7.1-2.3.3v13.1c.6-.2 1.4-.3 2.3-.3 2.1 0 4.1.7 5.7 2.1"/>' +
-            '<path d="M12 6.4c1.6-1.4 3.6-2.1 5.7-2.1.9 0 1.7.1 2.3.3v13.1c-.6-.2-1.4-.3-2.3-.3-2.1 0-4.1.7-5.7 2.1"/>' +
-            '<path d="M12 6.4v13.1"/></svg></div>' +
+            '<div class="auth-logo"><img src="icons/mark-96.png" alt="Medoria" width="64" height="64"></div>' +
             '<h1 class="page-title">Medoria</h1>' +
             '<p class="page-sub">الحقيبة الطبية — محاضرات ' + esc(CFG.FACULTY_NAME || 'كلية الطب') + '</p>' +
             '<p class="page-sub">أي عضو يضيف، والمنشور بيظهر بعد موافقة المشرف.</p>' +
