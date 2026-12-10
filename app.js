@@ -817,7 +817,7 @@
             '<div class="field"><label for="a-file">الملف</label>' +
             '<input id="a-file" class="file-in" style="position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none" type="file" accept=".pdf,application/pdf,image/*,.mp3,.m4a,.mp4,.ppt,.pptx,.doc,.docx">' +
             '<label class="file-btn" for="a-file" id="a-file-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z"/></svg> اختر ملف من الجهاز</label>' +
-            '<p class="hintline" id="a-file-hint">PDF أو صورة أو PowerPoint (pptx). بنقرا النص والصور على جهازك، والملف نفسه ما بيتحفظش.</p></div>' +
+            '<p class="hintline" id="a-file-hint">PDF أو صورة أو PowerPoint (pptx). بنقرا النص والصور على جهازك، والملف نفسه ما بيتحفظ.</p></div>' +
             '<div class="field" id="a-pdf-wrap" hidden>' +
             '<label for="a-pdf">نسخة PDF من نفس السلايدات (اختياري)</label>' +
             '<input id="a-pdf" class="file-in" style="position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none" type="file" accept=".pdf,application/pdf">' +
@@ -878,14 +878,14 @@
 
     function viewNamePrompt() {
         var current = myDisplayName();
-        return '<h1 class="page-title">عايز إسمك يظهر بمنو؟</h1>' +
+        return '<h1 class="page-title">داير إسمك يظهر بمنو؟</h1>' +
             '<p class="page-sub">الاسم دا بيظهر مع كل محاضرة بتضيفها، عشان الناس تعرف مين أضافها.</p>' +
             '<div class="card"><div class="field"><label for="dn-name">اسمك اللي بيظهر</label>' +
             '<input id="dn-name" value="' + esc(current) + '" autocomplete="name" placeholder="مثال: المقداد إبراهيم">' +
             '<p class="hintline" id="dn-hint">اكتب اسمين على الأقل، بالعربي أو الإنجليزي.</p></div>' +
             '<p class="form-error" id="dn-error" hidden></p>' +
             '<button class="btn primary block" data-save-display-name>احفظ الاسم</button></div>' +
-            '<p class="muted small">تقدر تغيّره في أي وقت من «حسابي». ولو ما عايز هسع، <a href="#/home">كمّل من غير اسم</a>.</p>';
+            '<p class="muted small">تقدر تغيّره في أي وقت من «حسابي». ولو ما داير هسع، <a href="#/home">كمّل من غير اسم</a>.</p>';
     }
 
     async function saveDisplayName() {
@@ -1303,7 +1303,7 @@
             '<p>Medoria الحقيبة الطبية: مكتبة محاضرات كلية الطب والجراحة (الباطنية، الأطفال، النساء والتوليد، الجراحة العامة): سلايدات وملازم وتسجيلات، أي عضو يقدر يضيف، والمشرف بيراجع قبل النشر. كل محاضرة مكتوب عليها اسم الدكتور وتاريخها.</p>' +
             '<p>أول ما تفتح المحاضرة، بتتحفظ على جهازك وتفتح بعدها بدون إنترنت.</p></div>' +
             '<div class="card"><h3>الحقوق والإزالة</h3>' +
-            '<p>السلايدات والتسجيلات ملك الدكتور اللي عملها، وأحياناً ملك الكلية. اللي بيرفع محاضرة لازم يكون خد إذن صاحبها، واسم الدكتور بيظهر معاها دايماً.</p>' +
+            '<p>السلايدات والتسجيلات ملك الدكتور اللي عملها، وأحياناً ملك الكلية. اللي بيرفع محاضرة لازم يكون أخد إذن صاحبها، واسم الدكتور بيظهر معاها دايماً.</p>' +
             '<p>لو انت الدكتور وطلبت إننا نشيل محاضرة، بنشيلها في نفس اليوم.</p>' +
             (contact
                 ? '<div class="btn-row"><a class="btn" href="mailto:' + esc(contact) + '?subject=' + encodeURIComponent('طلب إزالة محتوى') + '">اطلب إزالة محتوى</a></div>'
@@ -1762,7 +1762,7 @@
                 }
                 var anyVisual = res.pages.some(function (p) { return !!p.visual; });
                 if (!res.textChars && !anyVisual) {
-                    return fail('ما قدرنا نطلع أي نص من الملف ده. جرّب نسخة أوضح أو PDF.');
+                    return fail('ما قدرنا نطلع أي نص من الملف دا. جرّب نسخة أوضح أو PDF.');
                 }
 
                 progress.textContent = 'بنحفظ الطلب…';
@@ -2697,7 +2697,7 @@
         try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ما مشكلة */ }
         if (got.error) {
             state.authMode = 'forgot';
-            state.authError = 'الرابط دا انتهى أو اتستخدم قبل كده. اطلب رابط جديد.';
+            state.authError = 'الرابط دا انتهى أو اتستخدم قبل دا. اطلب رابط جديد.';
             return;
         }
         try {

@@ -26,7 +26,7 @@
     function ensurePdf() {
         if (pdfP) return pdfP;
         pdfP = loadScript(V + 'pdf/pdf.min.js').then(function () {
-            if (!window.pdfjsLib) throw new Error('مكتبة PDF ما اشتغلتش');
+            if (!window.pdfjsLib) throw new Error('مكتبة PDF ما اشتغلت');
             window.pdfjsLib.GlobalWorkerOptions.workerSrc = V + 'pdf/pdf.worker.min.js';
             return window.pdfjsLib;
         });
@@ -37,7 +37,7 @@
         if (ocrP) { if (onLog) ocrLog = onLog; return ocrP; }
         ocrLog = onLog || null;
         ocrP = loadScript(V + 'tess/tesseract.min.js').then(function () {
-            if (!window.Tesseract) throw new Error('مكتبة القراءة الآلية ما اشتغلتش');
+            if (!window.Tesseract) throw new Error('مكتبة القراءة الآلية ما اشتغلت');
             return window.Tesseract.createWorker(['ara', 'eng'], 1, {
                 workerPath: V + 'tess/worker.min.js',
                 corePath: V + 'tess/',
@@ -296,7 +296,7 @@
         opts = opts || {};
         var onProgress = opts.onProgress || function () {};
         onProgress({ stage: 'read', page: 1, pages: 1 });
-        if (!window.MDPptx) throw new Error('قارئ السلايدات ما اتحمّلش.');
+        if (!window.MDPptx) throw new Error('قارئ السلايدات ما اتحمّل.');
         var out = await window.MDPptx.read(file);
         var pages = [], allText = '', visualBytes = 0, textPages = 0, visualPages = 0;
         for (var pi = 0; pi < out.pages.length; pi++) {
@@ -353,7 +353,7 @@
         opts = opts || {};
         var onProgress = opts.onProgress || function () {};
         onProgress({ stage: 'read', page: 1, pages: 1 });
-        if (!window.MDPptx) throw new Error('قارئ السلايدات ما اتحمّلش.');
+        if (!window.MDPptx) throw new Error('قارئ السلايدات ما اتحمّل.');
         var ppt = await window.MDPptx.read(pptxFile);
         onProgress({ stage: 'visuals', page: 1, pages: ppt.slideCount });
         var pdf = await readPdf(pdfFile, {
@@ -400,7 +400,7 @@
                 map[pr.si] = pr.pi; used[pr.pi] = 1; confident++;
             });
             if (slides.length && confident < slides.length * 0.7) {
-                throw new Error('عدد صفحات الـPDF (' + pdfPages.length + ') مش زي عدد السلايدات (' +
+                throw new Error('عدد صفحات الـPDF (' + pdfPages.length + ') ما زي عدد السلايدات (' +
                     slides.length + ')، وما قدرنا نطابقهم بالنص. تأكد إن الـPDF مصدّر من نفس الملف.');
             }
         }
@@ -444,8 +444,8 @@
         if (ext === 'pdf' || file.type === 'application/pdf') return readPdf(file, opts);
         if (/^image\//.test(file.type) || ['jpg', 'jpeg', 'png', 'webp', 'heic'].indexOf(ext) !== -1) return readImage(file, opts);
         if (ext === 'pptx') return readPptx(file, opts);
-        if (ext === 'ppt') throw new Error('ملف ppt القديم مش مدعوم. افتحه في بوربوينت واعمله «حفظ باسم pptx» وبعدين ارفعه.');
-        throw new Error('نوع الملف ده مش مدعوم للنص. المدعوم: PDF، صورة (JPG/PNG)، أو PowerPoint بصيغة pptx.');
+        if (ext === 'ppt') throw new Error('ملف ppt القديم ما مدعوم. افتحه في بوربوينت واعمله «حفظ باسم pptx» وبعدين ارفعه.');
+        throw new Error('نوع الملف دا ما مدعوم للنص. المدعوم: PDF، صورة (JPG/PNG)، أو PowerPoint بصيغة pptx.');
     }
 
     window.MDAI = {

@@ -13,7 +13,7 @@
     /* فك ضغط deflate خام بالمتصفح */
     function inflateRaw(bytes) {
         if (typeof DecompressionStream === 'undefined') {
-            return Promise.reject(new Error('المتصفح ده مش بيدعم فك الضغط، جرّب تحديث كروم.'));
+            return Promise.reject(new Error('المتصفح دا ما بيدعم فك الضغط، جرّب تحديث كروم.'));
         }
         var ds = new DecompressionStream('deflate-raw');
         var stream = new Blob([bytes]).stream().pipeThrough(ds);
@@ -28,7 +28,7 @@
         for (var i = u8.length - 22; i >= 0 && i > u8.length - 66000; i--) {
             if (u32(dv, i) === 0x06054b50) { eocd = i; break; }
         }
-        if (eocd < 0) throw new Error('الملف مش ZIP صالح (مش pptx؟)');
+        if (eocd < 0) throw new Error('الملف ما ZIP صالح (ما pptx؟)');
         var count = u16(dv, eocd + 10);
         var cdOff = u32(dv, eocd + 16);
         var out = {};
