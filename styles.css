@@ -750,3 +750,12 @@ html.e2e{ --sat:max(env(safe-area-inset-top, 0px), 34px); }
 .q .qa{text-align:left}
 /* أيقونة الدكتور */
 .year-num .doc-ic{width:22px;height:22px;display:block;margin:0 auto}
+
+/* السلايد كصفحة: الصورة فوق، والنص المستخرج تحتها لو الطالب حب يقراه أو يبحث فيه */
+.pg-txt{margin-top:12px;border-top:1px solid var(--line);padding-top:6px}
+.pg-txt>summary{cursor:pointer;list-style:none;font-size:12.5px;color:var(--ink-3);padding:8px 2px;user-select:none}
+.pg-txt>summary::-webkit-details-marker{display:none}
+.pg-txt>summary::before{content:'▸ ';font-size:11px}
+.pg-txt[open]>summary::before{content:'▾ '}
+.pg-txt[open]>summary{color:var(--ink-2)}
+.pg-txt>.pg-text{margin-top:4px}

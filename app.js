@@ -197,7 +197,8 @@
         if (!no) return null;
         var src = String(r.source || 'text').toLowerCase();
         var text = String(r.text || '');
-        var visual = (src === 'image') ? (r.visual_path || r.visual || null) : null;
+        // أي صفحة عندها صورة (سلايد) بنعرضها كالصفحة الأساسية، والنص بيفضل تحتها
+        var visual = r.visual_path || r.visual || null;
         if (!visual && !text.trim()) return null;
         return { no: no, text: text, source: src, visual: visual };
     }
@@ -2315,10 +2316,13 @@
 
     function pageBlock(p, total) {
         var head = '<div class="pg-head"><span>صفحة <b class="pgn">' + p.no + '</b>' + (total ? ' من ' + total : '') + '</span></div>';
-        // صفحة فيها رسم أو شكل: بنعرض الصورة نفسها بدل النص
+        // السلايد نفسه هو الصفحة: بنعرض صورتها، والنص المستخرج بيبقى تحتها للبحث والأسئلة
         if (p.visual) {
+            var under = String(p.text || '').trim()
+                ? '<details class="pg-txt"><summary>نص الصفحة</summary><div class="pg-text" dir="ltr">' + textBody(p) + '</div></details>'
+                : '';
             return '<section class="pg pg-media" data-page="' + p.no + '">' + head +
-                '<div class="pg-visual" data-visual="' + p.no + '"><div class="ph">بتتحمّل…</div></div></section>';
+                '<div class="pg-visual" data-visual="' + p.no + '"><div class="ph">بتتحمّل…</div></div>' + under + '</section>';
         }
         return '<section class="pg" data-page="' + p.no + '">' + head + '<div class="pg-text">' + textBody(p) + '</div></section>';
     }
