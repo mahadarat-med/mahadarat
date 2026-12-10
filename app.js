@@ -35,6 +35,14 @@
     var FILES_CACHE = 'lecture-files-v2';
     var LIST_PREFIX = 'mt.list.';
 
+    /* أسماء الأقسام بالإنجليزي — مكان واحد، أي تغيير هنا بيمشي على كل الشاشات */
+    var SEC_EN = { materials: 'Medical Materials', cases: 'Cases & Problems' };
+    /* نصوص مكان الكتابة في فورم الحالة — مؤقتة، بنستنى صياغة المستخدم وبتتبدل من هنا بس */
+    var CASE_PH = {
+        title: 'مثال: ألم بطن حاد في شاب',
+        body: 'الشكوى، التاريخ المرضي، الفحص، الفحوصات، والتشخيص والعلاج.'
+    };
+
     var state = {
         lectures: [],
         mine: [],
@@ -580,9 +588,9 @@
         var nLec = state.lectures.length;
         var nCases = casesOf('').length;
         return '<div class="section sec-pair">' +
-            secBtn('materials', '#/browse', 'Medical Materials',
+            secBtn('materials', '#/browse', esc(SEC_EN.materials),
                 esc('المواد الطبية') + ' · ' + arNum(nSub) + ' مواد · ' + arNum(nLec) + ' محاضرة') +
-            secBtn('cases', '#/cases', 'Cases',
+            secBtn('cases', '#/cases', esc(SEC_EN.cases),
                 esc('الحالات') + ' · ' + arNum(nCases) + ' حالة') +
             '</div>';
     }
@@ -731,12 +739,16 @@
         return '<h1 class="page-title">أضف حالة</h1>' +
             '<p class="page-sub">' + (api.isAdmin ? 'بتتنشر طوالي لأنك المشرف.' : 'بتظهر بعد موافقة المشرف.') + '</p>' +
             '<div class="card">' +
-            '<div class="field"><label for="c-subject">المادة</label><select id="c-subject">' +
-            (CFG.SUBJECTS || []).map(function (s) {
-                return '<option value="' + esc(s.name) + '"' + (s.name === subj ? ' selected' : '') + '>' + esc(s.name) + '</option>';
-            }).join('') + '</select></div>' +
-            '<div class="field"><label for="c-title">عنوان الحالة</label><input id="c-title" placeholder="مثال: ألم بطن حاد في شاب"></div>' +
-            '<div class="field"><label for="c-body">نص الحالة</label><textarea id="c-body" rows="12" placeholder="الشكوى، التاريخ المرضي، الفحص، الفحوصات، والتشخيص والعلاج."></textarea>' +
+            '<div class="field"><label>المادة</label>' +
+            '<button type="button" class="picker-field" id="c-subject-btn">' +
+            '<span class="pf-sec">الحالات | ' + esc(SEC_EN.cases) + '</span>' +
+            '<span class="pf-val" id="c-subject-val">' + esc(subj || 'اختر المادة') + '</span>' +
+            '<svg class="pf-chev" viewBox="0 -960 960 960" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M480-344 240-584l56-56 184 184 184-184 56 56-240 240Z"/></svg>' +
+            '</button>' +
+            '<input type="hidden" id="c-subject" value="' + esc(subj) + '">' +
+            '<p class="hintline">الحالة بتظهر في قسم الحالات تحت المادة دي.</p></div>' +
+            '<div class="field"><label for="c-title">عنوان الحالة</label><input id="c-title" placeholder="' + esc(CASE_PH.title) + '"></div>' +
+            '<div class="field"><label for="c-body">نص الحالة</label><textarea id="c-body" rows="12" placeholder="' + esc(CASE_PH.body) + '"></textarea>' +
             '<p class="hintline">سطر فاضي بين كل فقرة عشان تطلع مرتّبة.</p></div>' +
             '<p class="form-error" id="c-error" hidden></p>' +
             '<button class="btn primary block" data-save-case>احفظ الحالة</button></div>';
@@ -780,7 +792,14 @@
         return '<h1 class="page-title">أضف محاضرة</h1>' +
             '<p class="page-sub">طلبك بيمشي للمشرف. ما بتظهر للناس غير بعد موافقته.</p>' +
             '<div class="card">' +
-            '<div class="field"><label for="a-subject">المادة</label><select id="a-subject"></select></div>' +
+            '<div class="field"><label>المادة</label>' +
+            '<button type="button" class="picker-field" id="a-subject-btn">' +
+            '<span class="pf-sec">المواد الطبية | ' + esc(SEC_EN.materials) + '</span>' +
+            '<span class="pf-val" id="a-subject-val">اختر المادة</span>' +
+            '<svg class="pf-chev" viewBox="0 -960 960 960" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M480-344 240-584l56-56 184 184 184-184 56 56-240 240Z"/></svg>' +
+            '</button>' +
+            '<input type="hidden" id="a-subject">' +
+            '<p class="hintline" id="a-subject-hint">الملف بينزل في قسم المواد الطبية تحت المادة اللي تختارها.</p></div>' +
             '<div class="field"><label for="a-title">عنوان المحاضرة</label><input id="a-title" placeholder="العنوان بالإنجليزي زي ما الدكتور كتبه">' +
             '<p class="hintline">مثال: <bdi dir="ltr">Hypertension: Classification and Management</bdi></p></div>' +
             '<div class="field"><label for="a-doctor">اسم الدكتور</label><input id="a-doctor" placeholder="Dr. ..."></div>' +
@@ -1469,6 +1488,52 @@
         if (!w) location.href = url;
     }
 
+    /* ---------- اختيار القسم والمادة (المواد الطبية / الحالات) ---------- */
+    var pkEl = document.getElementById('pk-sheet');
+    var pkBody = document.getElementById('pk-body');
+    var pkOnPick = null;
+    var SECTIONS = [
+        { key: 'materials', ar: 'المواد الطبية', en: SEC_EN.materials },
+        { key: 'cases', ar: 'الحالات', en: SEC_EN.cases }
+    ];
+    function openPicker(mode, current, onPick) {
+        if (!pkEl || !pkBody) return;
+        pkOnPick = onPick;
+        pkBody.innerHTML = SECTIONS.map(function (sec) {
+            var items = subjectsOf().map(function (s) {
+                var on = (sec.key === mode && s.name === current);
+                return '<button type="button" class="pk-item' + (on ? ' on' : '') + '" data-pk-sec="' + sec.key + '" data-pk-sub="' + esc(s.name) + '">' +
+                    '<span class="pk-n">' + esc(s.name) + '</span>' +
+                    '<span class="pk-e">' + esc(s.en || '') + '</span>' +
+                    (sec.key === 'cases' ? '<span class="pk-tag">حالة</span>' : '') +
+                    '</button>';
+            }).join('');
+            return '<div class="pk-sec"><div class="pk-sh"><b>' + sec.ar + '</b><span>' + esc(sec.en) + '</span></div>' + items + '</div>';
+        }).join('');
+        pkEl.hidden = false;
+        document.body.classList.add('pk-open');
+    }
+    function closePicker() {
+        if (!pkEl) return;
+        pkEl.hidden = true;
+        document.body.classList.remove('pk-open');
+        pkOnPick = null;
+    }
+    if (pkBody) {
+        pkBody.addEventListener('click', function (e) {
+            var b = e.target.closest('[data-pk-sub]');
+            if (!b) return;
+            var sec = b.getAttribute('data-pk-sec');
+            var sub = b.getAttribute('data-pk-sub');
+            var fn = pkOnPick;
+            closePicker();
+            if (fn) fn(sec, sub);
+        });
+    }
+    document.addEventListener('click', function (e) {
+        if (e.target.closest('[data-pk-close]')) { closePicker(); }
+    });
+
     function render() {
         var signedIn = api.isSignedIn;
         topEl.hidden = !signedIn;
@@ -1531,6 +1596,7 @@
         qClear.hidden = !qInput.value;
 
         if (parts[0] === 'add') wireAddForm();
+        if (parts[0] === 'case-new') wireCaseSubject();
         if (parts[0] === 'notify') paintPushState();
         if (parts[0] === 'review' && api.isAdmin) paintReach();
         /* الزر العائم اتشال: بيغطي كروت المحاضرات. الإضافة من تبويب «أضف» في الشريط السفلي */
@@ -1569,11 +1635,36 @@
     /* ------------------------- نموذج الإضافة ------------------------- */
 
     function fillSubjectSelect() {
-        var subSel = document.getElementById('a-subject');
-        if (!subSel) return;
-        subSel.innerHTML = subjectsOf().map(function (s) {
-            return '<option value="' + esc(s.name) + '">' + esc(s.name) + '</option>';
-        }).join('');
+        var hidden = document.getElementById('a-subject');
+        var btn = document.getElementById('a-subject-btn');
+        var val = document.getElementById('a-subject-val');
+        if (!hidden || !btn) return;
+        var list = subjectsOf();
+        var pick = state.pendingSubject || (list[0] ? list[0].name : '');
+        state.pendingSubject = null;
+        hidden.value = pick;
+        if (val) val.textContent = pick || 'اختر المادة';
+        btn.addEventListener('click', function () {
+            openPicker('materials', hidden.value, function (sec, sub) {
+                if (sec === 'cases') { location.hash = '#/case-new/' + encodeURIComponent(sub); return; }
+                hidden.value = sub;
+                if (val) val.textContent = sub;
+            });
+        });
+    }
+
+    function wireCaseSubject() {
+        var hidden = document.getElementById('c-subject');
+        var btn = document.getElementById('c-subject-btn');
+        var val = document.getElementById('c-subject-val');
+        if (!hidden || !btn) return;
+        btn.addEventListener('click', function () {
+            openPicker('cases', hidden.value, function (sec, sub) {
+                if (sec === 'materials') { state.pendingSubject = sub; location.hash = '#/add'; return; }
+                hidden.value = sub;
+                if (val) val.textContent = sub;
+            });
+        });
     }
 
     function guessKind(file) {

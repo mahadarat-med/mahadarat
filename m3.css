@@ -868,3 +868,44 @@ main#app{margin-top:0;border-radius:26px 26px 0 0}
   box-shadow:0 1px 3px rgba(0,0,0,.12);
 }
 .upd-btn:active{transform:scale(.97)}
+
+/* ============================================================
+   v62 — اختيار القسم والمادة: المواد الطبية / الحالات
+   ============================================================ */
+.picker-field{
+  width:100%;display:flex;align-items:center;gap:10px;
+  background:#fff;border:1px solid #DCE3F0;border-radius:14px;
+  padding:11px 14px;text-align:right;font-family:var(--md-font);
+  min-height:56px;box-sizing:border-box;
+}
+.picker-field:active{background:#F6F8FC}
+.pf-sec{font-size:10.5px;color:#0A8FA3;font-weight:700;white-space:nowrap;border-left:1px solid #E7ECF5;padding-left:10px;margin-left:2px}
+.pf-val{flex:1;font-size:15px;color:#16233F;font-weight:600}
+.pf-chev{color:#8B97AC;flex:0 0 auto}
+body.pk-open{overflow:hidden}
+.pk-sheet{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end}
+.pk-sheet[hidden]{display:none}
+.pk-scrim{position:absolute;inset:0;background:rgba(8,17,40,.45);backdrop-filter:blur(2px)}
+.pk-card{
+  position:relative;width:100%;max-height:82vh;overflow:auto;
+  background:#F6F7FB;border-radius:22px 22px 0 0;padding:6px 14px calc(16px + env(safe-area-inset-bottom));
+  box-shadow:0 -6px 24px rgba(1,46,114,.20);
+  animation:pkUp .22s ease;
+}
+@keyframes pkUp{from{transform:translateY(18px);opacity:.6}to{transform:none;opacity:1}}
+.pk-head{display:flex;align-items:center;justify-content:space-between;padding:10px 4px 12px;position:sticky;top:0;background:#F6F7FB;z-index:2}
+.pk-head b{font-size:15.5px;color:#101A3D}
+.pk-x{width:34px;height:34px;border:0;border-radius:11px;background:#E9EDF5;color:#5B6B8C;font-size:20px;line-height:1}
+.pk-sec{margin-bottom:14px}
+.pk-sh{display:flex;align-items:baseline;gap:8px;padding:2px 4px 8px}
+.pk-sh b{font-size:13px;color:#0B2E63;font-weight:700}
+.pk-sh span{font-size:10.5px;color:#7A879E;font-weight:600;letter-spacing:.2px}
+.pk-item{
+  width:100%;display:flex;align-items:center;gap:10px;
+  background:#fff;border:1px solid #E6EAF2;border-radius:13px;
+  padding:12px 13px;margin-bottom:7px;text-align:right;font-family:var(--md-font);
+}
+.pk-item.on{border-color:#0A8FA3;box-shadow:inset 0 0 0 1px #0A8FA3;background:#F2FBFD}
+.pk-n{flex:1;font-size:14.5px;font-weight:600;color:#16233F}
+.pk-e{font-size:10.5px;color:#7A879E}
+.pk-tag{font-size:9.5px;font-weight:700;color:#0A5D6B;background:#E4F4F7;border-radius:7px;padding:3px 7px}
