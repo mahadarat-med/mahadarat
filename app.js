@@ -510,7 +510,8 @@
             '<p class="hintline" id="a-file-hint">PDF أو صورة أو PowerPoint (pptx). بنقرا النص والصور على جهازك، والملف نفسه ما بيتحفظش.</p></div>' +
             '<div class="field" id="a-pdf-wrap" hidden>' +
             '<label for="a-pdf">نسخة PDF من نفس السلايدات (اختياري)</label>' +
-            '<input id="a-pdf" type="file" accept=".pdf,application/pdf">' +
+            '<input id="a-pdf" class="file-in" style="position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none" type="file" accept=".pdf,application/pdf">' +
+            '<label class="file-btn" for="a-pdf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z"/></svg> اختر ملف PDF</label>' +
             '<p class="hintline">في بوربوينت: ملف ← حفظ باسم ← PDF.</p></div>' +
             '<p class="form-error" id="a-error" hidden></p>' +
             '<button class="btn primary block" data-submit-lecture>أرسل للمراجعة</button>' +
