@@ -463,7 +463,7 @@
             subjectChips(subject) +
             (list.length
                 ? '<div class="list">' + list.map(function (l) { return lectureRow(l); }).join('') + '</div>'
-                : '<div class="empty"><b>ما في محاضرات منشورة للمادة دي لسع</b>لو عندك محاضرة، ضيفها وهيظهر بعد موافقة المشرف.</div>');
+                : '<div class="empty"><b>ما في محاضرات منشورة للمادة دي بعد</b>لو عندك محاضرة، ضيفها وهيظهر بعد موافقة المشرف.</div>');
     }
 
     function viewAdd() {
@@ -484,7 +484,7 @@
             '<div class="field"><label for="a-file">الملف</label><input id="a-file" type="file" accept=".pdf,application/pdf,image/*,.mp3,.m4a,.mp4,.ppt,.pptx,.doc,.docx">' +
             '<p class="hintline" id="a-file-hint">PDF أو صورة أو PowerPoint (pptx). بنقرا النص على جهازك، والملف نفسه مش لازم يترفع.</p></div>' +
             '<label class="check"><input type="checkbox" id="a-keep"> احفظ الملف الأصلي كمان</label>' +
-            '<p class="hintline">من غير الملف الأصلي: بتوفّر مساحة كبيرة، والنص والصور بتشتغل عادي وتتحمّل للجهاز. اللي بتخسره: شكل الدكتور الأصلي بالظبط، ولو النص فيه غلطة (خصوصاً لو مقروء آلياً) تبقى هي النسخة الوحيدة.</p>' +
+            '<p class="hintline">بدون الملف الأصلي: بتوفّر مساحة كبيرة، والنص والصور بتشتغل عادي وتتحمّل للجهاز. اللي بتخسره: شكل الدكتور الأصلي بالظبط، ولو النص فيه غلطة (خصوصاً لو مقروء آلياً) تبقى هي النسخة الوحيدة.</p>' +
             '<p class="form-error" id="a-error" hidden></p>' +
             '<button class="btn primary block" data-submit-lecture>أرسل للمراجعة</button>' +
             '<p class="hintline" id="a-progress"></p>' +
@@ -503,7 +503,7 @@
                     (l.status === 'rejected' && l.review_note ? '<small class="reject-note">سبب الرفض: ' + esc(l.review_note) + '</small>' : '') +
                     '</span></button>';
             }).join('')
-            : '<div class="empty"><b>ما أرسلت شي لسع</b>اضغط «أضف» وارفع أول محاضرة.</div>';
+            : '<div class="empty"><b>ما أرسلت شي بعد</b>اضغط «أضف» وارفع أول محاضرة.</div>';
         return '<h1 class="page-title">طلباتي</h1>' +
             '<p class="page-sub">كل اللي أرسلته وحالته. المرفوض بيظهر لك إنت والمشرف بس.</p>' +
             '<div class="list">' + body + '</div>';
@@ -536,7 +536,7 @@
         var body = saved.length
             ? '<div class="list">' + saved.map(function (l) { return lectureRow(l, { subject: true }); }).join('') + '</div>' +
               '<div class="btn-row"><button class="btn danger block" data-clear-all>احذف كل التحميلات</button></div>'
-            : '<div class="empty"><b>ما حمّلت شي لسع</b>افتح أي محاضرة واضغط «حمّل»، والملف بيفضل معاك بدون إنترنت.</div>';
+            : '<div class="empty"><b>ما حمّلت شي بعد</b>افتح أي محاضرة واضغط «حمّل»، والملف بيفضل معاك بدون إنترنت.</div>';
         return '<h1 class="page-title">التحميلات</h1>' +
             '<p class="page-sub">المحاضرات المحفوظة على الجهاز، تشتغل بدون إنترنت.</p>' +
             '<div class="storage"><b>' + saved.length + ' محاضرة · ' + fmtSize(total) + '</b>' +
@@ -573,7 +573,7 @@
                 ? '<p class="uname">' + esc(u) + '</p><p class="muted small">تقدر تدخل بيه بدل البريد.</p>'
                 : '<div class="field"><label for="u-name">اختار اسم مستخدم</label>' +
                   '<input id="u-name" dir="ltr" autocapitalize="none" spellcheck="false" placeholder="example_name">' +
-                  '<p class="hintline">حروف إنجليزي صغيرة وأرقام و _ أو . بس، من 3 لـ 30 حرف. بعد كده تدخل بيه أو ببريدك.</p></div>' +
+                  '<p class="hintline">حروف إنجليزي صغيرة وأرقام و _ أو . بس، من 3 لـ 30 حرف. بعدها تدخل بيه أو ببريدك.</p></div>' +
                   '<button class="btn block" data-save-username>احفظ اسم المستخدم</button>') +
             '<p class="form-error" id="u-error" hidden></p>' +
             '</div>';
@@ -596,7 +596,7 @@
         } catch (e) {
             var msg = String((e && e.message) || '');
             if (msg.indexOf('TAKEN') !== -1) err.textContent = 'الاسم ده محجوز، جرّب غيره.';
-            else if (msg.indexOf('username_format') !== -1 || msg.indexOf('check constraint') !== -1) err.textContent = 'الاسم مش مسموح: حروف إنجليزي صغيرة وأرقام و _ أو . بس، من 3 لـ 30 حرف، ومن غير أسماء محجوزة.';
+            else if (msg.indexOf('username_format') !== -1 || msg.indexOf('check constraint') !== -1) err.textContent = 'الاسم مش مسموح: حروف إنجليزي صغيرة وأرقام و _ أو . بس، من 3 لـ 30 حرف، وبدون أسماء محجوزة.';
             else err.textContent = 'ما قدرنا نحفظ الاسم. جرّب تاني.';
             err.hidden = false;
             if (btn) { btn.disabled = false; btn.textContent = 'احفظ اسم المستخدم'; }
@@ -731,12 +731,12 @@
             sheetBody.innerHTML = '<h3 id="sheet-title">قبل ما نرسل: الحجم</h3>' +
                 '<p class="meta">' + arNum(info.pages || 0) + ' صفحة اتقرت على جهازك</p>' +
                 '<dl class="kv">' + rows +
-                '<dt>المحفوظ من غير الأصلي</dt><dd>' + esc(fmtSize(withoutOriginal)) + (saved > 0 ? ' <span class="chip approved">أقل ' + saved + '٪</span>' : '') + '</dd>' +
+                '<dt>المحفوظ بدون الأصلي</dt><dd>' + esc(fmtSize(withoutOriginal)) + (saved > 0 ? ' <span class="chip approved">أقل ' + saved + '٪</span>' : '') + '</dd>' +
                 '<dt>المحفوظ مع الأصلي</dt><dd>' + esc(fmtSize(withOriginal)) + '</dd>' +
                 '</dl>' +
-                '<p class="hint">من غير الملف الأصلي بتوفّر مساحة كبيرة، والنص وصور الصفحات بتشتغل عادي وتتحمّل للجهاز. اللي بتخسره: شكل الدكتور الأصلي بالظبط.</p>' +
+                '<p class="hint">بدون الملف الأصلي بتوفّر مساحة كبيرة، والنص وصور الصفحات بتشتغل عادي وتتحمّل للجهاز. اللي بتخسره: شكل الدكتور الأصلي بالظبط.</p>' +
                 '<div class="btn-row">' +
-                '<button class="btn primary block" data-size-ok="0">أرسل من غير الملف الأصلي</button>' +
+                '<button class="btn primary block" data-size-ok="0">أرسل بدون الملف الأصلي</button>' +
                 '<button class="btn tonal block" data-size-ok="1">أرسل واحفظ الأصلي كمان</button>' +
                 '<button class="btn ghost block" data-size-cancel>رجّعني</button>' +
                 '</div>';
@@ -1080,7 +1080,7 @@
             '</div>' +
             '<p class="hint">' + (mode === 'review'
                 ? 'ده المحتوى زي ما هيظهر للناس بعد الموافقة. اقراه قبل ما تعتمد.'
-                : (saved ? 'المحاضرة محفوظة على جهازك، بتفتح بدون إنترنت.' : 'لو حمّلتها مرة، بتفتح بدون إنترنت بعد كده.')) + '</p>';
+                : (saved ? 'المحاضرة محفوظة على جهازك، بتفتح بدون إنترنت.' : 'لو حمّلتها مرة، بتفتح بدون إنترنت بعدها.')) + '</p>';
 
         if (mode === 'review') {
             var subOpts = subjectsOf().map(function (s) {
