@@ -505,7 +505,7 @@
             '<option value="audio">تسجيل صوتي</option><option value="video">فيديو</option></select></div>' +
             '</div>' +
             '<div class="field"><label for="a-file">الملف</label>' +
-            '<input id="a-file" class="file-in" type="file" accept=".pdf,application/pdf,image/*,.mp3,.m4a,.mp4,.ppt,.pptx,.doc,.docx">' +
+            '<input id="a-file" class="file-in" style="position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none" type="file" accept=".pdf,application/pdf,image/*,.mp3,.m4a,.mp4,.ppt,.pptx,.doc,.docx">' +
             '<label class="file-btn" for="a-file" id="a-file-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z"/></svg> اختر ملف من الجهاز</label>' +
             '<p class="hintline" id="a-file-hint">PDF أو صورة أو PowerPoint (pptx). بنقرا النص والصور على جهازك، والملف نفسه ما بيتحفظش.</p></div>' +
             '<div class="field" id="a-pdf-wrap" hidden>' +
