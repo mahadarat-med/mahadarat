@@ -313,29 +313,40 @@
 
     /* ------------------------- شاشة الدخول ------------------------- */
 
+    /* أيقونات العين (Material Symbols/Icons الرسمية) */
+    var EYE_ON = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M12 6c-3.79 0-7.17 2.13-8.82 5.5 1.65 3.37 5.03 5.5 8.82 5.5s7.17-2.13 8.82-5.5C19.17 8.13 15.79 6 12 6zm0 9.5c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4zm0-6.5c-1.38 0-2.5 1.12-2.5 2.5s1.12 2.5 2.5 2.5 2.5-1.12 2.5-2.5-1.12-2.5-2.5-2.5z"/></svg>';
+    var EYE_OFF = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"/></svg>';
+
     function viewAuth() {
         var signup = state.authMode === 'signup';
         var demoHint = api.mode === 'demo'
             ? '<div class="notice small"><span>وضع العرض المحلي: حساب المشرف admin@demo.test وكلمة السر demo1234، وحساب طالب sara@demo.test بنفس الكلمة.</span></div>'
             : '';
         return '<div class="auth">' +
+            '<div class="auth-head">' +
             '<div class="auth-logo"><img src="icons/mark-96.png" alt="Medoria" width="64" height="64"></div>' +
             '<h1 class="page-title">Medoria</h1>' +
             '<p class="page-sub">الحقيبة الطبية — محاضرات ' + esc(CFG.FACULTY_NAME || 'كلية الطب') + '</p>' +
-            '<p class="page-sub">أي عضو يضيف، والمنشور بيظهر بعد موافقة المشرف.</p>' +
+            '</div>' +
+            '<div class="auth-card">' +
             '<div class="seg">' +
             '<button class="seg-btn' + (signup ? '' : ' active') + '" data-auth-mode="login">دخول</button>' +
             '<button class="seg-btn' + (signup ? ' active' : '') + '" data-auth-mode="signup">حساب جديد</button>' +
             '</div>' +
             (signup ? '<div class="field"><label for="f-name">الاسم</label><input id="f-name" autocomplete="name" placeholder="اسمك الكامل"></div>' : '') +
             '<div class="field"><label for="f-email">البريد أو اسم المستخدم</label>' +
-            '<input id="f-email" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" placeholder="name@example.com أو اسم المستخدم">' +
-            '<p class="hintline">تقدر تدخل بالبريد الإلكتروني أو باسم المستخدم، وكلمة السر زي ما هي.</p></div>' +
-            '<div class="field"><label for="f-pass">كلمة السر</label><input id="f-pass" type="password" autocomplete="current-password" dir="ltr" placeholder="••••••••"></div>' +
+            '<input id="f-email" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" placeholder="name@example.com">' +
+            '<p class="hintline">بالبريد أو باسم المستخدم.</p></div>' +
+            '<div class="field pw-field"><label for="f-pass">كلمة السر</label>' +
+            '<input id="f-pass" type="password" autocomplete="current-password" dir="ltr" placeholder="••••••••">' +
+            '<button type="button" class="pw-eye" data-pw-eye aria-label="إظهار كلمة السر" aria-pressed="false">' +
+            '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M12 6c-3.79 0-7.17 2.13-8.82 5.5 1.65 3.37 5.03 5.5 8.82 5.5s7.17-2.13 8.82-5.5C19.17 8.13 15.79 6 12 6zm0 9.5c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4zm0-6.5c-1.38 0-2.5 1.12-2.5 2.5s1.12 2.5 2.5 2.5 2.5-1.12 2.5-2.5-1.12-2.5-2.5-2.5z"/></svg>' +
+            '</button></div>' +
             (state.authError ? '<p class="form-error">' + esc(state.authError) + '</p>' : '') +
             (state.authNotice ? '<p class="form-ok">' + esc(state.authNotice) + '</p>' : '') +
             '<button class="btn primary block" data-auth-submit>' + (signup ? 'اعمل حساب' : 'دخول') + '</button>' +
-            '<p class="muted small">المكتبة دي ' + esc(CFG.FACULTY_NAME || 'كلية الطب') + ' بس، والدخول بحساب الكلية.</p>' +
+            '<p class="auth-foot">الدخول بحساب ' + esc(CFG.FACULTY_NAME || 'كلية الطب') + ' بس.</p>' +
+            '</div>' +
             demoHint +
             '</div>';
     }
@@ -1859,6 +1870,20 @@
             state.authError = '';
             state.authNotice = '';
             render();
+            return;
+        }
+
+        if (target.closest('[data-pw-eye]')) {
+            var eye = target.closest('[data-pw-eye]');
+            var passEl = document.getElementById('f-pass');
+            if (passEl) {
+                var show = passEl.type === 'password';
+                passEl.type = show ? 'text' : 'password';
+                eye.setAttribute('aria-pressed', show ? 'true' : 'false');
+                eye.setAttribute('aria-label', show ? 'إخفاء كلمة السر' : 'إظهار كلمة السر');
+                eye.classList.toggle('on', show);
+                eye.innerHTML = show ? EYE_OFF : EYE_ON;
+            }
             return;
         }
 

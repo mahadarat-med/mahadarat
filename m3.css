@@ -664,3 +664,27 @@ html.e2e{ --sat:max(env(safe-area-inset-top, 0px), 34px); }
 .card.bcast h2{font-size:15px;margin:0}
 .card.bcast .section-head{margin-bottom:6px}
 .card.bcast .more{background:none;border:0;color:var(--brand);font:inherit;font-size:13px;cursor:pointer;padding:2px 6px}
+
+/* ============================================================
+   شاشة الدخول
+   ============================================================ */
+.auth{max-width:440px;margin:0 auto;padding:18px 2px 26px}
+.auth-head{text-align:center;margin-bottom:16px}
+.auth-head .auth-logo{display:inline-flex;margin:0 auto 10px}
+.auth-head .page-title{margin:0 0 4px;font-size:26px}
+.auth-head .page-sub{margin:0;font-size:14px}
+.auth-card{background:#fff;border:1px solid var(--md-outline-variant,#E1E5EC);border-radius:22px;padding:16px 16px 18px;box-shadow:0 1px 2px rgba(1,46,114,.05)}
+.auth-card .seg{margin:0 0 16px}
+.auth-card .field{margin-bottom:14px}
+.auth-card .field label{font-size:13px;margin-bottom:7px}
+.auth-card .field input{min-height:54px;border:1px solid #DCE0E7;border-radius:14px;background:#F7F8FA;padding:14px}
+.auth-card .field input:focus{border:1.5px solid var(--md-primary,#012E72);background:#fff}
+.auth-card .hintline{margin-top:6px;font-size:12.5px}
+.pw-field{position:relative}
+.pw-field input{padding-inline-end:54px}
+.pw-eye{position:absolute;inset-inline-end:6px;bottom:5px;width:44px;height:44px;border:0;background:transparent;color:#5A6472;display:grid;place-items:center;border-radius:50%;cursor:pointer;padding:0}
+.pw-eye svg{fill:currentColor}
+.pw-eye.on{color:var(--md-primary,#012E72)}
+.pw-eye:active{background:rgba(1,46,114,.08)}
+.auth-card .btn.primary{min-height:54px;margin-top:2px}
+.auth-foot{font-size:12.5px;color:var(--md-on-surface-variant,#5A6472);text-align:center;margin:12px 0 0}
