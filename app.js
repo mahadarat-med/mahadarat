@@ -280,6 +280,10 @@
             seen[lecture.id] = 1;
             writeStore(viewStoreKey('md_viewed_'), seen);
             lecture.view_count = (Number(lecture.view_count) || 0) + 1;
+            try {
+                var nodes = document.querySelectorAll('[data-lecture="' + lecture.id + '"] .views span:last-child');
+                for (var i = 0; i < nodes.length; i++) nodes[i].textContent = lecture.view_count;
+            } catch (e2) { }
             Promise.resolve(api.recordView(lecture.id)).catch(function () {
                 var q = readStore(viewStoreKey('md_viewq_'), []);
                 if (q.indexOf(lecture.id) === -1) q.push(lecture.id);
@@ -675,6 +679,7 @@
     }
 
     function openSheet(lecture, mode) {
+        if (mode !== 'review') recordView(lecture);
         var t = TYPES[lecture.kind] || TYPES.pdf;
         var saved = isDownloaded(lecture);
         var isMedia = lecture.kind === 'audio' || lecture.kind === 'video';
@@ -728,7 +733,6 @@
         sheetBody.innerHTML = html;
         sheet.hidden = false;
         document.body.style.overflow = 'hidden';
-        if (mode !== 'review') recordView(lecture);
 
     }
 
