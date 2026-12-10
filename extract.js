@@ -263,6 +263,22 @@
         ocrP = null;
     }
 
+    /* صورة من السلايد: نضغطها لعرض صفحة ونحوّلها WebP */
+    async function shrinkBlob(blob) {
+        try {
+            var img = await loadImage(blob);
+            var w = Math.min(PAGE_W, img.width || PAGE_W);
+            var scale = w / (img.width || w);
+            var c = blankCanvas(Math.max(1, Math.round(w)), Math.max(1, Math.round((img.height || w) * scale)));
+            var ctx = c.getContext('2d', { alpha: false });
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, c.width, c.height);
+            ctx.drawImage(img, 0, 0, c.width, c.height);
+            var out = await canvasToBlob(c);
+            return out && out.size < blob.size ? out : blob;
+        } catch (e) { return blob; }
+    }
+
     /* ---------------- PowerPoint (.pptx) ---------------- */
     async function readPptx(file, opts) {
         opts = opts || {};
@@ -271,18 +287,22 @@
         if (!window.MDPptx) throw new Error('قارئ السلايدات ما اتحمّلش.');
         var out = await window.MDPptx.read(file);
         var pages = [], allText = '', visualBytes = 0, textPages = 0, visualPages = 0;
-        out.pages.forEach(function (p) {
+        for (var pi = 0; pi < out.pages.length; pi++) {
+            var p = out.pages[pi];
             var text = core.cleanOcr(core.clean(p.text || ''));
             var rec = { no: p.no, text: text, source: 'text', conf: null, visual: null };
             if (text) textPages++;
             if (p.visual && p.visual.size) {
-                rec.visual = { blob: p.visual, w: 0, h: 0 };
-                visualBytes += p.visual.size;
+                onProgress({ stage: 'visuals', page: pi + 1, pages: out.pages.length });
+                // نضغط الصورة المدمجة زي صور صفحات PDF بالظبط
+                var shrunk = await shrinkBlob(p.visual);
+                rec.visual = { blob: shrunk, w: 0, h: 0 };
+                visualBytes += shrunk.size;
                 visualPages++;
             }
             if (text) allText += text + '\n';
             pages.push(rec);
-        });
+        }
         var q = quality(allText);
         return {
             pages: pages,
