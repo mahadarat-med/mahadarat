@@ -395,6 +395,7 @@
                 '<p class="hintline">حتى لو بتدخل باسم مستخدم، اكتب البريد اللي سجلت بيه الحساب.</p></div>' +
                 (state.authError ? '<p class="form-error">' + esc(state.authError) + '</p>' : '') +
                 '<button class="btn primary block" data-send-reset>ابعت لي الرابط</button>' +
+                '<p class="hintline" style="margin-top:10px;text-align:center">لو الرسالة ما ظهرت، شوف الـSpam.</p>' +
                 '<button class="btn block" data-back-login>رجوع للدخول</button>') +
             '</div>' +
             '</div>';
