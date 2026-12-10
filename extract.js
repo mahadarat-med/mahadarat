@@ -70,7 +70,9 @@
     }
 
     // هل الصفحة فيها رسم/صورة؟ (مش بس نص)
-    function hasVisual(ops, OPS) {
+    // صفحة فيها صورة مدمجة دايماً، أو رسم متجهي كتير، أو رسم بسيط وصفحة شبه فاضية من النص.
+    // إطار/خلفية السلايد بتبقى حوالي ١١ مسار، فمش بنحسبها رسم.
+    function hasVisual(ops, OPS, textLen) {
         var img = 0, path = 0;
         for (var i = 0; i < ops.fnArray.length; i++) {
             var fn = ops.fnArray[i];
@@ -79,7 +81,10 @@
                 fn === OPS.paintImageXObjectRepeat || fn === OPS.paintImageMaskXObjectRepeat) img++;
             else if (fn === OPS.constructPath) path++;
         }
-        return img > 0 || path > 10;
+        if (img > 0) return true;
+        if (path >= 18) return true;
+        if (path >= 8 && textLen < 120) return true;
+        return false;
     }
 
     async function renderPage(page, width) {
@@ -141,7 +146,7 @@
 
             var ops = null;
             try { ops = await page.getOperatorList(); } catch (e) { ops = null; }
-            var visual = ops ? hasVisual(ops, lib.OPS) : false;
+            var visual = ops ? hasVisual(ops, lib.OPS, text.replace(/\s/g, '').length) : false;
 
             var rec = { no: n, text: text, source: 'text', conf: null, visual: null };
 
