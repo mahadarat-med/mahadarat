@@ -486,7 +486,7 @@
             '<div class="field" id="a-pdf-wrap" hidden>' +
             '<label for="a-pdf">نسخة PDF من نفس السلايدات (اختياري)</label>' +
             '<input id="a-pdf" type="file" accept=".pdf,application/pdf">' +
-            '<p class="hintline">لو معاك نسخة PDF من نفس السلايدات، حطها هنا: بتحفظ الجداول والرسومات زي ما هي. في بوربوينت: ملف ← حفظ باسم ← PDF.</p></div>' +
+            '<p class="hintline">في بوربوينت: ملف ← حفظ باسم ← PDF.</p></div>' +
             '<label class="check"><input type="checkbox" id="a-keep"> احفظ الملف الأصلي كمان</label>' +
             '<p class="hintline">بدون الملف الأصلي: بتوفّر مساحة كبيرة، والنص والصور بتشتغل عادي وتتحمّل للجهاز. اللي بتخسره: شكل الدكتور الأصلي بالظبط، ولو النص فيه غلطة (خصوصاً لو مقروء آلياً) تبقى هي النسخة الوحيدة.</p>' +
             '<p class="form-error" id="a-error" hidden></p>' +
