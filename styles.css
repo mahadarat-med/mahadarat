@@ -668,3 +668,7 @@ html.e2e{ --sat:max(env(safe-area-inset-top, 0px), 34px); }
 /* ---------- الحالات ---------- */
 .case-body p{font-size:16px;line-height:1.95;margin:0 0 14px}
 .case-body p:last-child{margin-bottom:0}
+
+/* عناوين ونصوص الحالات: كل فقرة تتّبع لغتها (عربي يمين، إنجليزي شمال) */
+.page-title,.case-body p{unicode-bidi:plaintext}
+.case-body p{text-align:start}
