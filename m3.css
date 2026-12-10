@@ -721,3 +721,22 @@ html.e2e{ --sat:max(env(safe-area-inset-top, 0px), 34px); }
 .prow .pmark svg{fill:currentColor}
 .prow .ptext b{display:block;font-size:14px;color:var(--md-on-surface,#14181F)}
 .prow .ptext small{display:block;font-size:12.5px;line-height:1.65;color:var(--md-on-surface-variant,#5A6472)}
+
+/* ============================================================
+   v49 — الرئيسية: بطاقة الأزرار (الخيار ٣) وشريط سفلي بالخيار ١
+   ============================================================ */
+.section.sec-list .sec-btn{padding:14px 16px;gap:11px;background:#fff;border:0;border-radius:0;border-bottom:1px solid #E4E8F0;min-height:0}
+.section.sec-list .sec-btn:last-child{border-bottom:0}
+.section.sec-list .sec-btn .ico{width:24px;height:24px;background:transparent!important;border-radius:0!important;color:#012E72!important}
+.section.sec-list .sec-btn.cases .ico{color:#02A0B9!important}
+.section.sec-list .sec-btn .t{display:flex;flex-direction:row;align-items:baseline;gap:8px;min-width:0}
+.section.sec-list .sec-btn .t b{font-size:15px;font-weight:600;color:#012E72;line-height:1.2}
+.section.sec-list .sec-btn .t small{margin-right:auto;font-size:11px;color:#6B7280;font-weight:400}
+.section.sec-list .sec-btn .chev{display:none}
+.tabbar{padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.tabbar a{margin:2px;padding:7px 0 6px;border-radius:12px;gap:3px;transition:background .15s ease,color .15s ease}
+.tabbar a[aria-current="page"]{background:#02A0B9;color:#fff}
+.tabbar a[aria-current="page"] .ic{background:transparent}
+.tabbar a[aria-current="page"] svg{color:#fff;fill:#fff}
+.tabbar a[aria-current="page"] span{color:#fff;font-weight:600}
+.tabbar a svg{width:23px;height:23px}
