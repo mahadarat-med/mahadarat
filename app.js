@@ -403,7 +403,7 @@
         subjectsOf().forEach(function (s) {
             out += '<a role="listitem" href="#/s/' + encodeURIComponent(s.name) + '"' +
                 (s.name === active ? ' aria-current="true"' : '') + '>' + esc(s.name) +
-                '<span class="n">' + arNum(state.bySubject[s.name] || 0) + '</span></a>';
+                '<span class="n">' + (state.bySubject[s.name] || 0) + '</span></a>';
         });
         return out + '</div>';
     }
@@ -1125,11 +1125,15 @@
         return false;
     }
 
-    function pageBlock(p) {
-        var head = '<div class="pg-head"><span>صفحة ' + arNum(p.no) + '</span>' +
+    var PAGE_NO_RE = /^\s*(page|صفحة|p\.)\s*[0-9٠-٩]+\s*(of|\/|من|\-|–)\s*[0-9٠-٩]+\s*$/i;
+
+    function pageBlock(p, total) {
+        var head = '<div class="pg-head"><span>صفحة ' + arNum(p.no) + (total ? ' من ' + arNum(total) : '') + '</span>' +
             (p.source === 'ocr' ? '<span class="chip ocr">مقروء آلياً' + (p.conf ? ' · ' + Math.round(p.conf) + '٪' : '') + '</span>' : '') +
             '</div>';
-        var lines = String(p.text || '').split('\n').filter(function (l) { return l.trim(); });
+        var lines = String(p.text || '').split('\n').filter(function (l) {
+            return l.trim() && !PAGE_NO_RE.test(l);   // «Page 1 of 5» مش نص المحاضرة
+        });
         var txt = lines.length
             ? lines.map(function (line, i) {
                 var rtl = /[\u0600-\u06FF]/.test(line);
@@ -1315,7 +1319,7 @@
             body.innerHTML = '<div class="empty"><b>ما في نص محفوظ للمحاضرة دي</b>لو فيها ملف أصلي، افتحه من الورقة.</div>';
             return;
         }
-        body.innerHTML = textStatusNote(lecture, pages) + pages.map(pageBlock).join('') + questionsBlock(pages);
+        body.innerHTML = textStatusNote(lecture, pages) + pages.map(function (pg) { return pageBlock(pg, pages.length); }).join('') + questionsBlock(pages);
         body.scrollTop = 0;
         lazyVisuals(lecture, body, pages);
         if (pageNo) {
