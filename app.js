@@ -2080,7 +2080,7 @@
     var PAGE_NO_RE = /^\s*(page|صفحة|p\.)\s*[0-9٠-٩]+\s*(of|\/|من|\-|–)\s*[0-9٠-٩]+\s*$/i;
 
     function pageBlock(p, total) {
-        var head = '<div class="pg-head"><span>صفحة ' + arNum(p.no) + (total ? ' من ' + arNum(total) : '') + '</span></div>';
+        var head = '<div class="pg-head"><span>صفحة <b class="pgn">' + arNum(p.no) + '</b>' + (total ? ' من ' + arNum(total) : '') + '</span></div>';
         // صفحة فيها رسم أو شكل: بنعرض الصورة نفسها بدل النص
         if (p.visual) {
             return '<section class="pg pg-media" data-page="' + p.no + '">' + head +
@@ -2286,7 +2286,7 @@
         }
         var shown = pages.filter(function (pg) { return pg.visual || String(pg.text || '').trim().length > 0; });
         body.innerHTML = shown.map(function (pg) { return pageBlock(pg, shown.length); }).join('') + questionsBlock(shown);
-        lazyVisuals(lecture, body, pages);
+        lazyVisuals(lecture, body, pages, shown.length);
         prefetchVisuals(lecture, pages);
         body.scrollTop = 0;
         if (pageNo) {
@@ -2300,7 +2300,7 @@
         saveReading(lecture, pageNo || 1, offset || 0);
     }
 
-    function lazyVisuals(lecture, root, pages) {
+    function lazyVisuals(lecture, root, pages, total) {
         var figs = root.querySelectorAll('[data-visual]');
         if (!figs.length) return;
         var byNo = {};
@@ -2315,7 +2315,7 @@
                 readerUrls.push(url);
                 fig.innerHTML = '<img alt="صفحة ' + no + '" src="' + url + '">';
                 var im = fig.querySelector('img');
-                if (im) im.addEventListener('click', function () { openLightbox(url, no); });
+                if (im) im.addEventListener('click', function () { openLightbox(url, no, total); });
             });
         }
         // احتياطي: أي صورة قريبة من الشاشة بتتحمّل مع التمرير، حتى لو المتصفح ما نبّهش
@@ -2342,19 +2342,22 @@
     }
 
     // عرض الصفحة بحجم أكبر: تدفّ عليها بره تختفي
-    function openLightbox(url, no) {
+    function openLightbox(url, no, total) {
         var ov = document.getElementById('md-lightbox');
         if (!ov) {
             ov = document.createElement('div');
             ov.id = 'md-lightbox';
             ov.className = 'lightbox';
-            ov.innerHTML = '<img alt=""><span class="lb-hint">دوس في أي مكان ترجع</span>';
+            ov.innerHTML = '<img alt=""><div class="lb-cap"><span>صفحة <b class="pgn"></b></span></div>' +
+                '<span class="lb-hint">دوس في أي مكان ترجع</span>';
             ov.addEventListener('click', function () { ov.classList.remove('on'); });
             document.body.appendChild(ov);
         }
         var im = ov.querySelector('img');
         im.src = url;
         im.alt = 'صفحة ' + arNum(no);
+        var cap = ov.querySelector('.lb-cap span');
+        cap.innerHTML = 'صفحة <b class="pgn">' + arNum(no) + '</b>' + (total ? ' من ' + arNum(total) : '');
         ov.classList.add('on');
     }
 

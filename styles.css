@@ -711,3 +711,20 @@ html.e2e{ --sat:max(env(safe-area-inset-top, 0px), 34px); }
 .lightbox.on{display:flex}
 .lightbox img{max-width:100%;max-height:100%;object-fit:contain}
 .lightbox .lb-hint{position:absolute;bottom:18px;left:0;right:0;text-align:center;color:rgba(255,255,255,.72);font-size:12px}
+/* رقم الصفحة: واضح وثقيل عشان ما يتقرأش غلط */
+.pg-head .pgn{
+  display:inline-block;min-width:22px;text-align:center;
+  background:#eaf1fb;color:var(--ink);border-radius:7px;
+  padding:1px 6px;margin:0 2px;font-size:14px;font-weight:800;
+  font-family:"IBM Plex Sans Arabic","IBM Plex Sans",system-ui,sans-serif;
+}
+.pg-media .pg-head .pgn{background:#e6f4f1;color:#0b6b61}
+.lightbox .lb-cap{
+  position:absolute;bottom:44px;left:0;right:0;text-align:center;
+  color:#fff;font-size:14px;font-weight:700;
+}
+.lightbox .lb-cap .pgn{
+  display:inline-block;min-width:22px;text-align:center;
+  background:rgba(255,255,255,.16);color:#fff;border-radius:7px;
+  padding:1px 7px;margin:0 2px;font-size:15px;font-weight:800;
+}
