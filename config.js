@@ -23,9 +23,9 @@ window.APP_CONFIG = {
     // ٥) السنوات والمواد — عدّلها زي ما كليتك بتمشي
     YEARS: [],
     SUBJECTS: [
+        { name: 'الجراحة العامة', en: 'General Surgery', short: 'ج', icon: '\uE131' },
         { name: 'الباطنية', en: 'Internal Medicine', short: 'ب', icon: '\uF805' },
-        { name: 'الأطفال', en: 'Pediatrics', short: 'ط', icon: '\uEB41' },
-        { name: 'النساء والتوليد', en: 'Obstetrics and Gynaecology', short: 'ن', icon: '\uF5F1' },
-        { name: 'الجراحة العامة', en: 'General Surgery', short: 'ج', icon: '\uE131' }
+        { name: 'النساء والتوليد', en: 'Obstetrics and gynecology', short: 'ن', icon: '\uF5F1' },
+        { name: 'الأطفال', en: 'Pediatric', short: 'ط', icon: '\uEB41' }
     ]
 };
