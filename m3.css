@@ -681,8 +681,8 @@ html.e2e{ --sat:max(env(safe-area-inset-top, 0px), 34px); }
 .auth-card .field input:focus{border:1.5px solid var(--md-primary,#012E72);background:#fff}
 .auth-card .hintline{margin-top:6px;font-size:12.5px}
 .pw-field{position:relative}
-.pw-field input{padding-inline-end:54px}
-.pw-eye{position:absolute;inset-inline-end:6px;bottom:5px;width:44px;height:44px;border:0;background:transparent;color:#5A6472;display:grid;place-items:center;border-radius:50%;cursor:pointer;padding:0}
+.auth-card .pw-field input{padding-inline-end:54px}
+.pw-eye{position:absolute;right:6px;left:auto;bottom:5px;width:44px;height:44px;border:0;background:transparent;color:#5A6472;display:grid;place-items:center;border-radius:50%;cursor:pointer;padding:0}
 .pw-eye svg{fill:currentColor}
 .pw-eye.on{color:var(--md-primary,#012E72)}
 .pw-eye:active{background:rgba(1,46,114,.08)}
