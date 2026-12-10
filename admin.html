@@ -46,7 +46,7 @@
       <input id="f-title" placeholder="مثال: الالتهاب: الأنواع والمراحل">
     </div>
     <div class="field">
-      <label for="f-doctor">اسم الدكتور</label>
+      <label for="f-doctor">اسم الدكتور (اختياري)</label>
       <input id="f-doctor" placeholder="د. ...">
     </div>
     <div class="row2">
@@ -167,7 +167,7 @@
   el('add-btn').addEventListener('click', function () {
     var title = el('f-title').value.trim();
     var doctor = el('f-doctor').value.trim();
-    if (!title || !doctor) { alert('اكتب عنوان المحاضرة واسم الدكتور.'); return; }
+    if (!title) { alert('اكتب عنوان المحاضرة.'); return; }
     var type = el('f-type').value;
     var date = el('f-date').value || new Date().toISOString().slice(0, 10);
     var id = (slug(title) || 'lecture') + '-' + date.replace(/-/g, '');
