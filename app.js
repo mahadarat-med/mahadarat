@@ -171,12 +171,35 @@
         return location.origin + '/__file/' + lecture.id;
     }
 
+    // رقم إصدار كاش المحتوى: أي تغيير في شكل أو معنى المخزّن لازم يزيد الرقم ده،
+    // عشان أي محاضرة محفوظة بنسخة قديمة تتجاهل وتتجاب من جديد.
+    var TEXT_VER = 3;
+
     function textKeyFor(lecture) {
-        return location.origin + '/__text/' + lecture.id;
+        return location.origin + '/__text' + TEXT_VER + '/' + lecture.id;
     }
 
     function visualKeyFor(lecture, no) {
-        return location.origin + '/__visual/' + lecture.id + '/' + no;
+        return location.origin + '/__visual' + TEXT_VER + '/' + lecture.id + '/' + no;
+    }
+
+    // بصمة محتوى المحاضرة: بتتغيّر في الداتابيز كل مرة صفحات المحاضرة تتغيّر
+    function stampOf(lecture) {
+        if (!lecture) return '';
+        if (lecture.pages_version) return String(lecture.pages_version);
+        return [lecture.text_pages || 0, lecture.visual_pages || 0, lecture.text_chars || 0].join('/');
+    }
+
+    // صف من الداتابيز -> صفحة في القارئ. النوع الافتراضي نص، والصورة بس لما النوع image.
+    function pageFromRow(r) {
+        if (!r) return null;
+        var no = Number(r.page_no != null ? r.page_no : r.no);
+        if (!no) return null;
+        var src = String(r.source || 'text').toLowerCase();
+        var text = String(r.text || '');
+        var visual = (src === 'image') ? (r.visual_path || r.visual || null) : null;
+        if (!visual && !text.trim()) return null;
+        return { no: no, text: text, source: src, visual: visual };
     }
 
     function isDownloaded(lecture) {
@@ -249,28 +272,44 @@
             var cache = await caches.open(FILES_CACHE);
             var keys = await cache.keys();
             var ids = new Set();
+            var stale = [];
             keys.forEach(function (r) {
-                var m = r.url.match(/\/__text\/([0-9a-f-]{36})/i);
-                if (m) ids.add(m[1]);
+                var m = r.url.match(new RegExp('/__text' + TEXT_VER + '/([0-9a-f-]{36})', 'i'));
+                if (m) { ids.add(m[1]); return; }
+                // مخزّن من نسخة قديمة: بنشيله عشان ما يتقدّمش لمحاضرة بصفحات قديمة
+                if (/\/__(text|visual)\//i.test(r.url)) stale.push(r);
             });
             state.saved = ids;
+            for (var i = 0; i < stale.length; i++) { try { await cache.delete(stale[i]); } catch (e) { } }
         } catch (e) { /* التخزين مقفول */ }
     }
 
     // نص المحاضرة: من الكاش لو محفوظ، وإلا من الداتابيز وبيتحفظ على الجهاز
     async function getPages(lecture) {
+        var stamp = stampOf(lecture);
+        var cached = null;
         try {
             var cache = await caches.open(FILES_CACHE);
             var hit = await cache.match(textKeyFor(lecture));
-            if (hit) return await hit.json();
+            if (hit) {
+                var payload = await hit.json();
+                if (payload && payload.v === TEXT_VER && Array.isArray(payload.pages)) {
+                    cached = payload.pages.map(pageFromRow).filter(Boolean);
+                    if (payload.stamp && payload.stamp === stamp) return cached;   // نفس المحتوى
+                }
+            }
         } catch (e) { }
-        var rows = await api.getPages(lecture.id);
-        var pages = (rows || []).map(function (r) {
-            return { no: r.page_no, text: r.text, source: r.source, conf: r.ocr_conf, visual: r.visual_path };
-        });
+        var rows;
+        try {
+            rows = await api.getPages(lecture.id);
+        } catch (e) {
+            if (cached) return cached;      // بدون إنترنت: بنستخدم اللي على الجهاز
+            throw e;
+        }
+        var pages = (rows || []).map(pageFromRow).filter(Boolean);
         try {
             var c2 = await caches.open(FILES_CACHE);
-            await c2.put(textKeyFor(lecture), new Response(JSON.stringify(pages), {
+            await c2.put(textKeyFor(lecture), new Response(JSON.stringify({ v: TEXT_VER, stamp: stamp, pages: pages }), {
                 headers: { 'Content-Type': 'application/json' }
             }));
             state.saved.add(lecture.id);
@@ -2079,6 +2118,27 @@
 
     var PAGE_NO_RE = /^\s*(page|صفحة|p\.)\s*[0-9٠-٩]+\s*(of|\/|من|\-|–)\s*[0-9٠-٩]+\s*$/i;
 
+    function textBody(p) {
+        var lines = String(p.text || '').split('\n').filter(function (l) {
+            return l.trim() && !PAGE_NO_RE.test(l);   // «Page 1 of 5» مش نص المحاضرة
+        });
+        if (!lines.length) return '<p class="muted small">ما في نص في الصفحة دي.</p>';
+        return lines.map(function (line, i) {
+            var rtl = /[\u0600-\u06FF]/.test(line);
+            var isH = looksHeading(line, lines[i + 1], lines[i - 1]);
+            return '<p dir="' + (rtl ? 'rtl' : 'ltr') + '"' + (isH ? ' class="h"' : '') + '>' + esc(line) + '</p>';
+        }).join('');
+    }
+
+    // إعادة ترقيم الكروت بعد ما يتشال كارت، عشان الإجمالي يفضل صح
+    function retotal(root) {
+        var cards = root.querySelectorAll('.pg[data-page]');
+        for (var i = 0; i < cards.length; i++) {
+            var sp = cards[i].querySelector('.pg-head span');
+            if (sp) sp.innerHTML = 'صفحة <b class="pgn">' + cards[i].getAttribute('data-page') + '</b> من ' + cards.length;
+        }
+    }
+
     function pageBlock(p, total) {
         var head = '<div class="pg-head"><span>صفحة <b class="pgn">' + p.no + '</b>' + (total ? ' من ' + total : '') + '</span></div>';
         // صفحة فيها رسم أو شكل: بنعرض الصورة نفسها بدل النص
@@ -2086,17 +2146,7 @@
             return '<section class="pg pg-media" data-page="' + p.no + '">' + head +
                 '<div class="pg-visual" data-visual="' + p.no + '"><div class="ph">بتتحمّل…</div></div></section>';
         }
-        var lines = String(p.text || '').split('\n').filter(function (l) {
-            return l.trim() && !PAGE_NO_RE.test(l);   // «Page 1 of 5» مش نص المحاضرة
-        });
-        var txt = lines.length
-            ? lines.map(function (line, i) {
-                var rtl = /[\u0600-\u06FF]/.test(line);
-                var isH = looksHeading(line, lines[i + 1], lines[i - 1]);
-                return '<p dir="' + (rtl ? 'rtl' : 'ltr') + '"' + (isH ? ' class="h"' : '') + '>' + esc(line) + '</p>';
-            }).join('')
-            : '<p class="muted small">ما في نص في الصفحة دي.</p>';
-        return '<section class="pg" data-page="' + p.no + '">' + head + '<div class="pg-text">' + txt + '</div></section>';
+        return '<section class="pg" data-page="' + p.no + '">' + head + '<div class="pg-text">' + textBody(p) + '</div></section>';
     }
 
     /* ---------- أسئلة مرشحة من نص المحاضرة نفسه ---------- */
@@ -2310,7 +2360,22 @@
             fig.setAttribute('data-done', '1');
             var no = Number(fig.getAttribute('data-visual'));
             getVisual(lecture, byNo[no]).then(function (blob) {
-                if (!blob) { fig.innerHTML = '<div class="ph">الصورة ما موجودة</div>'; return; }
+                if (!blob) {
+                    // الصورة ما جات: بنعرض نص الصفحة لو موجود، وإلا بنشيل الكارت خالص
+                    var pg = byNo[no] || {};
+                    var card = fig.closest ? fig.closest('.pg') : null;
+                    var txt = String(pg.text || '').trim();
+                    if (txt) {
+                        fig.innerHTML = '<div class="pg-text">' + textBody(pg) + '</div>';
+                        fig.removeAttribute('data-visual');
+                    } else if (card && card.parentNode) {
+                        card.parentNode.removeChild(card);
+                        retotal(root);
+                    } else {
+                        fig.innerHTML = '';
+                    }
+                    return;
+                }
                 var url = URL.createObjectURL(blob);
                 readerUrls.push(url);
                 fig.innerHTML = '<img alt="صفحة ' + no + '" src="' + url + '">';
