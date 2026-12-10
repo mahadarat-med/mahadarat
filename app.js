@@ -1484,7 +1484,8 @@
         if (parts[0] === 'add') wireAddForm();
         if (parts[0] === 'notify') paintPushState();
         if (parts[0] === 'review' && api.isAdmin) paintReach();
-        if (fabEl) fabEl.hidden = (parts[0] === 'add');
+        /* الزر العائم اتشال: بيغطي كروت المحاضرات. الإضافة من تبويب «أضف» في الشريط السفلي */
+        if (fabEl) fabEl.hidden = true;
 
         var routeKey = location.hash + (state.q ? '|q' : '');
         if (routeKey !== state._routeKey) {
