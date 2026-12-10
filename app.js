@@ -1001,15 +1001,22 @@
     }
 
     // سطر شكله عنوان؟ (قصير، مش جملة كاملة، أو مرقّم)
-    function looksHeading(line, next) {
+    var BULLET_RE = /^\s*[•\-–*❖●▪]\s+/;
+    var NUM_RE = /^\s*([0-9٠-٩]+|[IVXivx]+)[.)\-–]\s*\S/;
+
+    function looksHeading(line, next, prev) {
         var t = String(line || '').trim();
         if (!t || t.length > 80) return false;
-        if (/[.،,;]$/.test(t)) return false;
-        if (/^([0-9٠-٩]+|[أ-ي]|[IVXivx]+)[.)\-–]\s*\S/.test(t) && t.length < 62) return true;
-        if (/^[•\-*–]\s+/.test(t) && t.length < 62) return true;
+        if (BULLET_RE.test(t)) return false;                 // سطر في قائمة، مش عنوان
+        if (/[.،,;]$/.test(t)) return false;                  // جملة كاملة
+        if (NUM_RE.test(t)) {                                 // مرقّم: عنوان لو قبله مش مرقّم
+            if (t.length > 62) return false;
+            if (/:$/.test(t)) return true;
+            return !(prev && NUM_RE.test(String(prev).trim()));
+        }
         if (/:$/.test(t) && t.length < 62) return true;
         if (/^[A-Z][A-Z\s&:()\/-]{3,}$/.test(t) && t.length < 62) return true;
-        if (t.length < 46 && next && String(next).trim().length > t.length * 1.7) return true;
+        if (t.length < 46 && next && String(next).trim().length > t.length * 1.9) return true;
         return false;
     }
 
@@ -1021,7 +1028,7 @@
         var txt = lines.length
             ? lines.map(function (line, i) {
                 var rtl = /[\u0600-\u06FF]/.test(line);
-                var isH = looksHeading(line, lines[i + 1]);
+                var isH = looksHeading(line, lines[i + 1], lines[i - 1]);
                 return '<p dir="' + (rtl ? 'rtl' : 'ltr') + '"' + (isH ? ' class="h"' : '') + '>' + esc(line) + '</p>';
             }).join('')
             : '<p class="muted small">ما في نص في الصفحة دي.</p>';
@@ -1074,7 +1081,7 @@
             var group = [];
             function flush() {
                 if (group.length >= 3) {
-                    push(heading ? ('اذكر النقاط اللي تحت «' + heading + '»') : ('اذكر ' + arNum(group.length) + ' نقط من صفحة ' + arNum(p.no)),
+                    push(heading ? ('اذكر النقاط اللي تحت عنوان ' + heading) : ('اذكر ' + arNum(group.length) + ' نقط من صفحة ' + arNum(p.no)),
                         group.join(' · '), p.no);
                 }
                 group = [];

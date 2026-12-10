@@ -161,7 +161,7 @@
         var lines = String(text || '').split('\n');
         var out = [];
         for (var i = 0; i < lines.length; i++) {
-            var l = lines[i].replace(/\s+$/, '');
+            var l = lines[i].replace(BULLETS, '•').replace(/^\s*[•*\-–]\s*/, '• ').replace(/\s+$/, '');
             var letters = (l.match(/[\u0600-\u06FF A-Za-z0-9]/g) || []).length;
             var solid = l.replace(/\s/g, '').length;
             if (solid && letters / solid < 0.55) continue;
@@ -172,8 +172,17 @@
         return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
     }
 
+    var BULLETS = /[\u2756\u2757\u2762\u2763\u2764\u2023\u25AA\u25AB\u25CF\u25CB\u25A0\u25A1\u27A2\u27A4\u27A6\u2794\u279C\u00B7\u2022\u25E6\u2043]/g;
+
+    function tidyBullets(s) {
+        return String(s || '')
+            .replace(BULLETS, '•')
+            .replace(/^\s*[•*\-–]\s*/gm, '• ')
+            .replace(/\s+$/gm, '');
+    }
+
     function clean(s) {
-        return String(s || '').replace(BIDI, '').replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').replace(/[ \t]+$/gm, '').trim();
+        return tidyBullets(String(s || '').replace(BIDI, '').replace(/\r\n?/g, '\n')).replace(/\n{3,}/g, '\n\n').replace(/[ \t]+$/gm, '').trim();
     }
 
     return {
