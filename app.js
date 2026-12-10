@@ -2398,7 +2398,7 @@
                 return '<details class="q" data-q="' + i + '"><summary><span class="qn">' + arNum(i + 1) + '</span>' +
                     '<span class="qtext" dir="ltr">' + esc(x.question) + '</span></summary>' +
                     '<div class="qa">' + opts + '<p class="qans" dir="ltr">' + esc(x.answer) + '</p>' +
-                    '<button type="button" class="q-page" data-goto="' + x.page_no + '">صفحة ' + arNum(x.page_no) + '</button>' +
+                    '<button type="button" class="q-page" data-goto="' + x.page_no + '">صفحة ' + x.page_no + '</button>' +
                     '</div></details>';
             }).join('') + '</section>';
     }
