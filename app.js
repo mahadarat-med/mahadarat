@@ -605,7 +605,7 @@
             return norm([l.title, l.doctor, l.subject, subjectMeta(l.subject).en, (TYPES[l.kind] || {}).label].join(' ')).indexOf(q) !== -1;
         });
         var byId = {};
-        state.lectures.forEach(function (l) { byId[l.id] = l; });
+        state.lectures.concat(state.mine, state.queue).forEach(function (l) { byId[l.id] = l; });
         var hits = (state.textHits || []).filter(function (h) { return byId[h.lecture_id]; });
         var hitHtml = hits.map(function (h) {
             var l = byId[h.lecture_id];
