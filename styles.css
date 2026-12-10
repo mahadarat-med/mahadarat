@@ -695,3 +695,8 @@ html.e2e{ --sat:max(env(safe-area-inset-top, 0px), 34px); }
 .ptr.busy .ptr-dot{width:12px;height:12px;background:none;border:2px solid #CFE8E5;border-top-color:#0F9B8E;animation:ptrspin .7s linear infinite}
 @keyframes ptrspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion: reduce){.ptr{transition:none}.ptr.busy .ptr-dot{animation:none}}
+
+/* v91 — علامة «محفوظة» للمحاضرات اللي بتفتح بدون إنترنت */
+.off-badge{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:999px;
+  background:#E6F6F4;color:#0F9B8E;flex:0 0 auto;margin-inline-start:6px}
+.row .off-badge svg{display:block}

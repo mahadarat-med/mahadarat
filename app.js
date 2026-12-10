@@ -68,7 +68,8 @@
         cachedList: false,
         textHits: [],
         byYear: {},
-        bySubject: {}
+        bySubject: {},
+        saved: new Set(),
     };
 
     var app = document.getElementById('app');
@@ -226,6 +227,21 @@
         } catch (e) { /* التخزين مقفول */ }
     }
 
+    /* المحاضرات اللي نصها محفوظ على الجهاز — للعلامة الصغيرة في القائمة */
+    async function refreshSavedText() {
+        if (!('caches' in window)) return;
+        try {
+            var cache = await caches.open(FILES_CACHE);
+            var keys = await cache.keys();
+            var ids = new Set();
+            keys.forEach(function (r) {
+                var m = r.url.match(/\/__text\/([0-9a-f-]{36})/i);
+                if (m) ids.add(m[1]);
+            });
+            state.saved = ids;
+        } catch (e) { /* التخزين مقفول */ }
+    }
+
     // نص المحاضرة: من الكاش لو محفوظ، وإلا من الداتابيز وبيتحفظ على الجهاز
     async function getPages(lecture) {
         try {
@@ -242,6 +258,7 @@
             await c2.put(textKeyFor(lecture), new Response(JSON.stringify(pages), {
                 headers: { 'Content-Type': 'application/json' }
             }));
+            state.saved.add(lecture.id);
         } catch (e) { }
         return pages;
     }
@@ -578,7 +595,12 @@
             '<span class="badge ' + t.cls + '">' + t.label + '</span>' +
             '<span class="t"><b>' + esc(lecture.title) + '</b><small>' + esc(meta) + '</small>' +
             ((opts && opts.hideUploader) || uploaderHidden(lecture) ? '' : '<small class="byline">أضافها: ' + esc(state.profiles[lecture.submitted_by] || 'عضو') + '</small>') +
-            statusBadge(lecture) + '</span>' + viewsBadge(lecture) + favButton(lecture.id) + action + '</button>';
+            statusBadge(lecture) + '</span>' +
+            (state.saved && state.saved.has(lecture.id)
+                ? '<span class="off-badge" title="محفوظة — بتفتح بدون إنترنت" aria-label="محفوظة — بتفتح بدون إنترنت">' +
+                  '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 20h14"/></svg></span>'
+                : '') +
+            viewsBadge(lecture) + favButton(lecture.id) + action + '</button>';
     }
 
     function subjectChips(active) {
@@ -2209,7 +2231,10 @@
         try {
             pages = await getPages(lecture);
         } catch (e) {
-            body.innerHTML = '<div class="empty"><b>ما قدرنا نجيب النص</b>' + esc(e.message || 'الشبكة قطعت') + '</div>';
+            var off = (typeof navigator !== 'undefined' && navigator.onLine === false);
+            body.innerHTML = off
+                ? '<div class="empty"><b>المحاضرة دي ما محفوظة على جهازك</b>وصّل النت مرة واحدة وافتحها، وبعدها بتفتح بدون إنترنت. المحاضرات اللي عليها علامة ✓ محفوظة وجاهزة.</div>'
+                : '<div class="empty"><b>ما قدرنا نجيب النص</b>' + esc(e.message || 'الشبكة قطعت') + '</div>';
             return;
         }
         var readable = pages.filter(function (p) { return String(p.text || '').trim().length > 0; });
@@ -2863,6 +2888,7 @@
             try { await api.loadProfile(); } catch (e) { /* نكمّل بالبيانات اللي معانا */ }
             await loadAll();
         }
+        await refreshSavedText();
         render();
         setupPullRefresh();
         flushViews();
