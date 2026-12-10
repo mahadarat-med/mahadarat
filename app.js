@@ -2763,6 +2763,93 @@
         }
     }
 
+    /* ------------------------- السحب للتحديث (v88) ------------------------- */
+    function ptrEl() { return document.getElementById('ptr'); }
+    function ptrLabel(t) { var l = document.getElementById('ptr-label'); if (l) l.textContent = t; }
+
+    /* الصفحات اللي فيها قوائم: الرئيسية، المواد، مادة، المفضلة، طلباتي */
+    function ptrAllowed() {
+        var parts = parseRoute();
+        if (!parts.length) return true;
+        return ['browse', 's', 'favorites', 'mine'].indexOf(parts[0]) !== -1;
+    }
+
+    var ptrBusy = false;
+
+    async function pullRefresh() {
+        if (ptrBusy) return;
+        ptrBusy = true;
+        var el = ptrEl();
+        if (el) { el.classList.add('on', 'busy'); el.style.transform = ''; }
+        ptrLabel('بنحدّث…');
+        var started = Date.now();
+        try {
+            var list = (await api.listApproved()) || [];   /* طلب واحد: قائمة المحاضرات */
+            state.lectures = list;
+            cacheList(list);
+            if (!parseRoute().length) {                    /* الرئيسية: عدّاد الحالات كمان */
+                try { state.cases = (await api.listCases()) || []; } catch (e) { }
+            }
+            render();
+            ptrLabel('اتحدّث');
+        } catch (e) {
+            ptrLabel('ما قدرنا نحدّث');
+            toast('ما قدرنا نحدّث. جرّب تاني.');
+        }
+        var left = Math.max(0, 650 - (Date.now() - started));
+        setTimeout(function () {
+            if (el) { el.classList.remove('on', 'busy'); el.style.transform = ''; }
+            ptrLabel('اسحب للتحديث');
+            ptrBusy = false;
+        }, left);
+    }
+
+    function setupPullRefresh() {
+        var startY = 0, pulling = false, armed = false;
+        function atTop() {
+            return (window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0) <= 0;
+        }
+        function hide() {
+            var el = ptrEl();
+            if (el && !ptrBusy) { el.classList.remove('on'); el.style.transform = ''; }
+        }
+        document.addEventListener('touchstart', function (e) {
+            if (ptrBusy || e.touches.length !== 1) return;
+            if (!api.isSignedIn || !ptrAllowed() || !atTop()) return;
+            var readerEl = document.getElementById('reader');
+            if (readerEl && !readerEl.hidden) return;
+            if (sheet && !sheet.hidden) return;
+            startY = e.touches[0].clientY;
+            pulling = true; armed = false;
+        }, { passive: true });
+
+        document.addEventListener('touchmove', function (e) {
+            if (!pulling) return;
+            var dy = e.touches[0].clientY - startY;
+            if (dy <= 0 || !atTop()) { pulling = false; hide(); return; }
+            e.preventDefault();                    /* بنمسك السحب بس وقت السحب من فوق، التمرير العادي ما بيتأثرش */
+            var el = ptrEl();
+            var h = Math.min(dy * 0.55, 74);
+            if (el) {
+                el.classList.add('on');
+                el.style.transform = 'translate(-50%,' + Math.round(12 + h) + 'px)';
+            }
+            armed = dy > 72;
+            ptrLabel(armed ? 'سيب عشان تحدّث' : 'اسحب للتحديث');
+        }, { passive: false });
+
+        document.addEventListener('touchend', function () {
+            if (!pulling) return;
+            pulling = false;
+            if (armed) { armed = false; pullRefresh(); }
+            else { hide(); ptrLabel('اسحب للتحديث'); }
+        }, { passive: true });
+
+        document.addEventListener('touchcancel', function () {
+            pulling = false; armed = false; hide(); ptrLabel('اسحب للتحديث');
+        }, { passive: true });
+    }
+
     async function boot() {
         detectEdgeToEdge();
         updateNet();
@@ -2773,6 +2860,7 @@
             await loadAll();
         }
         render();
+        setupPullRefresh();
         flushViews();
         hideSplash();
         if ('serviceWorker' in navigator) {

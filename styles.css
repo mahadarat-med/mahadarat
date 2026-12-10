@@ -684,3 +684,14 @@ html.e2e{ --sat:max(env(safe-area-inset-top, 0px), 34px); }
 .sec-list .sec-btn .t small{margin-right:auto;font-size:11px;color:#6B7280;font-weight:400}
 .sec-list .sec-btn .chev{display:none}
 .sec-list .sec-btn:active{background:#F5F7FB}
+
+
+/* v88 — السحب للتحديث */
+.ptr{position:fixed;top:0;left:50%;transform:translate(-50%,-60px);z-index:80;display:flex;align-items:center;gap:8px;
+  background:#fff;border:1px solid #E4E8F0;border-radius:999px;padding:8px 14px;font-size:12px;color:#012E72;
+  box-shadow:0 6px 18px rgba(1,46,114,.12);transition:transform .18s ease;pointer-events:none;font-family:inherit}
+.ptr.on{transform:translate(-50%,14px)}
+.ptr-dot{width:10px;height:10px;border-radius:50%;background:#0F9B8E;display:block;flex:0 0 auto}
+.ptr.busy .ptr-dot{width:12px;height:12px;background:none;border:2px solid #CFE8E5;border-top-color:#0F9B8E;animation:ptrspin .7s linear infinite}
+@keyframes ptrspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.ptr{transition:none}.ptr.busy .ptr-dot{animation:none}}
