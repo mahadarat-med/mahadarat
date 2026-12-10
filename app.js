@@ -1826,13 +1826,17 @@
 
     /* ------------------------- التشغيل ------------------------- */
 
+    var SPLASH_AT = Date.now();          // شاشة البداية تفضل ظاهرة شوية بدل ما ترمش
     function hideSplash() {
         var el = document.getElementById('splash');
         if (!el) return;
-        requestAnimationFrame(function () {
-            el.classList.add('gone');
-            setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 450);
-        });
+        var wait = Math.max(0, 750 - (Date.now() - SPLASH_AT));
+        setTimeout(function () {
+            requestAnimationFrame(function () {
+                el.classList.add('gone');
+                setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 450);
+            });
+        }, wait);
     }
 
     async function boot() {
