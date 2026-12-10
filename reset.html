@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تحديث المكتبة</title>
+<style>
+  html,body{margin:0;height:100%;background:#012E72;color:#fff;
+    font-family:Tahoma,Arial,sans-serif;display:grid;place-items:center;padding:24px}
+  .box{max-width:340px;text-align:center}
+  h1{font-size:20px;margin:0 0 10px}
+  p{font-size:15px;line-height:1.9;margin:0;color:#D6E2F5}
+  .sp{width:28px;height:28px;margin:0 auto 18px;border-radius:50%;
+    border:3px solid rgba(255,255,255,.25);border-top-color:#fff;animation:r 1s linear infinite}
+  @keyframes r{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="sp" aria-hidden="true"></div>
+  <h1>بنحدّث المكتبة…</h1>
+  <p id="s">بنشيل النسخة القديمة من الجهاز.</p>
+</div>
+<script>
+/* صفحة تنظيف: بتشيل عامل الخدمة وكاش التطبيق، وبتسيب ملفات المحاضرات المحفوظة.
+   الغرض إن أي جهاز عالق على نسخة قديمة يفتح الرابط دا مرة واحدة وخلاص. */
+(async function () {
+  var s = document.getElementById('s');
+  try {
+    if ('serviceWorker' in navigator) {
+      var regs = await navigator.serviceWorker.getRegistrations();
+      for (var i = 0; i < regs.length; i++) { await regs[i].unregister(); }
+    }
+    if (window.caches) {
+      var keys = await caches.keys();
+      for (var j = 0; j < keys.length; j++) {
+        if (keys[j].indexOf('lecture-shell-') === 0) { await caches.delete(keys[j]); }
+      }
+    }
+    s.textContent = 'تم. بنفتح المكتبة من جديد…';
+  } catch (e) {
+    s.textContent = 'بنفتح المكتبة…';
+  }
+  setTimeout(function () { location.replace('./?fresh=' + Date.now()); }, 1400);
+})();
+</script>
+</body>
+</html>
