@@ -628,3 +628,9 @@ main.page-in{animation:md-page-in var(--md-dur-med) var(--md-ease)}
    ============================================================ */
 :root{ --sat:env(safe-area-inset-top, 0px); --sab:env(safe-area-inset-bottom, 0px); }
 html.e2e{ --sat:max(env(safe-area-inset-top, 0px), 34px); }
+
+/* زر اختيار الملف بالعربي بدل النص الإنجليزي الافتراضي */
+.file-in{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.file-btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:14px;border:1.5px dashed rgba(1,46,114,.35);background:rgba(1,46,114,.05);color:#012E72;font-weight:700;font-size:15px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.file-btn svg{width:20px;height:20px;fill:currentColor;flex:0 0 auto}
+.file-btn:active{background:rgba(1,46,114,.1)}

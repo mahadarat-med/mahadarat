@@ -504,7 +504,9 @@
             '<option value="image">صورة / تصوير موبايل</option>' +
             '<option value="audio">تسجيل صوتي</option><option value="video">فيديو</option></select></div>' +
             '</div>' +
-            '<div class="field"><label for="a-file">الملف</label><input id="a-file" type="file" accept=".pdf,application/pdf,image/*,.mp3,.m4a,.mp4,.ppt,.pptx,.doc,.docx">' +
+            '<div class="field"><label for="a-file">الملف</label>' +
+            '<input id="a-file" class="file-in" type="file" accept=".pdf,application/pdf,image/*,.mp3,.m4a,.mp4,.ppt,.pptx,.doc,.docx">' +
+            '<label class="file-btn" for="a-file" id="a-file-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z"/></svg> اختر ملف من الجهاز</label>' +
             '<p class="hintline" id="a-file-hint">PDF أو صورة أو PowerPoint (pptx). بنقرا النص والصور على جهازك، والملف نفسه ما بيتحفظش.</p></div>' +
             '<div class="field" id="a-pdf-wrap" hidden>' +
             '<label for="a-pdf">نسخة PDF من نفس السلايدات (اختياري)</label>' +
@@ -852,6 +854,8 @@
         if (fileEl) fileEl.addEventListener('change', function () {
             var f = fileEl.files && fileEl.files[0];
             if (!f) return;
+            var fb = document.getElementById('a-file-btn');
+            if (fb) fb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg> بدّل الملف';
             hint.textContent = f.name + ' · ' + fmtSize(f.size);
             var kind = guessKind(f);
             if (kindEl) kindEl.value = kind;
