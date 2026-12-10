@@ -827,7 +827,7 @@ main#app{
 .tabbar a .ic{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:transparent}
 .tabbar a .ic svg{width:20px;height:20px;color:#fff;fill:#fff}
 .tabbar a[data-tab="home"] .ic{background:#101A3D!important}
-.tabbar a[data-tab="browse"] .ic{background:#4C6EF5!important}
+.tabbar a[data-tab="favorites"] .ic{background:#DD6B8A!important}
 .tabbar a[data-tab="add"] .ic{background:#0A8FA3!important}
 .tabbar a[data-tab="review"] .ic,.tabbar a[data-tab="mine"] .ic{background:#F5A623!important}
 .tabbar a[data-tab="account"] .ic{background:#8E6BF0!important}
