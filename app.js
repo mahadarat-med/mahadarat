@@ -3,6 +3,27 @@
     'use strict';
 
     var CFG = window.APP_CONFIG || {};
+
+    /* أندرويد 15 مع targetSdk 35 بيمدّ نافذة التطبيق تحت شريط الحالة،
+       وبعض إصدارات كروم ما بتبعتش قياس الشريط للصفحة (env بيرجع صفر).
+       هنا بنكتشف الحالة دي ونفعّل احتياطي بمقاس شريط الحالة في CSS. */
+    function detectEdgeToEdge() {
+        try {
+            var mq = window.matchMedia;
+            if (!mq) return;
+            var standalone = mq('(display-mode: standalone)').matches ||
+                mq('(display-mode: fullscreen)').matches ||
+                mq('(display-mode: minimal-ui)').matches;
+            if (!standalone) return;
+            var ua = navigator.userAgentData;
+            if (!ua || ua.platform !== 'Android' || !ua.getHighEntropyValues) return;
+            ua.getHighEntropyValues(['platformVersion']).then(function (v) {
+                var major = parseInt(String(v.platformVersion || '0').split('.')[0], 10) || 0;
+                if (major >= 15) document.documentElement.classList.add('e2e');
+            }).catch(function () { });
+        } catch (e) { }
+    }
+    detectEdgeToEdge();
     var TYPES = {
         pdf: { label: 'PDF', cls: 'pdf' },
         slides: { label: 'سلايدات', cls: 'slides' },
@@ -1840,6 +1861,7 @@
     }
 
     async function boot() {
+        detectEdgeToEdge();
         updateNet();
         if (api.mode === 'unconfigured') { render(); return; }
         if (api.isSignedIn) {

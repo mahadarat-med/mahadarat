@@ -123,13 +123,14 @@ body{
 .net-bar{
   background:var(--md-tertiary-container);color:var(--md-on-tertiary-container);
   font-size:12.5px;font-weight:600;padding:8px 12px;
+  padding-top:calc(8px + var(--sat));
 }
 .top{
   position:sticky;top:0;z-index:30;
   background:var(--md-surface);
   border-bottom:1px solid transparent;
   padding:10px 14px 12px;
-  padding-top:calc(10px + env(safe-area-inset-top));
+  padding-top:calc(10px + var(--sat));
   box-shadow:none;
   transition:background-color var(--md-dur-med) var(--md-ease),
              box-shadow var(--md-dur-med) var(--md-ease),
@@ -186,7 +187,7 @@ body{
 /* ============================================================
    الجسم والبطاقات
    ============================================================ */
-main{padding:16px 14px calc(184px + env(safe-area-inset-bottom))}
+main{padding:16px 14px calc(184px + var(--sab))}
 
 .notice{
   display:flex;gap:10px;align-items:flex-start;
@@ -328,7 +329,7 @@ main{padding:16px 14px calc(184px + env(safe-area-inset-bottom))}
   display:grid;grid-auto-flow:column;grid-auto-columns:1fr;
   background:var(--md-surface-container);
   border-top:1px solid transparent;box-shadow:none;
-  padding:8px 4px calc(8px + env(safe-area-inset-bottom));
+  padding:8px 4px calc(8px + var(--sab));
   transition:box-shadow var(--md-dur-med) var(--md-ease);
 }
 .tabbar.scrolled{box-shadow:var(--md-elev-2)}
@@ -355,7 +356,7 @@ main{padding:16px 14px calc(184px + env(safe-area-inset-bottom))}
    ============================================================ */
 .fab{
   position:fixed;z-index:45;
-  inset-inline-end:16px;bottom:calc(88px + env(safe-area-inset-bottom));
+  inset-inline-end:16px;bottom:calc(88px + var(--sab));
   display:inline-flex;align-items:center;gap:10px;
   height:56px;padding:0 20px;border:0;border-radius:var(--md-shape-lg);
   background:var(--md-primary-container);color:var(--md-on-primary-container);
@@ -381,7 +382,7 @@ main{padding:16px 14px calc(184px + env(safe-area-inset-bottom))}
   position:relative;width:100%;max-height:90vh;overflow:auto;
   background:var(--md-surface-container-low);
   border:0;border-radius:var(--md-shape-xl) var(--md-shape-xl) 0 0;
-  padding:22px 18px calc(24px + env(safe-area-inset-bottom));
+  padding:22px 18px calc(24px + var(--sab));
   box-shadow:none;
   transform:translateY(100%);
   transition:transform var(--md-dur-long) var(--md-ease-dec);
@@ -483,7 +484,7 @@ main{padding:16px 14px calc(184px + env(safe-area-inset-bottom))}
 .reader-bar{
   display:flex;align-items:center;gap:12px;padding:10px 12px;
   background:var(--md-surface-container);border-bottom:1px solid var(--md-outline-variant);
-  flex:none;padding-top:calc(10px + env(safe-area-inset-top));
+  flex:none;padding-top:calc(10px + var(--sat));
   box-shadow:var(--md-elev-1);
 }
 .reader-close{
@@ -493,7 +494,7 @@ main{padding:16px 14px calc(184px + env(safe-area-inset-bottom))}
 }
 .reader-meta b{font-size:15.5px;font-weight:600;color:var(--md-on-surface)}
 .reader-meta small{font-size:12px;color:var(--md-on-surface-variant)}
-.reader-body{padding:16px 14px calc(32px + env(safe-area-inset-bottom))}
+.reader-body{padding:16px 14px calc(32px + var(--sab))}
 .pg{
   background:var(--md-surface-container-lowest);
   border:1px solid var(--md-outline-variant);
@@ -514,7 +515,7 @@ details.q .qa p{font-size:14.5px;line-height:1.85}
    سنيك بار (snackbar)
    ============================================================ */
 .toast{
-  position:fixed;inset-inline:12px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:70;
+  position:fixed;inset-inline:12px;bottom:calc(96px + var(--sab));z-index:70;
   background:var(--md-inverse-surface);color:var(--md-inverse-on-surface);
   border-radius:var(--md-shape-xs);padding:14px 16px;
   font-size:13.5px;line-height:1.6;font-weight:500;text-align:start;
@@ -618,3 +619,12 @@ main.page-in{animation:md-page-in var(--md-dur-med) var(--md-ease)}
 .splash.gone{opacity:0;visibility:hidden}
 @keyframes splash-fallback{to{opacity:0;visibility:hidden}}
 @media (prefers-reduced-motion: reduce){.splash{transition:none}}
+
+
+/* ============================================================
+   شريط الحالة (أندرويد 15 / targetSdk 35)
+   النافذة بتمتد تحت الساعة والبطارية، وبعض إصدارات كروم ما بتبعتش
+   قياس الشريط للصفحة (env بيرجع صفر)، فنحط احتياطي بمقاس شريط الحالة.
+   ============================================================ */
+:root{ --sat:env(safe-area-inset-top, 0px); --sab:env(safe-area-inset-bottom, 0px); }
+html.e2e{ --sat:max(env(safe-area-inset-top, 0px), 34px); }
