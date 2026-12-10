@@ -500,7 +500,7 @@
 
     function viewsBadge(l) {
         return '<span class="views" title="مرات الفتح" aria-label="مرات الفتح">' + EYE +
-            '<span>' + (Number(l.view_count) || 0) + '</span></span>';
+            '<span>' + arNum(Number(l.view_count) || 0) + '</span></span>';
     }
 
     /* ---------- عدّاد الفتح: ما بيمنعش الفتح لو فشل ---------- */

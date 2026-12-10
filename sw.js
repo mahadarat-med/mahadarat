@@ -1,6 +1,6 @@
 /* عامل الخدمة: يخلي التطبيق يفتح بدون إنترنت.
    ملفات المحاضرات نفسها التطبيق بيحفظها بنفسه في نفس الكاش ده (lecture-files-v2). */
-var VERSION = 'v84';
+var VERSION = 'v85';
 var SHELL_CACHE = 'lecture-shell-' + VERSION;
 
 var SHELL = [
