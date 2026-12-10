@@ -2765,6 +2765,17 @@
 
     /* ------------------------- السحب للتحديث (v88) ------------------------- */
     function ptrEl() { return document.getElementById('ptr'); }
+    /* المؤشر بيتحط تحت الهيدر عشان ما يغطّي شريط البحث */
+    function ptrBase() {
+        var hdr = document.getElementById('top');
+        if (!hdr || hdr.hidden) return 8;
+        var r = hdr.getBoundingClientRect();
+        return Math.max(8, Math.round(r.bottom) + 6);
+    }
+    function ptrPlace(extra) {
+        var el = ptrEl();
+        if (el) el.style.transform = 'translate(-50%,' + (ptrBase() + (extra || 0)) + 'px)';
+    }
     function ptrLabel(t) { var l = document.getElementById('ptr-label'); if (l) l.textContent = t; }
 
     /* الصفحات اللي فيها قوائم: الرئيسية، المواد، مادة، المفضلة، طلباتي */
@@ -2780,7 +2791,7 @@
         if (ptrBusy) return;
         ptrBusy = true;
         var el = ptrEl();
-        if (el) { el.classList.add('on', 'busy'); el.style.transform = ''; }
+        if (el) { el.classList.add('on', 'busy'); ptrPlace(0); }
         ptrLabel('بنحدّث…');
         var started = Date.now();
         try {
@@ -2832,7 +2843,7 @@
             var h = Math.min(dy * 0.55, 74);
             if (el) {
                 el.classList.add('on');
-                el.style.transform = 'translate(-50%,' + Math.round(12 + h) + 'px)';
+                ptrPlace(h);
             }
             armed = dy > 72;
             ptrLabel(armed ? 'سيب عشان تحدّث' : 'اسحب للتحديث');
