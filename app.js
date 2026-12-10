@@ -1491,7 +1491,7 @@
         if (hsegEl) {
             var segKey = (parts[0] === 'cases' || parts[0] === 'case') ? 'cases'
                 : (parts[0] === 'favorites' ? 'favorites'
-                : (parts[0] === 'browse' || parts[0] === 's' ? 'browse' : ''));
+                : (parts[0] === 'browse' || parts[0] === 's' || parts[0] === '' ? 'browse' : ''));
             [].forEach.call(hsegEl.querySelectorAll('a'), function (a) {
                 if (a.getAttribute('data-seg') === segKey) a.setAttribute('aria-current', 'page');
                 else a.removeAttribute('aria-current');

@@ -834,3 +834,11 @@ main#app{
 .tabbar a span:not(.ic){font-size:9.5px;color:#5B6B8C;font-weight:600}
 .tabbar a[aria-current="page"] span:not(.ic){color:#101A3D;font-weight:700}
 .tabbar a[aria-current="page"] .ic{box-shadow:0 0 0 2px #fff,0 0 0 3.5px rgba(16,26,61,.20)}
+
+/* v57 — الهيدر شفاف في الأعلى عشان زوايا الورقة تبان، ويتلوّن لما تنزل */
+.top{background:transparent}
+.top.scrolled{
+  background:linear-gradient(118deg,#14659F 0%,#0B3A66 48%,#012E72 100%);
+  box-shadow:0 2px 12px rgba(1,46,114,.22);
+}
+main#app{margin-top:0;border-radius:26px 26px 0 0}
