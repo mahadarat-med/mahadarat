@@ -286,12 +286,30 @@
             var cache = await caches.open(FILES_CACHE);
             var hit = await cache.match(visualKeyFor(lecture, page.no));
             if (hit) return await hit.blob();
-            var blob = await api.fetchBlob(page.visual);
+            var url = /^https?:/i.test(page.visual) ? page.visual : new URL(page.visual, location.href).href;
+            var res = await fetch(url, { credentials: 'omit' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            var blob = await res.blob();
             await cache.put(visualKeyFor(lecture, page.no), new Response(blob, {
-                headers: { 'Content-Type': blob.type || 'image/webp' }
+                headers: { 'Content-Type': blob.type || 'image/jpeg' }
             }));
             return blob;
         } catch (e) { return null; }
+    }
+
+    // بنحمّل صور المحاضرة كلها في الخلفية بعد ما تفتح، عشان تشتغل كاملة بدون إنترنت
+    var prefetching = {};
+    function prefetchVisuals(lecture, pages) {
+        var list = (pages || []).filter(function (p) { return p.visual; });
+        if (!list.length || prefetching[lecture.id]) return;
+        prefetching[lecture.id] = true;
+        var i = 0;
+        function step() {
+            if (i >= list.length || !navigator.onLine) { delete prefetching[lecture.id]; return; }
+            var pg = list[i++];
+            getVisual(lecture, pg).then(function () { setTimeout(step, 80); }, function () { setTimeout(step, 80); });
+        }
+        setTimeout(step, 900);
     }
 
     async function saveFile(lecture, onProgress) {
@@ -2063,6 +2081,11 @@
 
     function pageBlock(p, total) {
         var head = '<div class="pg-head"><span>صفحة ' + arNum(p.no) + (total ? ' من ' + arNum(total) : '') + '</span></div>';
+        // صفحة فيها رسم أو شكل: بنعرض الصورة نفسها بدل النص
+        if (p.visual) {
+            return '<section class="pg pg-media" data-page="' + p.no + '">' + head +
+                '<div class="pg-visual" data-visual="' + p.no + '"><div class="ph">بتتحمّل…</div></div></section>';
+        }
         var lines = String(p.text || '').split('\n').filter(function (l) {
             return l.trim() && !PAGE_NO_RE.test(l);   // «Page 1 of 5» مش نص المحاضرة
         });
@@ -2256,14 +2279,15 @@
                 : '<div class="empty"><b>ما قدرنا نجيب النص</b>' + esc(e.message || 'الشبكة قطعت') + '</div>';
             return;
         }
-        var readable = pages.filter(function (p) { return String(p.text || '').trim().length > 0; });
-        if (!pages.length || !readable.length) {
-            body.innerHTML = '<div class="empty"><b>المحاضرة دي صور بس، ما فيها نص مقروء</b>' +
-                'الملف الأصلي ما فيه نص قابل للاستخراج (سكان أو صور). كلّم المشرف يرفع نسخة فيها نص.</div>';
+        if (!pages.length) {
+            body.innerHTML = '<div class="empty"><b>المحاضرة دي ما فيها صفحات</b>' +
+                'الملف الأصلي ما فيه نص ولا صور. كلّم المشرف يرفع الملف تاني.</div>';
             return;
         }
-        var shown = pages.filter(function (pg) { return String(pg.text || '').trim().length > 0; });
+        var shown = pages.filter(function (pg) { return pg.visual || String(pg.text || '').trim().length > 0; });
         body.innerHTML = shown.map(function (pg) { return pageBlock(pg, shown.length); }).join('') + questionsBlock(shown);
+        lazyVisuals(lecture, body, pages);
+        prefetchVisuals(lecture, pages);
         body.scrollTop = 0;
         if (pageNo) {
             var target = body.querySelector('[data-page="' + pageNo + '"]');
@@ -2290,6 +2314,8 @@
                 var url = URL.createObjectURL(blob);
                 readerUrls.push(url);
                 fig.innerHTML = '<img alt="صفحة ' + no + '" src="' + url + '">';
+                var im = fig.querySelector('img');
+                if (im) im.addEventListener('click', function () { openLightbox(url, no); });
             });
         }
         // احتياطي: أي صورة قريبة من الشاشة بتتحمّل مع التمرير، حتى لو المتصفح ما نبّهش
@@ -2313,6 +2339,23 @@
             for (var i = 0; i < figs.length; i++) readerObs.observe(figs[i]);
         }
         sweep();
+    }
+
+    // عرض الصفحة بحجم أكبر: تدفّ عليها بره تختفي
+    function openLightbox(url, no) {
+        var ov = document.getElementById('md-lightbox');
+        if (!ov) {
+            ov = document.createElement('div');
+            ov.id = 'md-lightbox';
+            ov.className = 'lightbox';
+            ov.innerHTML = '<img alt=""><span class="lb-hint">دوس في أي مكان ترجع</span>';
+            ov.addEventListener('click', function () { ov.classList.remove('on'); });
+            document.body.appendChild(ov);
+        }
+        var im = ov.querySelector('img');
+        im.src = url;
+        im.alt = 'صفحة ' + arNum(no);
+        ov.classList.add('on');
     }
 
     function closeReader(fromHistory) {

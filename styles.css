@@ -700,3 +700,14 @@ html.e2e{ --sat:max(env(safe-area-inset-top, 0px), 34px); }
 .off-badge{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:999px;
   background:#E6F6F4;color:#0F9B8E;flex:0 0 auto;margin-inline-start:6px}
 .row .off-badge svg{display:block}
+
+/* صفحة فيها صورة (رسم أو شكل) */
+.pg-media{padding:10px}
+.pg-media .pg-head{padding:2px 4px 8px;margin-bottom:8px}
+.pg-media .pg-visual{margin:0;background:#fff}
+.pg-media .pg-visual img{cursor:zoom-in;background:#fff}
+/* تكبير الصفحة */
+.lightbox{position:fixed;inset:0;z-index:120;background:rgba(8,20,34,.94);display:none;align-items:center;justify-content:center}
+.lightbox.on{display:flex}
+.lightbox img{max-width:100%;max-height:100%;object-fit:contain}
+.lightbox .lb-hint{position:absolute;bottom:18px;left:0;right:0;text-align:center;color:rgba(255,255,255,.72);font-size:12px}
