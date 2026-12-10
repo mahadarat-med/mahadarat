@@ -2080,7 +2080,7 @@
     var PAGE_NO_RE = /^\s*(page|صفحة|p\.)\s*[0-9٠-٩]+\s*(of|\/|من|\-|–)\s*[0-9٠-٩]+\s*$/i;
 
     function pageBlock(p, total) {
-        var head = '<div class="pg-head"><span>صفحة <b class="pgn">' + arNum(p.no) + '</b>' + (total ? ' من ' + arNum(total) : '') + '</span></div>';
+        var head = '<div class="pg-head"><span>صفحة <b class="pgn">' + p.no + '</b>' + (total ? ' من ' + total : '') + '</span></div>';
         // صفحة فيها رسم أو شكل: بنعرض الصورة نفسها بدل النص
         if (p.visual) {
             return '<section class="pg pg-media" data-page="' + p.no + '">' + head +
@@ -2355,9 +2355,9 @@
         }
         var im = ov.querySelector('img');
         im.src = url;
-        im.alt = 'صفحة ' + arNum(no);
+        im.alt = 'صفحة ' + no;
         var cap = ov.querySelector('.lb-cap span');
-        cap.innerHTML = 'صفحة <b class="pgn">' + arNum(no) + '</b>' + (total ? ' من ' + arNum(total) : '');
+        cap.innerHTML = 'صفحة <b class="pgn">' + no + '</b>' + (total ? ' من ' + total : '');
         ov.classList.add('on');
     }
 
