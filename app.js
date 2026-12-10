@@ -613,9 +613,8 @@
     function aboutSection() {
         return '<div class="section"><div class="list">' +
             '<button type="button" class="row about-row" data-about>' +
-            '<span class="about-ico" aria-hidden="true">' + ABOUT_ICON + '</span>' +
             '<span class="t"><b>عن المكتبة</b><small>د. المقداد إبراهيم · تواصل ومتابعة</small></span>' +
-            '<span class="chev" aria-hidden="true">›</span>' +
+            '<span class="about-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></span>' +
             '</button></div></div>';
     }
 

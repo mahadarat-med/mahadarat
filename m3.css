@@ -928,13 +928,18 @@ body.pk-open{overflow:hidden}
 /* ============================================================
    «عن المكتبة» — بطاقة الرئيسية + ورقة النبذة والتواصل
    ============================================================ */
-.about-row{align-items:center}
-.about-row .about-ico{
-  width:40px;height:40px;flex:none;border-radius:var(--md-shape-md);
-  background:var(--md-secondary-container);color:var(--md-on-secondary-container);
-  display:grid;place-items:center;
+.about-row{
+  align-items:center;
+  background:#0F9B8E;
+  border:0;
+  border-radius:var(--md-shape-lg);
+  padding:14px 16px;
+  min-height:64px;
 }
 .about-row .t,.contact-row .t{flex:1;display:flex;flex-direction:column;text-align:start}
+.about-row .t b{color:#fff}
+.about-row .t small{color:rgba(255,255,255,.9);font-size:13px}
+.about-arrow{flex:none;color:#fff;display:grid;place-items:center}
 .about-bio{font-size:14.5px;line-height:1.9;color:var(--md-on-surface);margin:12px 0 16px}
 .contact-row{align-items:center}
 .contact-row .ico{width:40px;height:40px;flex:none;border-radius:var(--md-shape-md);display:grid;place-items:center}
