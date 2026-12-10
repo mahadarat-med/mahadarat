@@ -828,6 +828,35 @@
             '</a>';
     }
 
+    // ملفات ما تابعة لدكتور معيّن
+    function otherFiles(subject) {
+        return state.lectures.filter(function (l) { return l.subject === subject && !l.doctor_id; });
+    }
+
+    function otherCard(subject) {
+        var n = otherFiles(subject).length;
+        return '<a class="year-card subject-tile" href="#/other/' + encodeURIComponent(subject) + '">' +
+            '<span class="year-num"><svg class="doc-ic" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true">' +
+            '<path d="M160-240q-33 0-56.5-23.5T80-320v-320q0-33 23.5-56.5T160-720h200l80 80h360q33 0 56.5 23.5T880-560v240q0 33-23.5 56.5T800-240H160Z"/></svg></span>' +
+            '<span class="t"><b>ملفات أخرى</b><small>' + esc(subject) + ' · ' + arNum(n) + ' ملف</small></span>' +
+            '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>' +
+            '</a>';
+    }
+
+    function viewOther(subject) {
+        var list = otherFiles(subject);
+        return crumbs([
+            { label: 'المواد', href: '#/browse' },
+            { label: subject, href: '#/s/' + encodeURIComponent(subject) },
+            { label: 'ملفات أخرى' }
+        ]) +
+            '<h1 class="page-title">ملفات أخرى</h1>' +
+            '<p class="page-sub">' + esc(subject) + ' · ' + arNum(list.length) + ' ملف</p>' +
+            (list.length
+                ? '<div class="list">' + list.map(function (l) { return lectureRow(l, { noDoctor: true }); }).join('') + '</div>'
+                : '<div class="empty"><b>ما في ملفات هنا بعد</b>أي ملف ما تابع لدكتور معيّن بيظهر في المكان دا.</div>');
+    }
+
     function viewDoctor(id) {
         var d = (state.doctors || []).filter(function (x) { return x.id === id; })[0];
         if (!d) return notFound();
@@ -855,7 +884,7 @@
             '<p class="page-sub">' + (subjectMeta(subject).en ? esc(subjectMeta(subject).en) + ' · ' : '') + arNum(list.length) + ' محاضرة</p>' +
             subjectChips(subject) +
             (docs.length
-                ? '<div class="list">' + docs.map(doctorCard).join('') + '</div>'
+                ? '<div class="list">' + docs.map(doctorCard).join('') + otherCard(subject) + '</div>'
                 : (list.length
                     ? '<div class="list">' + list.map(function (l) { return lectureRow(l); }).join('') + '</div>'
                     : '<div class="empty"><b>ما في محاضرات منشورة للمادة دي بعد</b>لو عندك محاضرة، ضيفها وبتظهر بعد موافقة المشرف.</div>'));
@@ -1756,6 +1785,8 @@
             html = viewBrowse(); active = 'browse';
         } else if (parts[0] === 's') {
             html = viewSubject(decodeURIComponent(parts[1] || '')); active = 'browse';
+        } else if (parts[0] === 'other') {
+            html = viewOther(decodeURIComponent(parts[1] || '')); active = 'browse';
         } else if (parts[0] === 'd') {
             html = viewDoctor(decodeURIComponent(parts[1] || '')); active = 'browse';
         } else if (parts[0] === 'add') {
@@ -1804,7 +1835,7 @@
         if (parts[0] === 'review' && api.isAdmin) paintReach();
         /* v72 — زر الإضافة الدائري في صفحات المحتوى: الرئيسية، المواد، المفضلة، وقسم Cases & Problems */
         if (fabEl) {
-            var contentPage = !parts.length || parts[0] === 'browse' || parts[0] === 's' || parts[0] === 'd' || parts[0] === 'favorites' || parts[0] === 'cases';
+            var contentPage = !parts.length || parts[0] === 'browse' || parts[0] === 's' || parts[0] === 'd' || parts[0] === 'other' || parts[0] === 'favorites' || parts[0] === 'cases';
             fabEl.hidden = !contentPage;
         }
 
