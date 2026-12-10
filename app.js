@@ -1995,14 +1995,8 @@
 
     var readerUrls = [], readerObs = null, readerSweep = null;
 
-    function textStatusNote(lecture, pages) {
-        var st = lecture.text_status || 'text';
-        var ocr = pages.filter(function (p) { return p.source === 'ocr'; }).length;
-        if (st === 'ocr') return '<div class="notice warn"><span>النص دا اتقرا آلياً من صور الصفحات، فممكن فيه أخطاء. راجع الرقم أو الجرعة في السلايد الأصلي لو مهم.</span></div>';
-        if (st === 'damaged') return '<div class="notice warn"><span>نص الملف الأصلي نفسه فيه مشاكل (حروف مقلوبة أو مقطوعة).</span></div>';
-        if (st === 'mixed' || ocr) return '<div class="notice"><span>' + (ocr ? arNum(ocr) + ' صفحة اتقرات آلياً من صور' : 'بعض الصفحات ما لقينا فيها نص (صور أو رسومات)') + '.</span></div>';
-        return '';
-    }
+    /* النص كله من الملف نفسه — مفيش OCR ومفيش تنبيهات قراءة آلية */
+    function textStatusNote() { return ''; }
 
     // سطر شكله عنوان؟ (قصير، مش جملة كاملة، أو مرقّم)
     var BULLET_RE = /^\s*[•\-–*❖●▪]\s+/;
@@ -2027,9 +2021,7 @@
     var PAGE_NO_RE = /^\s*(page|صفحة|p\.)\s*[0-9٠-٩]+\s*(of|\/|من|\-|–)\s*[0-9٠-٩]+\s*$/i;
 
     function pageBlock(p, total) {
-        var head = '<div class="pg-head"><span>صفحة ' + arNum(p.no) + (total ? ' من ' + arNum(total) : '') + '</span>' +
-            (p.source === 'ocr' ? '<span class="chip ocr">مقروء آلياً' + (p.conf ? ' · ' + Math.round(p.conf) + '٪' : '') + '</span>' : '') +
-            '</div>';
+        var head = '<div class="pg-head"><span>صفحة ' + arNum(p.no) + (total ? ' من ' + arNum(total) : '') + '</span></div>';
         var lines = String(p.text || '').split('\n').filter(function (l) {
             return l.trim() && !PAGE_NO_RE.test(l);   // «Page 1 of 5» مش نص المحاضرة
         });
@@ -2226,7 +2218,8 @@
                 'الملف الأصلي ما فيه نص قابل للاستخراج (سكان أو صور). كلّم المشرف يرفع نسخة فيها نص.</div>';
             return;
         }
-        body.innerHTML = textStatusNote(lecture, pages) + pages.map(function (pg) { return pageBlock(pg, pages.length); }).join('') + questionsBlock(pages);
+        var shown = pages.filter(function (pg) { return String(pg.text || '').trim().length > 0; });
+        body.innerHTML = shown.map(function (pg) { return pageBlock(pg, shown.length); }).join('') + questionsBlock(shown);
         body.scrollTop = 0;
         if (pageNo) {
             var target = body.querySelector('[data-page="' + pageNo + '"]');
