@@ -1846,53 +1846,23 @@
                 text_pages: textPageCount,
                 text_chars: res ? res.textChars : 0,
                 text_bytes: res ? res.textBytes : 0,
-                visual_pages: res ? res.pages.filter(function (p) { return !!p.visual; }).length : 0,
-                visual_bytes: res ? res.visualBytes : 0
+                visual_pages: 0,
+                visual_bytes: 0
             });
 
             if (res) {
-                var pageRows = function () {
-                    return res.pages.map(function (p) {
-                        return {
-                            page_no: p.no,
-                            text: p.text || '',
-                            text_norm: window.MDCore ? MDCore.normSearch(p.text || '') : '',
-                            source: p.source,
-                            ocr_conf: p.conf,
-                            visual_path: p.visualPath || null
-                        };
-                    });
-                };
-
-                /* ١) النص الأول: بيتحفظ قبل صور الصفحات، فالمحاضرة تبقى مقروءة حتى لو رفع الصور اتقطع */
+                /* النص بس: مفيش صور صفحات خلاص */
                 progress.textContent = 'بنحفظ النص…';
-                await api.savePages(lecture.id, pageRows());
-
-                /* ٢) صور الصفحات: كل صورة لوحدها، ولو واحدة فشلت الباقي بيكمل */
-                var visuals = res.pages.filter(function (p) { return !!p.visual; });
-                var vbytes = 0, failedPages = 0;
-                for (var i = 0; i < visuals.length; i++) {
-                    var vpath = api.user.id + '/visuals/' + lecture.id + '/' + visuals[i].no + '.webp';
-                    progress.textContent = 'بنرفع صور الصفحات… ' + arNum(i + 1) + ' من ' + arNum(visuals.length);
-                    var done = false;
-                    for (var attempt = 0; attempt < 2 && !done; attempt++) {
-                        try {
-                            await api.upload(vpath, visuals[i].visual.blob, null, false);
-                            done = true;
-                        } catch (e) {
-                            if (attempt) failedPages++;
-                        }
-                    }
-                    if (done) { visuals[i].visualPath = vpath; vbytes += visuals[i].visual.blob.size; }
-                }
-
-                /* ٣) نربط الصور اللي رفعت بصفوف الصفحات (upsert آمن، ما بيمسح النص) */
-                if (visuals.some(function (p) { return !!p.visualPath; })) {
-                    try { await api.savePages(lecture.id, pageRows()); } catch (e) {}
-                }
-                if (failedPages) {
-                    toast('النص اتحفظ. ' + arNum(failedPages) + ' صورة صفحة ما رفعت — المحاضرة بتفتح، وتقدر ترفعها تاني عشان تكمّل.');
-                }
+                await api.savePages(lecture.id, res.pages.map(function (p) {
+                    return {
+                        page_no: p.no,
+                        text: p.text || '',
+                        text_norm: window.MDCore ? MDCore.normSearch(p.text || '') : '',
+                        source: p.source,
+                        ocr_conf: p.conf,
+                        visual_path: null
+                    };
+                }));
             }
 
             if (storeMedia) {
@@ -2028,9 +1998,9 @@
     function textStatusNote(lecture, pages) {
         var st = lecture.text_status || 'text';
         var ocr = pages.filter(function (p) { return p.source === 'ocr'; }).length;
-        if (st === 'ocr') return '<div class="notice warn"><span>النص دا اتقرا آلياً من صور الصفحات، فممكن فيه أخطاء. صورة الصفحة الأصلية موجودة تحت كل صفحة — راجعها لو الرقم أو الجرعة مهمة.</span></div>';
-        if (st === 'damaged') return '<div class="notice warn"><span>نص الملف الأصلي نفسه فيه مشاكل (حروف مقلوبة أو مقطوعة). صورة الصفحة تحت كل جزء هي الأدق.</span></div>';
-        if (st === 'mixed' || ocr) return '<div class="notice"><span>' + (ocr ? arNum(ocr) + ' صفحة اتقرات آلياً من صور' : 'بعض الصفحات مقروءة آلياً') + ' — الصفحات دي متعلّمة، وصورة الصفحة الأصلية جنبها.</span></div>';
+        if (st === 'ocr') return '<div class="notice warn"><span>النص دا اتقرا آلياً من صور الصفحات، فممكن فيه أخطاء. راجع الرقم أو الجرعة في السلايد الأصلي لو مهم.</span></div>';
+        if (st === 'damaged') return '<div class="notice warn"><span>نص الملف الأصلي نفسه فيه مشاكل (حروف مقلوبة أو مقطوعة).</span></div>';
+        if (st === 'mixed' || ocr) return '<div class="notice"><span>' + (ocr ? arNum(ocr) + ' صفحة اتقرات آلياً من صور' : 'بعض الصفحات ما لقينا فيها نص (صور أو رسومات)') + '.</span></div>';
         return '';
     }
 
@@ -2070,10 +2040,7 @@
                 return '<p dir="' + (rtl ? 'rtl' : 'ltr') + '"' + (isH ? ' class="h"' : '') + '>' + esc(line) + '</p>';
             }).join('')
             : '<p class="muted small">ما في نص في الصفحة دي.</p>';
-        var vis = p.visual
-            ? '<figure class="pg-visual" data-visual="' + p.no + '"><div class="ph">بنحمّل صورة الصفحة…</div></figure>'
-            : '';
-        return '<section class="pg" data-page="' + p.no + '">' + head + '<div class="pg-text">' + txt + '</div>' + vis + '</section>';
+        return '<section class="pg" data-page="' + p.no + '">' + head + '<div class="pg-text">' + txt + '</div></section>';
     }
 
     /* ---------- أسئلة مرشحة من نص المحاضرة نفسه ---------- */
@@ -2253,13 +2220,14 @@
             body.innerHTML = '<div class="empty"><b>ما قدرنا نجيب النص</b>' + esc(e.message || 'الشبكة قطعت') + '</div>';
             return;
         }
-        if (!pages.length) {
-            body.innerHTML = '<div class="empty"><b>ما في نص للمحاضرة دي</b>لو الملف صور، جرّب ترفعه تاني بجودة أوضح.</div>';
+        var readable = pages.filter(function (p) { return String(p.text || '').trim().length > 0; });
+        if (!pages.length || !readable.length) {
+            body.innerHTML = '<div class="empty"><b>المحاضرة دي صور بس، ما فيها نص مقروء</b>' +
+                'الملف الأصلي ما فيه نص قابل للاستخراج (سكان أو صور). كلّم المشرف يرفع نسخة فيها نص.</div>';
             return;
         }
         body.innerHTML = textStatusNote(lecture, pages) + pages.map(function (pg) { return pageBlock(pg, pages.length); }).join('') + questionsBlock(pages);
         body.scrollTop = 0;
-        lazyVisuals(lecture, body, pages);
         if (pageNo) {
             var target = body.querySelector('[data-page="' + pageNo + '"]');
             if (target) {
