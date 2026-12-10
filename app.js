@@ -2767,7 +2767,22 @@
         flushViews();
         hideSplash();
         if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('sw.js').catch(function () { /* بدون أوفلاين */ });
+            // التحديث بيتشاف من الشبكة مباشرة (updateViaCache: none)، ولو العامل
+            // الجديد مسك الصفحة بنعيد التحميل مرة واحدة عشان النسخة القديمة تمشي.
+            var hadController = !!navigator.serviceWorker.controller;
+            var bootAt = Date.now();
+            var reloading = false;
+            navigator.serviceWorker.addEventListener('controllerchange', function () {
+                if (reloading || !hadController) return;
+                if (Date.now() - bootAt > 20000) return;
+                var readerEl = document.getElementById('reader');
+                if (!sheet.hidden || (readerEl && !readerEl.hidden)) return;
+                reloading = true;
+                location.reload();
+            });
+            navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
+                try { reg.update(); } catch (e) { /* بنكمل */ }
+            }).catch(function () { /* بدون أوفلاين */ });
         }
     }
 

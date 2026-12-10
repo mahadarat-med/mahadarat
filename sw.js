@@ -1,6 +1,6 @@
 /* عامل الخدمة: يخلي التطبيق يفتح بدون إنترنت.
    ملفات المحاضرات نفسها التطبيق بيحفظها بنفسه في نفس الكاش ده (lecture-files-v2). */
-var VERSION = 'v78';
+var VERSION = 'v79';
 var SHELL_CACHE = 'lecture-shell-' + VERSION;
 
 var SHELL = [
@@ -117,16 +117,18 @@ self.addEventListener('fetch', function (event) {
     return;
   }
 
-  // ملفات التطبيق: من الكاش، وبنكمّلها من الشبكة
+  // ملفات التطبيق: الكاش أول (عشان النت الضعيف)، وبنحدّث الكاش في الخلفية
+  // عشان الفتحة الجاية تلقى النسخة الجديدة حتى لو العامل نفسه ما اتغيّر.
   event.respondWith(
     caches.match(req).then(function (hit) {
-      return hit || fetch(req).then(function (res) {
+      var fromNet = fetch(req).then(function (res) {
         if (res && res.ok) {
           var copy = res.clone();
           caches.open(SHELL_CACHE).then(function (c) { c.put(req, copy); });
         }
         return res;
-      });
+      }).catch(function () { return hit; });
+      return hit || fromNet;
     })
   );
 });
