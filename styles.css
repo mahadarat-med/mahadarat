@@ -707,7 +707,7 @@ html.e2e{ --sat:max(env(safe-area-inset-top, 0px), 34px); }
 .pg-media .pg-visual{margin:0;background:#fff}
 .pg-media .pg-visual img{cursor:zoom-in;background:#fff}
 /* تكبير الصفحة */
-.lightbox{position:fixed;inset:0;z-index:120;background:rgba(8,20,34,.94);display:none;align-items:center;justify-content:center}
+.lightbox{position:fixed;inset:0;z-index:120;background:#081422;display:none;align-items:center;justify-content:center}
 .lightbox.on{display:flex}
 .lightbox img{max-width:100%;max-height:100%;object-fit:contain}
 .lightbox .lb-hint{position:absolute;bottom:18px;left:0;right:0;text-align:center;color:rgba(255,255,255,.72);font-size:12px}
@@ -715,16 +715,16 @@ html.e2e{ --sat:max(env(safe-area-inset-top, 0px), 34px); }
 .pg-head .pgn{
   display:inline-block;min-width:22px;text-align:center;
   background:#eaf1fb;color:var(--ink);border-radius:7px;
-  padding:1px 6px;margin:0 2px;font-size:14px;font-weight:800;
+  padding:1px 7px;margin:0 2px;font-size:15px;font-weight:800;
   font-family:"IBM Plex Sans Arabic","IBM Plex Sans",system-ui,sans-serif;
 }
 .pg-media .pg-head .pgn{background:#e6f4f1;color:#0b6b61}
 .lightbox .lb-cap{
-  position:absolute;bottom:44px;left:0;right:0;text-align:center;
-  color:#fff;font-size:14px;font-weight:700;
+  position:absolute;bottom:46px;left:0;right:0;text-align:center;
+  color:#fff;font-size:16px;font-weight:700;
 }
 .lightbox .lb-cap .pgn{
   display:inline-block;min-width:22px;text-align:center;
-  background:rgba(255,255,255,.16);color:#fff;border-radius:7px;
-  padding:1px 7px;margin:0 2px;font-size:15px;font-weight:800;
+  background:rgba(255,255,255,.22);color:#fff;border-radius:8px;
+  padding:2px 9px;margin:0 3px;font-size:17px;font-weight:800;
 }
