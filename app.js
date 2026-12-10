@@ -673,9 +673,9 @@
             recentSection() +
             queueCard + mineCard +
             sectionButtons() +
-            aboutSection() +
             trendingSection() +
-            (latest ? '<div class="section"><div class="section-head"><h2>أحدث المحاضرات</h2><a class="more" href="#/browse">الكل</a></div><div class="list">' + latest + '</div></div>' : '');
+            (latest ? '<div class="section"><div class="section-head"><h2>أحدث المحاضرات</h2><a class="more" href="#/browse">الكل</a></div><div class="list">' + latest + '</div></div>' : '') +
+            aboutSection();
     }
 
     function viewBrowse() {
