@@ -219,7 +219,9 @@
             '<button class="seg-btn' + (signup ? ' active' : '') + '" data-auth-mode="signup">حساب جديد</button>' +
             '</div>' +
             (signup ? '<div class="field"><label for="f-name">الاسم</label><input id="f-name" autocomplete="name" placeholder="اسمك الكامل"></div>' : '') +
-            '<div class="field"><label for="f-email">البريد</label><input id="f-email" type="email" inputmode="email" autocomplete="email" dir="ltr" placeholder="name@example.com"></div>' +
+            '<div class="field"><label for="f-email">البريد أو اسم المستخدم</label>' +
+            '<input id="f-email" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" placeholder="name@example.com أو اسم المستخدم">' +
+            '<p class="hintline">تقدر تدخل بالبريد الإلكتروني أو باسم المستخدم، وكلمة السر زي ما هي.</p></div>' +
             '<div class="field"><label for="f-pass">كلمة السر</label><input id="f-pass" type="password" autocomplete="current-password" dir="ltr" placeholder="••••••••"></div>' +
             (state.authError ? '<p class="form-error">' + esc(state.authError) + '</p>' : '') +
             (state.authNotice ? '<p class="form-ok">' + esc(state.authNotice) + '</p>' : '') +
@@ -462,6 +464,7 @@
         return '<h1 class="page-title">حسابي</h1>' +
             '<div class="card"><h3>' + esc(name) + '</h3>' +
             '<p class="muted">' + esc((api.user && api.user.email) || '') + ' · ' + role + '</p>' +
+            usernameBlock() +
             (api.mode === 'demo' ? '<p class="muted small">وضع العرض المحلي</p>' : '') +
             '</div>' +
             '<div class="grid">' +
@@ -472,6 +475,44 @@
             '</div>' +
             '<div class="btn-row"><button class="btn block" data-install>تثبيت التطبيق على الشاشة</button></div>' +
             '<div class="btn-row"><button class="btn danger block" data-sign-out>تسجيل خروج</button></div>';
+    }
+
+    function usernameBlock() {
+        var u = (api.user && api.user.profile && api.user.profile.username) || '';
+        return '<div class="username-box">' +
+            '<p class="muted small">اسم المستخدم</p>' +
+            (u
+                ? '<p class="uname">' + esc(u) + '</p><p class="muted small">تقدر تدخل بيه بدل البريد.</p>'
+                : '<div class="field"><label for="u-name">اختار اسم مستخدم</label>' +
+                  '<input id="u-name" dir="ltr" autocapitalize="none" spellcheck="false" placeholder="example_name">' +
+                  '<p class="hintline">حروف إنجليزي صغيرة وأرقام و _ أو . بس، من 3 لـ 30 حرف. بعد كده تدخل بيه أو ببريدك.</p></div>' +
+                  '<button class="btn block" data-save-username>احفظ اسم المستخدم</button>') +
+            '<p class="form-error" id="u-error" hidden></p>' +
+            '</div>';
+    }
+
+    async function saveUsername() {
+        var input = document.getElementById('u-name');
+        var err = document.getElementById('u-error');
+        var btn = document.querySelector('[data-save-username]');
+        if (!input) return;
+        var value = (input.value || '').trim().toLowerCase();
+        err.hidden = true;
+        if (!value) { err.hidden = false; err.textContent = 'اكتب اسم المستخدم الأول.'; return; }
+        if (btn) { btn.disabled = true; btn.textContent = 'بنحفظ…'; }
+        try {
+            await api.setUsername(value);
+            await api.loadProfile();
+            toast('اتحفظ. تقدر تدخل باسم المستخدم ده.');
+            render();
+        } catch (e) {
+            var msg = String((e && e.message) || '');
+            if (msg.indexOf('TAKEN') !== -1) err.textContent = 'الاسم ده محجوز، جرّب غيره.';
+            else if (msg.indexOf('username_format') !== -1 || msg.indexOf('check constraint') !== -1) err.textContent = 'الاسم مش مسموح: حروف إنجليزي صغيرة وأرقام و _ أو . بس، من 3 لـ 30 حرف، ومن غير أسماء محجوزة.';
+            else err.textContent = 'ما قدرنا نحفظ الاسم. جرّب تاني.';
+            err.hidden = false;
+            if (btn) { btn.disabled = false; btn.textContent = 'احفظ اسم المستخدم'; }
+        }
     }
 
     function viewAbout() {
@@ -871,9 +912,23 @@
                         return;
                     }
                 } else {
-                    await api.signIn(email, pass);
+                    var loginEmail = email;
+                    if (email.indexOf('@') === -1) {
+                        btn.textContent = 'بنتأكد…';
+                        loginEmail = await api.resolveLogin(email, pass);
+                        if (!loginEmail) {
+                            state.authError = 'اسم المستخدم أو كلمة السر غلط.';
+                            render();
+                            return;
+                        }
+                    }
+                    await api.signIn(loginEmail, pass);
                 }
                 await boot();
+                if (state.authMode === 'signup' && api.isSignedIn && !(api.user.profile && api.user.profile.username)) {
+                    location.hash = '#/account';
+                    toast('حسابك جاهز. اختار اسم مستخدم تقدر تدخل بيه بعدين.');
+                }
             } catch (e) {
                 state.authError = e.message || 'ما قدرنا ندخّل. راجع البريد وكلمة السر.';
                 render();
@@ -962,6 +1017,8 @@
             render();
             return;
         }
+
+        if (target.closest('[data-save-username]')) { saveUsername(); return; }
 
         if (target.closest('[data-install]')) { promptInstall(); return; }
     });

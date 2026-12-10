@@ -194,6 +194,24 @@ var api = (function () {
             return rows && rows[0] ? rows[0] : null;
         },
 
+        // تحويل اسم المستخدم لبريده على السيرفر (ما بيرجعش البريد إلا لو كلمة السر صح)
+        async resolveLogin(identifier, password) {
+            var email = await request('/rest/v1/rpc/login_email', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ p_identifier: identifier, p_password: password })
+            });
+            return typeof email === 'string' && email ? email : null;
+        },
+
+        async setUsername(username) {
+            return request('/rest/v1/rpc/set_username', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ p_username: username })
+            });
+        },
+
         // تسجيل فتح محاضرة: مرة واحدة لكل عضو (المفتاح الأساسي في القاعدة بيمنع التكرار)
         recordView(lectureId) {
             return request('/rest/v1/lecture_views', {
