@@ -320,6 +320,7 @@ var api = (function () {
                 headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
                 body: JSON.stringify({
                     subject: item.subject,
+                    section: item.section || null,
                     title: item.title,
                     body: item.body,
                     submitted_by: session.user.id,
