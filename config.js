@@ -26,6 +26,11 @@ window.APP_CONFIG = {
 
     // ٥) السنوات والمواد — عدّلها زي ما كليتك بتمشي
     YEARS: [],
+    // ٦) أقسام جوّه الحالات (Cases & Problems) لكل مادة
+    CASE_SECTIONS: {
+        'النساء والتوليد': ['Obse']
+    },
+
     SUBJECTS: [
         { name: 'الجراحة العامة', en: 'General Surgery', short: 'ج', icon: '\uE131' },
         { name: 'الباطنية', en: 'Internal Medicine', short: 'ب', icon: '\uF805' },
