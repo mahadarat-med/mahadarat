@@ -28,7 +28,7 @@ window.APP_CONFIG = {
     YEARS: [],
     // ٦) أقسام جوّه الحالات (Cases & Problems) لكل مادة
     CASE_SECTIONS: {
-        'النساء والتوليد': ['Obse']
+        'النساء والتوليد': ['Obse and Gyne']
     },
 
     SUBJECTS: [
