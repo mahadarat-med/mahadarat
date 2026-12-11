@@ -114,6 +114,15 @@
         return few;
     }
     function subjWord(n) { return arWord(n, 'مادة', 'مادتين', 'مواد'); }
+    /* عدد المحاضرات المنشورة (بدون المخفية) — نفس الرقم اللي بيشوفه الطالب */
+    function visibleCount() {
+        var n = 0;
+        for (var i = 0; i < state.lectures.length; i++) { if (!state.lectures[i].hidden) n++; }
+        return n;
+    }
+    function visibleOf(list) {
+        return (list || []).filter(function (l) { return !l.hidden; });
+    }
     /* عدد المواد اللي فيها محاضرات منشورة فعلاً */
     function subjectsWithContent() {
         return (CFG.SUBJECTS || []).filter(function (s) { return (state.bySubject[s.name] || 0) > 0; }).length;
@@ -405,6 +414,7 @@
     function recompute() {
         state.bySubject = {};
         state.lectures.forEach(function (l) {
+            if (l.hidden) return;
             state.bySubject[l.subject] = (state.bySubject[l.subject] || 0) + 1;
         });
     }
@@ -709,7 +719,7 @@
 
     function sectionButtons() {
         var nSub = subjectsWithContent();
-        var nLec = state.lectures.length;
+        var nLec = visibleCount();
         var nCases = casesOf('').length;
         var matSub = arNum(nLec) + ' محاضرة' + (nSub ? ' ' + subjPhrase(nSub) : '');
         return '<div class="section sec-pair">' +
@@ -787,7 +797,7 @@
             offlineNote() +
             broadcastCard() +
             '<h1 class="page-title">' + (first ? 'أهلاً ' + esc(first) : 'المكتبة') + '</h1>' +
-            '<p class="page-sub">' + arNum(state.lectures.length) + ' محاضرة منشورة' + (state.lectures.length && subjectsWithContent() ? ' ' + subjPhrase(subjectsWithContent()) : '') + '</p>' +
+            '<p class="page-sub">' + arNum(visibleCount()) + ' محاضرة منشورة' + (visibleCount() && subjectsWithContent() ? ' ' + subjPhrase(subjectsWithContent()) : '') + '</p>' +
             recentSection() +
             queueCard + mineCard +
             sectionButtons() +
@@ -822,7 +832,7 @@
     }
 
     function doctorCard(d) {
-        var n = lecturesOfDoctor(d.id).length;
+        var n = visibleOf(lecturesOfDoctor(d.id)).length;
         return '<a class="year-card subject-tile" href="#/d/' + encodeURIComponent(d.id) + '">' +
             '<span class="year-num"><svg class="doc-ic" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="' + 'M480-480q-66 0-113-47t-47-113q0-66 47-113t113-47q66 0 113 47t47 113q0 66-47 113t-113 47ZM160-240v-32q0-34 17.5-62.5T224-378q62-31 126-46.5T480-440q66 0 130 15.5T736-378q29 15 46.5 43.5T800-272v32q0 33-23.5 56.5T720-160H240q-33 0-56.5-23.5T160-240Zm80 0h480v-32q0-11-5.5-20T700-306q-54-27-109-40.5T480-360q-56 0-111 13.5T260-306q-9 5-14.5 14t-5.5 20v32Zm240-320q33 0 56.5-23.5T560-640q0-33-23.5-56.5T480-720q-33 0-56.5 23.5T400-640q0 33 23.5 56.5T480-560Zm0-80Zm0 400Z' + '"/></svg></span>' +
             '<span class="t"><b>' + esc(d.name) + '</b><small>' + esc(d.subject) + ' · ' + arNum(n) + ' محاضرة</small></span>' +
@@ -836,7 +846,7 @@
     }
 
     function otherCard(subject) {
-        var n = otherFiles(subject).length;
+        var n = visibleOf(otherFiles(subject)).length;
         return '<a class="year-card subject-tile" href="#/other/' + encodeURIComponent(subject) + '">' +
             '<span class="year-num"><svg class="doc-ic" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true">' +
             '<path d="M160-240q-33 0-56.5-23.5T80-320v-320q0-33 23.5-56.5T160-720h200l80 80h360q33 0 56.5 23.5T880-560v240q0 33-23.5 56.5T800-240H160Z"/></svg></span>' +
@@ -853,7 +863,7 @@
             { label: 'ملفات أخرى' }
         ]) +
             '<h1 class="page-title">ملفات أخرى</h1>' +
-            '<p class="page-sub">' + esc(subject) + ' · ' + arNum(list.length) + ' ملف</p>' +
+            '<p class="page-sub">' + esc(subject) + ' · ' + arNum(visibleOf(list).length) + ' ملف</p>' +
             (list.length
                 ? '<div class="list">' + list.map(function (l) { return lectureRow(l, { noDoctor: true }); }).join('') + '</div>'
                 : '<div class="empty"><b>ما في ملفات هنا بعد</b>أي ملف ما تابع لدكتور معيّن بيظهر في المكان دا.</div>');
@@ -869,7 +879,7 @@
             { label: d.name }
         ]) +
             '<h1 class="page-title">' + esc(d.name) + '</h1>' +
-            '<p class="page-sub">' + esc(d.subject) + ' · ' + arNum(list.length) + ' محاضرة</p>' +
+            '<p class="page-sub">' + esc(d.subject) + ' · ' + arNum(visibleOf(list).length) + ' محاضرة</p>' +
             (list.length
                 ? '<div class="list">' + list.map(function (l) { return lectureRow(l, { noDoctor: true }); }).join('') + '</div>'
                 : '<div class="empty"><b>ما في محاضرات للدكتور دا بعد</b>أول ما تنزل محاضراته بتظهر هنا.</div>');
@@ -883,7 +893,7 @@
             { label: subject }
         ]) +
             '<h1 class="page-title">' + esc(subject) + '</h1>' +
-            '<p class="page-sub">' + (subjectMeta(subject).en ? esc(subjectMeta(subject).en) + ' · ' : '') + arNum(list.length) + ' محاضرة</p>' +
+            '<p class="page-sub">' + (subjectMeta(subject).en ? esc(subjectMeta(subject).en) + ' · ' : '') + arNum(visibleOf(list).length) + ' محاضرة</p>' +
             subjectChips(subject) +
             (docs.length
                 ? '<div class="list">' + docs.map(doctorCard).join('') + otherCard(subject) + '</div>'
@@ -1770,7 +1780,7 @@
         searchbox.hidden = !signedIn;
         tabsEl.hidden = !signedIn;
         document.getElementById('brand-title').innerHTML = 'Medoria <span class="brand-ar">الحقيبة الطبية</span>';
-        document.getElementById('brand-sub').textContent = 'محاضرات ' + (CFG.FACULTY_NAME || 'كلية الطب والجراحة') + ' · ' + arNum(state.lectures.length) + ' محاضرة';
+        document.getElementById('brand-sub').textContent = 'محاضرات ' + (CFG.FACULTY_NAME || 'كلية الطب والجراحة') + ' · ' + arNum(visibleCount()) + ' محاضرة';
 
         if (api.mode === 'unconfigured') { app.innerHTML = viewUnconfigured(); if (fabEl) fabEl.hidden = true; return; }
         if (!signedIn) { app.innerHTML = viewAuth(); if (fabEl) fabEl.hidden = true; return; }
