@@ -1114,7 +1114,6 @@
         return crumbs([{ label: CASE_LABEL, href: '#/cases' }, { label: subject, href: '#/cases/' + encodeURIComponent(subject) }, { label: section }]) +
             '<h1 class="page-title">' + esc(section) + '</h1>' +
             '<p class="page-sub">' + arNum(total) + ' ملف في القسم دا.</p>' +
-            '<p class="muted small">المصدر: @medical_bo</p>' +
             (docs.length
                 ? '<div class="list">' + docs.map(function (l) { return lectureRow(l, { noDoctor: true }); }).join('') + '</div>'
                 : '') +
