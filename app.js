@@ -37,6 +37,8 @@
 
     /* الشيت مش محاضرة: ما بيتحسبش في عدّاد المحاضرات ولا في قوائم الدكاترة */
     function isSheet(l) { return String((l && l.kind) || '').toLowerCase() === 'sheet'; }
+    /* ملفات أقسام الحالات (زي Obse and Gyne) مش محاضرات: ما بتتحسبش في العدد ولا في «ملفات أخرى» */
+    function isCaseDoc(l) { return !!(l && String(l.section || '').trim()); }
     var MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
     var FILES_CACHE = 'lecture-files-v2';
     var LIST_PREFIX = 'mt.list.';
@@ -137,7 +139,7 @@
         var n = 0;
         for (var i = 0; i < state.lectures.length; i++) {
             var l = state.lectures[i];
-            if (!l.hidden && !isSheet(l)) n++;
+            if (!l.hidden && !isSheet(l) && !isCaseDoc(l)) n++;
         }
         return n;
     }
@@ -436,7 +438,7 @@
         state.bySubject = {};
         state.lectures.forEach(function (l) {
             if (l.hidden || isSheet(l)) return;
-            state.bySubject[l.subject] = (state.bySubject[l.subject] || 0) + 1;
+            if (!isCaseDoc(l)) state.bySubject[l.subject] = (state.bySubject[l.subject] || 0) + 1;
         });
     }
 
@@ -816,7 +818,7 @@
     function viewHome() {
         var name = (api.user && (api.user.profile ? api.user.profile.full_name : api.user.user_metadata && api.user.user_metadata.full_name)) || '';
         var first = name.split(' ')[0] || '';
-        var latest = state.lectures.filter(function (l) { return !isSheet(l); }).slice(0, 6).map(function (l) { return lectureRow(l, { subject: true }); }).join('');
+        var latest = state.lectures.filter(function (l) { return !isSheet(l) && !isCaseDoc(l); }).slice(0, 6).map(function (l) { return lectureRow(l, { subject: true }); }).join('');
         var queueCard = (api.isAdmin && state.queue.length)
             ? '<a class="alert-card" href="#/review"><b>' + arNum(state.queue.length) + ' محاضرة بتنتظر موافقتك</b><small>افتح المراجعة، شوف الملف، وبعدين اعتمد أو ارفض.</small></a>'
             : '';
@@ -872,7 +874,7 @@
 
     // ملفات ما تابعة لدكتور معيّن
     function otherFiles(subject) {
-        return state.lectures.filter(function (l) { return l.subject === subject && !l.doctor_id && !isSheet(l); });
+        return state.lectures.filter(function (l) { return l.subject === subject && !l.doctor_id && !isSheet(l) && !isCaseDoc(l); });
     }
 
     function otherCard(subject) {
@@ -1021,7 +1023,19 @@
             var s = String(c.section || '').trim();
             if (s && !seen[s]) { seen[s] = 1; out.push(s); }
         });
+        (state.lectures || []).forEach(function (l) {
+            if (l.subject !== subject || l.hidden) return;
+            var s = String(l.section || '').trim();
+            if (s && !seen[s]) { seen[s] = 1; out.push(s); }
+        });
         return out;
+    }
+
+    /* محاضرات/ملفات القسم */
+    function docsInSection(subject, section) {
+        return (state.lectures || []).filter(function (l) {
+            return l.subject === subject && !l.hidden && String(l.section || '').trim() === section;
+        });
     }
 
     function casesInSection(subject, section) {
@@ -1062,7 +1076,7 @@
     }
 
     function caseSectionCard(subject, section) {
-        var n = casesInSection(subject, section).length;
+        var n = casesInSection(subject, section).length + docsInSection(subject, section).length;
         return '<a class="year-card subject-tile" href="#/cases/' + encodeURIComponent(subject) + '/' + encodeURIComponent(section) + '">' +
             '<span class="year-num">' + arNum(n) + '</span>' +
             '<span class="t"><b>' + esc(section) + '</b><small>' + esc(subject) + ' · ' + arNum(n) + ' حالة</small></span>' +
@@ -1095,9 +1109,15 @@
 
     function viewCaseSection(subject, section) {
         var list = casesInSection(subject, section);
+        var docs = docsInSection(subject, section);
+        var total = list.length + docs.length;
         return crumbs([{ label: CASE_LABEL, href: '#/cases' }, { label: subject, href: '#/cases/' + encodeURIComponent(subject) }, { label: section }]) +
             '<h1 class="page-title">' + esc(section) + '</h1>' +
-            '<p class="page-sub">' + arNum(list.length) + ' حالة في القسم دا.</p>' +
+            '<p class="page-sub">' + arNum(total) + ' ملف في القسم دا.</p>' +
+            '<p class="muted small">المصدر: @medical_bo</p>' +
+            (docs.length
+                ? '<div class="list">' + docs.map(function (l) { return lectureRow(l, { noDoctor: true }); }).join('') + '</div>'
+                : '') +
             (list.length
                 ? '<div class="list">' + list.map(function (c) {
                     return '<a class="row" href="#/case/' + esc(c.id) + '">' +
@@ -1106,7 +1126,9 @@
                         '<small>' + esc(fmtDate(c.created_at)) + '</small></span>' +
                         '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></a>';
                 }).join('') + '</div>'
-                : '<div class="empty"><b>القسم دا فاضي لسع</b>أول حالة تتنشر فيه بتظهر هنا.</div>') +
+                : (docs.length
+                    ? ''
+                    : '<div class="empty"><b>القسم دا فاضي لسع</b>أول ملف يتحط فيه بيظهر هنا.</div>')) +
             '<div class="btn-row"><a class="btn" href="#/case-new/' + encodeURIComponent(subject) + '/' + encodeURIComponent(section) + '">أضف حالة</a></div>';
     }
 
