@@ -31,8 +31,12 @@
         slides: { label: 'سلايدات', cls: 'slides' },
         audio: { label: 'صوت', cls: 'audio' },
         video: { label: 'فيديو', cls: 'video' },
-        image: { label: 'صورة', cls: 'pdf' }
+        image: { label: 'صورة', cls: 'pdf' },
+        sheet: { label: 'شيت', cls: 'slides' }
     };
+
+    /* الشيت مش محاضرة: ما بيتحسبش في عدّاد المحاضرات ولا في قوائم الدكاترة */
+    function isSheet(l) { return String((l && l.kind) || '').toLowerCase() === 'sheet'; }
     var MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
     var FILES_CACHE = 'lecture-files-v2';
     var LIST_PREFIX = 'mt.list.';
@@ -131,7 +135,10 @@
     /* عدد المحاضرات المنشورة (بدون المخفية) — نفس الرقم اللي بيشوفه الطالب */
     function visibleCount() {
         var n = 0;
-        for (var i = 0; i < state.lectures.length; i++) { if (!state.lectures[i].hidden) n++; }
+        for (var i = 0; i < state.lectures.length; i++) {
+            var l = state.lectures[i];
+            if (!l.hidden && !isSheet(l)) n++;
+        }
         return n;
     }
     function visibleOf(list) {
@@ -428,7 +435,7 @@
     function recompute() {
         state.bySubject = {};
         state.lectures.forEach(function (l) {
-            if (l.hidden) return;
+            if (l.hidden || isSheet(l)) return;
             state.bySubject[l.subject] = (state.bySubject[l.subject] || 0) + 1;
         });
     }
@@ -809,7 +816,7 @@
     function viewHome() {
         var name = (api.user && (api.user.profile ? api.user.profile.full_name : api.user.user_metadata && api.user.user_metadata.full_name)) || '';
         var first = name.split(' ')[0] || '';
-        var latest = state.lectures.slice(0, 6).map(function (l) { return lectureRow(l, { subject: true }); }).join('');
+        var latest = state.lectures.filter(function (l) { return !isSheet(l); }).slice(0, 6).map(function (l) { return lectureRow(l, { subject: true }); }).join('');
         var queueCard = (api.isAdmin && state.queue.length)
             ? '<a class="alert-card" href="#/review"><b>' + arNum(state.queue.length) + ' محاضرة بتنتظر موافقتك</b><small>افتح المراجعة، شوف الملف، وبعدين اعتمد أو ارفض.</small></a>'
             : '';
@@ -851,7 +858,7 @@
     }
 
     function lecturesOfDoctor(id) {
-        return state.lectures.filter(function (l) { return l.doctor_id === id; });
+        return state.lectures.filter(function (l) { return l.doctor_id === id && !isSheet(l); });
     }
 
     function doctorCard(d) {
@@ -865,7 +872,7 @@
 
     // ملفات ما تابعة لدكتور معيّن
     function otherFiles(subject) {
-        return state.lectures.filter(function (l) { return l.subject === subject && !l.doctor_id; });
+        return state.lectures.filter(function (l) { return l.subject === subject && !l.doctor_id && !isSheet(l); });
     }
 
     function otherCard(subject) {
@@ -962,7 +969,7 @@
     }
 
     function viewSubject(subject) {
-        var list = state.lectures.filter(function (l) { return l.subject === subject; });
+        var list = state.lectures.filter(function (l) { return l.subject === subject && !isSheet(l); });
         var docs = doctorsOf(subject);
         return crumbs([
             { label: 'المواد', href: '#/browse' },
