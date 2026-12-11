@@ -29,6 +29,7 @@ var api = (function () {
 
     function saveSession(next) {
         session = next;
+        if (next) expired = false;
         try {
             if (next) localStorage.setItem(SESSION_KEY, JSON.stringify(next));
             else localStorage.removeItem(SESSION_KEY);
@@ -63,6 +64,16 @@ var api = (function () {
         return true;
     }
 
+    // الجلسة خلصت (التوكن انتهى وتجديده فشل): بنمسحها على طول عشان الواجهة
+    // ترجّع شاشة الدخول، بدل ما تفضل شايفة المستخدم داخل وتعرض قائمة قديمة.
+    var expiredHandler = null;
+    var expired = false;
+    function endSession() {
+        expired = true;
+        saveSession(null);
+        try { if (expiredHandler) expiredHandler(); } catch (e) { /* بنكمل */ }
+    }
+
     async function request(path, options, retry) {
         var opts = options || {};
         var res = await fetch(base + path, {
@@ -70,9 +81,13 @@ var api = (function () {
             headers: headers(opts.headers),
             body: opts.body
         });
+        var authFailed = false;
         if (res.status === 401 && !retry && session) {
-            var ok = await refresh();
+            var ok = false;
+            try { ok = await refresh(); } catch (e) { ok = false; }
             if (ok) return request(path, options, true);
+            authFailed = true;
+            if (!opts.keepSession) endSession();
         }
         if (!res.ok) {
             var text = await res.text();
@@ -83,6 +98,7 @@ var api = (function () {
             } catch (e) { /* نص عادي */ }
             var err = new Error(message || ('خطأ ' + res.status));
             err.status = res.status;
+            if (authFailed) err.auth = true;
             throw err;
         }
         if (res.status === 204) return null;
@@ -105,6 +121,8 @@ var api = (function () {
         get session() { return session; },
         get user() { return session && session.user ? session.user : null; },
         get isSignedIn() { return !!(session && session.access_token && session.user); },
+        set onExpired(fn) { expiredHandler = fn; },
+        get isExpired() { return !!expired; },
         get isAdmin() {
             var u = this.user;
             if (!u) return false;
@@ -156,7 +174,7 @@ var api = (function () {
         },
 
         async signOut() {
-            try { await request('/auth/v1/logout', { method: 'POST' }); } catch (e) { /* بنكمل */ }
+            try { await request('/auth/v1/logout', { method: 'POST', keepSession: true }); } catch (e) { /* بنكمل */ }
             saveSession(null);
         },
 
