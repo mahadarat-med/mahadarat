@@ -37,6 +37,20 @@
     var FILES_CACHE = 'lecture-files-v2';
     var LIST_PREFIX = 'mt.list.';
 
+    /* لو الجلسة انتهت في نص الشغل (توكن قديم وتجديده فشل): بنرجّع شاشة الدخول
+       على طول، وما بنسيبش المكتبة تعرض قائمة قديمة كأنها الحقيقية. */
+    if (window.api) {
+        window.api.onExpired = function () {
+            state.authMode = 'login';
+            state.authNotice = 'انتهت جلستك. سجّل الدخول تاني عشان المكتبة ترجع.';
+            state.lectures = [];
+            state.cachedList = false;
+            state.queue = [];
+            state.mine = [];
+            try { render(); } catch (e) { /* بنكمل */ }
+        };
+    }
+
     /* أسماء الأقسام بالإنجليزي — مكان واحد، أي تغيير هنا بيمشي على كل الشاشات */
     var CASE_LABEL = 'Cases & Problems';
     var SEC_EN = { materials: 'Medical Materials', cases: CASE_LABEL };
@@ -425,9 +439,18 @@
             state.lectures = (await api.listApproved()) || [];
             cacheList(state.lectures);
         } catch (e) {
-            var cached = readCachedList();
-            state.lectures = cached || [];
-            state.cachedList = !!cached;
+            if (e && e.auth) {
+                // الجلسة انتهت: ما بنعرضش قائمة قديمة كأنها المكتبة الحقيقية.
+                // بنرجّع شاشة الدخول ورسالة واضحة.
+                state.lectures = [];
+                state.cachedList = false;
+                state.authMode = 'login';
+                state.authNotice = 'انتهت جلستك. سجّل الدخول تاني عشان المكتبة ترجع.';
+            } else {
+                var cached = readCachedList();
+                state.lectures = cached || [];
+                state.cachedList = !!cached;
+            }
         }
         try { state.mine = (await api.listMine()) || []; } catch (e) { state.mine = []; }
         try { state.favs = new Set((await api.myFavorites()) || []); } catch (e) { state.favs = new Set(); }
@@ -855,6 +878,59 @@
             '</a>';
     }
 
+    // شيتات: قسم رابع جوه كل مادة، لوحده جنب الدكاترة و«ملفات أخرى»
+    function sheetsOf(subject) {
+        return state.lectures.filter(function (l) {
+            return l.subject === subject && String(l.kind || '').toLowerCase() === 'sheet';
+        });
+    }
+
+    function sheetsCard(subject) {
+        var n = visibleOf(sheetsOf(subject)).length;
+        return '<a class="year-card subject-tile" href="#/sheets/' + encodeURIComponent(subject) + '">' +
+            '<span class="year-num"><svg class="doc-ic" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true">' +
+            '<path d="M320-240h320v-80H320v80Zm0-160h320v-80H320v80ZM240-80q-33 0-56.5-23.5T160-160v-640q0-33 23.5-56.5T240-880h320l240 240v480q0 33-23.5 56.5T720-80H240Zm280-520v-200H240v640h480v-440H520Z"/></svg></span>' +
+            '<span class="t"><b>شيتات</b><small>' + esc(subject) + ' · ' + arNum(n) + ' شيت</small></span>' +
+            '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>' +
+            '</a>';
+    }
+
+    // كلامه هو عن فايدة الشيتات — بيتكتب زي ما هو، من غير أي تعديل
+    var SHEETS_INTRO = {
+        lead: 'شيت دكتور مجاهد في الجراحة فائدته الأساسية إنو بيساعدك تراجع مادة الـ Surgery بصورة مختصرة ومنظمة.',
+        sub: 'غالباً بتستفيد منو في:',
+        items: [
+            'تلخيص المواضيع الجراحية المهمة.',
+            'تثبيت المعلومات الأساسية والـ Clinical points.',
+            'مراجعة التشخيص والأعراض والعلامات (Signs & Symptoms).',
+            'فهم خطوات التعامل مع الحالات الجراحية.',
+            'التحضير للإمتحانات والأسئلة السريرية والـ OSCE.'
+        ]
+    };
+
+    function sheetsIntroCard() {
+        return '<div class="card intro-card">' +
+            '<p>' + esc(SHEETS_INTRO.lead) + '</p>' +
+            '<p>' + esc(SHEETS_INTRO.sub) + '</p>' +
+            SHEETS_INTRO.items.map(function (t) { return '<p class="intro-li">• ' + esc(t) + '</p>'; }).join('') +
+            '</div>';
+    }
+
+    function viewSheets(subject) {
+        var list = sheetsOf(subject);
+        return crumbs([
+            { label: 'المواد', href: '#/browse' },
+            { label: subject, href: '#/s/' + encodeURIComponent(subject) },
+            { label: 'شيتات' }
+        ]) +
+            '<h1 class="page-title">شيتات</h1>' +
+            '<p class="page-sub">' + esc(subject) + ' · ' + arNum(visibleOf(list).length) + ' شيت</p>' +
+            sheetsIntroCard() +
+            (list.length
+                ? '<div class="list">' + list.map(function (l) { return lectureRow(l, { noDoctor: true }); }).join('') + '</div>'
+                : '<div class="empty"><b>ما في شيتات هنا بعد</b>أول ما تنزل شيتات للمادة دي بتظهر هنا.</div>');
+    }
+
     function viewOther(subject) {
         var list = otherFiles(subject);
         return crumbs([
@@ -896,7 +972,7 @@
             '<p class="page-sub">' + (subjectMeta(subject).en ? esc(subjectMeta(subject).en) + ' · ' : '') + arNum(visibleOf(list).length) + ' محاضرة</p>' +
             subjectChips(subject) +
             (docs.length
-                ? '<div class="list">' + docs.map(doctorCard).join('') + otherCard(subject) + '</div>'
+                ? '<div class="list">' + docs.map(doctorCard).join('') + otherCard(subject) + sheetsCard(subject) + '</div>'
                 : (list.length
                     ? '<div class="list">' + list.map(function (l) { return lectureRow(l); }).join('') + '</div>'
                     : '<div class="empty"><b>ما في محاضرات منشورة للمادة دي بعد</b>لو عندك محاضرة، ضيفها وبتظهر بعد موافقة المشرف.</div>'));
@@ -1799,6 +1875,8 @@
             html = viewSubject(decodeURIComponent(parts[1] || '')); active = 'browse';
         } else if (parts[0] === 'other') {
             html = viewOther(decodeURIComponent(parts[1] || '')); active = 'browse';
+        } else if (parts[0] === 'sheets') {
+            html = viewSheets(decodeURIComponent(parts[1] || '')); active = 'browse';
         } else if (parts[0] === 'd') {
             html = viewDoctor(decodeURIComponent(parts[1] || '')); active = 'browse';
         } else if (parts[0] === 'add') {
@@ -1847,7 +1925,7 @@
         if (parts[0] === 'review' && api.isAdmin) paintReach();
         /* v72 — زر الإضافة الدائري في صفحات المحتوى: الرئيسية، المواد، المفضلة، وقسم Cases & Problems */
         if (fabEl) {
-            var contentPage = !parts.length || parts[0] === 'browse' || parts[0] === 's' || parts[0] === 'd' || parts[0] === 'other' || parts[0] === 'favorites' || parts[0] === 'cases';
+            var contentPage = !parts.length || parts[0] === 'browse' || parts[0] === 's' || parts[0] === 'd' || parts[0] === 'other' || parts[0] === 'sheets' || parts[0] === 'favorites' || parts[0] === 'cases';
             fabEl.hidden = !contentPage;
         }
 
