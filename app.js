@@ -1011,6 +1011,31 @@
         return (state.cases || []).filter(function (c) { return !subject || c.subject === subject; });
     }
 
+    /* أقسام الحالات جوّه المادة: من الإعدادات + أي قسم مستخدم في الحالات المنشورة */
+    function caseSections(subject) {
+        var cfg = (CFG.CASE_SECTIONS || {})[subject] || [];
+        var seen = {}, out = [];
+        cfg.forEach(function (s) { if (s && !seen[s]) { seen[s] = 1; out.push(s); } });
+        (state.cases || []).forEach(function (c) {
+            if (c.subject !== subject) return;
+            var s = String(c.section || '').trim();
+            if (s && !seen[s]) { seen[s] = 1; out.push(s); }
+        });
+        return out;
+    }
+
+    function casesInSection(subject, section) {
+        return (state.cases || []).filter(function (c) {
+            return c.subject === subject && String(c.section || '').trim() === section;
+        });
+    }
+
+    function casesWithoutSection(subject) {
+        return (state.cases || []).filter(function (c) {
+            return c.subject === subject && !String(c.section || '').trim();
+        });
+    }
+
     function caseSubjectCard(s) {
         var n = casesOf(s.name).length;
         return '<a class="year-card subject-tile" href="#/cases/' + encodeURIComponent(s.name) + '">' +
@@ -1036,11 +1061,24 @@
             '<p class="muted small">بتتضاف من المشرف والأعضاء، وبتظهر بعد المراجعة.</p>';
     }
 
+    function caseSectionCard(subject, section) {
+        var n = casesInSection(subject, section).length;
+        return '<a class="year-card subject-tile" href="#/cases/' + encodeURIComponent(subject) + '/' + encodeURIComponent(section) + '">' +
+            '<span class="year-num">' + arNum(n) + '</span>' +
+            '<span class="t"><b>' + esc(section) + '</b><small>' + esc(subject) + ' · ' + arNum(n) + ' حالة</small></span>' +
+            '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>' +
+            '</a>';
+    }
+
     function viewCaseList(subject) {
-        var list = casesOf(subject);
+        var secs = caseSections(subject);
+        var list = secs.length ? casesWithoutSection(subject) : casesOf(subject);
         return crumbs([{ label: CASE_LABEL, href: '#/cases' }, { label: subject }]) +
             '<h1 class="page-title">' + esc(subject) + '</h1>' +
-            '<p class="page-sub">' + arNum(list.length) + ' حالة في المادة دي.</p>' +
+            '<p class="page-sub">' + arNum(casesOf(subject).length) + ' حالة في المادة دي.</p>' +
+            (secs.length
+                ? '<div class="grid">' + secs.map(function (s) { return caseSectionCard(subject, s); }).join('') + '</div>'
+                : '') +
             (list.length
                 ? '<div class="list">' + list.map(function (c) {
                     return '<a class="row" href="#/case/' + esc(c.id) + '">' +
@@ -1049,8 +1087,27 @@
                         '<small>' + esc(fmtDate(c.created_at)) + '</small></span>' +
                         '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></a>';
                 }).join('') + '</div>'
-                : '<div class="empty"><b>ما في حالات في المادة دي بعد</b>أول حالة تتنشر بتظهر هنا.</div>') +
+                : (secs.length
+                    ? ''
+                    : '<div class="empty"><b>ما في حالات في المادة دي بعد</b>أول حالة تتنشر بتظهر هنا.</div>')) +
             '<div class="btn-row"><a class="btn" href="#/case-new/' + encodeURIComponent(subject) + '">أضف حالة</a></div>';
+    }
+
+    function viewCaseSection(subject, section) {
+        var list = casesInSection(subject, section);
+        return crumbs([{ label: CASE_LABEL, href: '#/cases' }, { label: subject, href: '#/cases/' + encodeURIComponent(subject) }, { label: section }]) +
+            '<h1 class="page-title">' + esc(section) + '</h1>' +
+            '<p class="page-sub">' + arNum(list.length) + ' حالة في القسم دا.</p>' +
+            (list.length
+                ? '<div class="list">' + list.map(function (c) {
+                    return '<a class="row" href="#/case/' + esc(c.id) + '">' +
+                        '<span class="badge pdf">حالة</span>' +
+                        '<span class="t"><b>' + esc(c.title) + '</b>' +
+                        '<small>' + esc(fmtDate(c.created_at)) + '</small></span>' +
+                        '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></a>';
+                }).join('') + '</div>'
+                : '<div class="empty"><b>القسم دا فاضي لسع</b>أول حالة تتنشر فيه بتظهر هنا.</div>') +
+            '<div class="btn-row"><a class="btn" href="#/case-new/' + encodeURIComponent(subject) + '/' + encodeURIComponent(section) + '">أضف حالة</a></div>';
     }
 
     function viewCase(id) {
@@ -1059,14 +1116,19 @@
         var body = String(c.body || '').split(/\n{2,}/).map(function (par) {
             return '<p>' + esc(par).replace(/\n/g, '<br>') + '</p>';
         }).join('');
-        return crumbs([{ label: CASE_LABEL, href: '#/cases' }, { label: c.subject, href: '#/cases/' + encodeURIComponent(c.subject) }]) +
+        return crumbs([{ label: CASE_LABEL, href: '#/cases' }, { label: c.subject, href: '#/cases/' + encodeURIComponent(c.subject) }]
+                .concat(String(c.section || '').trim()
+                    ? [{ label: String(c.section).trim(), href: '#/cases/' + encodeURIComponent(c.subject) + '/' + encodeURIComponent(String(c.section).trim()) }]
+                    : [])) +
             '<h1 class="page-title">' + esc(c.title) + '</h1>' +
             '<p class="page-sub">' + esc(subjectFull(c.subject)) + ' · ' + esc(fmtDate(c.created_at)) + '</p>' +
             '<div class="card case-body">' + body + '</div>';
     }
 
-    function viewCaseNew(subject) {
+    function viewCaseNew(subject, section) {
         var subj = subject || (CFG.SUBJECTS && CFG.SUBJECTS[0] ? CFG.SUBJECTS[0].name : '');
+        var secs = caseSections(subj);
+        var sec = section || '';
         return '<h1 class="page-title">أضف حالة</h1>' +
             '<p class="page-sub">' + (api.isAdmin ? 'بتتنشر طوالي لأنك المشرف.' : 'بتظهر بعد موافقة المشرف.') + '</p>' +
             '<div class="card">' +
@@ -1078,6 +1140,12 @@
             '</button>' +
             '<input type="hidden" id="c-subject" value="' + esc(subj) + '">' +
             '<p class="hintline">الحالة بتظهر في قسم ' + esc(CASE_LABEL) + ' تحت المادة دي.</p></div>' +
+            (secs.length
+                ? '<div class="field"><label for="c-section">القسم</label><select id="c-section">' +
+                    '<option value="">بدون قسم</option>' +
+                    secs.map(function (s) { return '<option value="' + esc(s) + '"' + (s === sec ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') +
+                    '</select></div>'
+                : '') +
             '<div class="field"><label for="c-title">عنوان الحالة</label><input id="c-title" placeholder="' + esc(CASE_PH.title) + '"></div>' +
             '<div class="field"><label for="c-body">نص الحالة</label><textarea id="c-body" rows="12" placeholder="' + esc(CASE_PH.body) + '"></textarea>' +
             '<p class="hintline">سطر فاضي بين كل فقرة عشان تطلع مرتّبة.</p></div>' +
@@ -1093,16 +1161,18 @@
         var btn = document.querySelector('[data-save-case]');
         if (err) err.hidden = true;
         var subject = sub ? sub.value : '';
+        var secEl = document.getElementById('c-section');
+        var section = secEl ? secEl.value : '';
         var title = tit ? tit.value.trim() : '';
         var body = bod ? bod.value.trim() : '';
         if (!title) { if (err) { err.hidden = false; err.textContent = 'اكتب عنوان الحالة.'; } return; }
         if (body.length < 20) { if (err) { err.hidden = false; err.textContent = 'نص الحالة قصير — اكتب الشكوى والفحص على الأقل.'; } return; }
         if (btn) { btn.disabled = true; btn.textContent = 'بنحفظ…'; }
         try {
-            await api.addCase({ subject: subject, title: title, body: body });
+            await api.addCase({ subject: subject, section: section, title: title, body: body });
             await loadAll();
             toast(api.isAdmin ? 'الحالة اتنشرت.' : 'الحالة اتبعتت للمشرف.');
-            location.hash = '#/cases/' + encodeURIComponent(subject);
+            location.hash = '#/cases/' + encodeURIComponent(subject) + (section ? '/' + encodeURIComponent(section) : '');
             render();
         } catch (e) {
             if (err) { err.hidden = false; err.textContent = (e && e.message) || 'ما قدرنا نحفظ الحالة.'; }
@@ -1889,11 +1959,13 @@
         } else if (parts[0] === 'add') {
             html = viewAdd(); active = 'add';
         } else if (parts[0] === 'cases') {
-            html = parts[1] ? viewCaseList(decodeURIComponent(parts[1])) : viewCasesBrowse(); active = 'browse';
+            html = parts[2] ? viewCaseSection(decodeURIComponent(parts[1]), decodeURIComponent(parts[2]))
+                : (parts[1] ? viewCaseList(decodeURIComponent(parts[1])) : viewCasesBrowse());
+            active = 'browse';
         } else if (parts[0] === 'case') {
             html = viewCase(decodeURIComponent(parts[1] || '')); active = 'browse';
         } else if (parts[0] === 'case-new') {
-            html = viewCaseNew(parts[1] ? decodeURIComponent(parts[1]) : ''); active = 'browse';
+            html = viewCaseNew(parts[1] ? decodeURIComponent(parts[1]) : '', parts[2] ? decodeURIComponent(parts[2]) : ''); active = 'browse';
         } else if (parts[0] === 'favorites') {
             html = viewFavorites(); active = 'favorites';
         } else if (parts[0] === 'mine') {
