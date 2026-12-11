@@ -759,3 +759,9 @@ html.e2e{ --sat:max(env(safe-area-inset-top, 0px), 34px); }
 .pg-txt[open]>summary::before{content:'▾ '}
 .pg-txt[open]>summary{color:var(--ink-2)}
 .pg-txt>.pg-text{margin-top:4px}
+
+/* كارت مقدمة صفحة الشيتات */
+.intro-card{border-color:#cfe3df;background:var(--teal-soft)}
+.intro-card p{color:var(--ink);text-align:start}
+.intro-card .intro-li{margin:0 0 4px;font-size:14px}
+.intro-card .intro-li:last-child{margin-bottom:0}
