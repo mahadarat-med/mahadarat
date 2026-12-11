@@ -2173,7 +2173,9 @@
         var t = TYPES[lecture.kind] || TYPES.pdf;
         var isMedia = lecture.kind === 'audio' || lecture.kind === 'video';
         var pageCount = Number(lecture.text_pages) || 0;
-        var hasT = pageCount > 0;
+        var visualCount = Number(lecture.visual_pages) || 0;
+        // محاضرة صفحاتها صور بس (بدون نص مستخرج) لازم تفتح برضه
+        var hasT = pageCount > 0 || visualCount > 0;
         var hasOriginal = !!lecture.storage_path;
         var html = '<h3 id="sheet-title">' + esc(lecture.title) + '</h3>' +
             '<p class="meta">' + esc(subjectFull(lecture.subject)) + '</p>' +
@@ -2181,8 +2183,9 @@
             (doctorName(lecture) ? '<dt>الدكتور</dt><dd>' + esc(doctorName(lecture)) + '</dd>' : '') +
             '<dt>التاريخ</dt><dd>' + esc(fmtDate(lecture.lecture_date)) + '</dd>' +
             '<dt>النوع</dt><dd>' + t.label + '</dd>' +
-            (hasT ? '<dt>النص</dt><dd>' + arNum(pageCount) + ' صفحة · ' + esc(fmtSize(Number(lecture.text_bytes) || 0)) +
-                (Number(lecture.visual_pages) ? ' · ' + arNum(Number(lecture.visual_pages)) + ' صورة' : '') + '</dd>' : '') +
+            (hasT ? '<dt>النص</dt><dd>' +
+                (pageCount ? arNum(pageCount) + ' صفحة · ' + esc(fmtSize(Number(lecture.text_bytes) || 0)) : '') +
+                (visualCount ? (pageCount ? ' · ' : '') + arNum(visualCount) + ' صورة' : '') + '</dd>' : '') +
             '<dt>مرات الفتح</dt><dd>' + viewsBadge(lecture) + '</dd>' +
             (lecture.duration_seconds ? '<dt>المدة</dt><dd>' + esc(fmtDur(lecture.duration_seconds)) + '</dd>' : '') +
             (uploaderHidden(lecture) ? '' : '<dt>أضافها</dt><dd>' + esc(state.profiles[lecture.submitted_by] || 'عضو') + '</dd>') +
