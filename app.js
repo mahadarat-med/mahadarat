@@ -863,6 +863,66 @@
         return state.lectures.filter(function (l) { return l.doctor_id === id && !isSheet(l); });
     }
 
+    /* ---------- قسم التسجيلات الصوتية ---------- */
+    function isAudio(l) { return String((l && l.kind) || '').toLowerCase() === 'audio'; }
+
+    function audioOfDoctor(id) {
+        return state.lectures.filter(function (l) { return l.doctor_id === id && isAudio(l); });
+    }
+
+    function audioOfSubject(subject) {
+        return state.lectures.filter(function (l) { return l.subject === subject && isAudio(l) && !isCaseDoc(l); });
+    }
+
+    /* الدكاترة اللي عندهم تسجيلات في المادة — بيشتغل مع دكتور واحد أو عشرة */
+    function audioDoctorsOf(subject) {
+        var out = [];
+        (state.doctors || []).forEach(function (d) {
+            if (d.subject !== subject) return;
+            var n = visibleOf(audioOfDoctor(d.id)).length;
+            if (n) out.push({ doctor: d, count: n });
+        });
+        return out;
+    }
+
+    /* أيقونة سماعة: التسجيلات الصوتية */
+    var AUDIO_ICON = '<svg class="doc-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' +
+        '<path d="M12 3a9 9 0 0 0-9 9v3h2.4v-3a6.6 6.6 0 0 1 13.2 0v3H21v-3a9 9 0 0 0-9-9z"/>' +
+        '<rect x="2.6" y="13.2" width="4.2" height="7.2" rx="2.1"/>' +
+        '<rect x="17.2" y="13.2" width="4.2" height="7.2" rx="2.1"/>' +
+        '</svg>';
+
+    function audioCard(subject) {
+        var n = visibleOf(audioOfSubject(subject)).length;
+        if (!n) return '';
+        return '<a class="year-card subject-tile" href="#/audio/' + encodeURIComponent(subject) + '">' +
+            '<span class="year-num">' + AUDIO_ICON + '</span>' +
+            '<span class="t"><b>التسجيلات الصوتية</b><small>' + esc(subject) + ' · ' + arNum(n) + ' تسجيل</small></span>' +
+            '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>' +
+            '</a>';
+    }
+
+    function viewAudio(subject) {
+        var groups = audioDoctorsOf(subject);
+        var total = visibleOf(audioOfSubject(subject)).length;
+        var body = groups.map(function (g) {
+            return '<div style="background:#111;color:#fff;border-radius:12px;padding:10px 14px;margin:14px 2px 10px;font-weight:800;font-size:16px">' + esc(g.doctor.name) + '</div>' +
+                '<div class="list">' + audioOfDoctor(g.doctor.id).map(function (l) {
+                    return lectureRow(l, { noDoctor: true });
+                }).join('') + '</div>';
+        }).join('');
+        return crumbs([
+            { label: 'المواد', href: '#/browse' },
+            { label: subject, href: '#/s/' + encodeURIComponent(subject) },
+            { label: 'التسجيلات الصوتية' }
+        ]) +
+            '<h1 class="page-title">التسجيلات الصوتية</h1>' +
+            '<p class="page-sub">' + esc(subject) + ' · ' + arNum(total) + ' تسجيل</p>' +
+            (groups.length
+                ? body
+                : '<div class="empty"><b>ما في تسجيلات هنا بعد</b>أول ما تنزل تسجيلات صوتية للمادة دي بتظهر هنا.</div>');
+    }
+
     function doctorCard(d) {
         var n = visibleOf(lecturesOfDoctor(d.id)).length;
         return '<a class="year-card subject-tile" href="#/d/' + encodeURIComponent(d.id) + '">' +
@@ -981,7 +1041,7 @@
             '<p class="page-sub">' + (subjectMeta(subject).en ? esc(subjectMeta(subject).en) + ' · ' : '') + arNum(visibleOf(list).length) + ' محاضرة</p>' +
             subjectChips(subject) +
             (docs.length
-                ? '<div class="list">' + docs.map(doctorCard).join('') + otherCard(subject) + sheetsCard(subject) + '</div>'
+                ? '<div class="list">' + docs.map(doctorCard).join('') + audioCard(subject) + otherCard(subject) + sheetsCard(subject) + '</div>'
                 : (list.length
                     ? '<div class="list">' + list.map(function (l) { return lectureRow(l); }).join('') + '</div>'
                     : '<div class="empty"><b>ما في محاضرات منشورة للمادة دي بعد</b>لو عندك محاضرة، ضيفها وبتظهر بعد موافقة المشرف.</div>'));
@@ -1816,7 +1876,7 @@
 
     /* ---------- رايبل Material على كل حاجة بتتضغط ---------- */
     /* حساب الاختبار: اسمه ما يظهر على المحتوى المنشور */
-    var HIDDEN_UPLOADERS = ['eb4b5424-a1bc-483a-8fc0-7f0101ceb784'];
+    var HIDDEN_UPLOADERS = ['eb4b5424-a1bc-483a-8fc0-7f0101ceb784', '4896fe13-919c-45c9-b61f-de005cb0e050', 'e388ce38-62a8-4402-8f59-7c7fcc66167c'];
     function uploaderHidden(l) {
         return !!l && HIDDEN_UPLOADERS.indexOf(l.submitted_by) !== -1;
     }
@@ -1980,6 +2040,8 @@
             html = viewOther(decodeURIComponent(parts[1] || '')); active = 'browse';
         } else if (parts[0] === 'sheets') {
             html = viewSheets(decodeURIComponent(parts[1] || '')); active = 'browse';
+        } else if (parts[0] === 'audio') {
+            html = viewAudio(decodeURIComponent(parts[1] || '')); active = 'browse';
         } else if (parts[0] === 'd') {
             html = viewDoctor(decodeURIComponent(parts[1] || '')); active = 'browse';
         } else if (parts[0] === 'add') {
@@ -2030,7 +2092,7 @@
         if (parts[0] === 'review' && api.isAdmin) paintReach();
         /* v72 — زر الإضافة الدائري في صفحات المحتوى: الرئيسية، المواد، المفضلة، وقسم Cases & Problems */
         if (fabEl) {
-            var contentPage = !parts.length || parts[0] === 'browse' || parts[0] === 's' || parts[0] === 'd' || parts[0] === 'other' || parts[0] === 'sheets' || parts[0] === 'favorites' || parts[0] === 'cases';
+            var contentPage = !parts.length || parts[0] === 'browse' || parts[0] === 's' || parts[0] === 'd' || parts[0] === 'other' || parts[0] === 'sheets' || parts[0] === 'audio' || parts[0] === 'favorites' || parts[0] === 'cases';
             fabEl.hidden = !contentPage;
         }
 
