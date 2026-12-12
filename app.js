@@ -2,7 +2,7 @@
 (function () {
     'use strict';
 
-    window.__MEDORIA_BUILD = 'v81';
+    window.__MEDORIA_BUILD = 'v82';
 
     var CFG = window.APP_CONFIG || {};
 
@@ -1382,8 +1382,18 @@
                     '<small>أضافها: ' + esc(who) + '</small></span></button>';
             }).join('')
             : '<div class="empty"><b>ما في طلبات بتنتظر</b>أول ما حد يرفع محاضرة بتظهر هنا.</div>';
+        /* زر اعتماد الكل: بيظهر بس لو في طلبات، والعدد مكتوب عليه */
+        var bulkBtn = list.length
+            ? '<button data-bulk-approve style="width:100%;display:flex;align-items:center;justify-content:center;gap:10px;' +
+              'padding:16px 18px;border:0;border-radius:16px;margin:2px 0 14px;cursor:pointer;font-family:inherit;' +
+              'font-size:17px;font-weight:700;color:#fff;background:linear-gradient(180deg,#0B3E96 0%,#002D81 100%);' +
+              'box-shadow:0 8px 20px rgba(0,45,129,.22)">' +
+              '<span style="background:rgba(255,255,255,.2);border-radius:999px;padding:2px 12px;font-size:15px;font-weight:700">' +
+              arNum(list.length) + '</span>اعتمد الكل مرة واحدة</button>'
+            : '';
         return '<h1 class="page-title">المراجعة</h1>' +
             '<p class="page-sub">' + arNum(list.length) + ' طلب بانتظار قرارك. الملفات دي ما بتظهر لأي زول لحد ما تعتمدها.</p>' +
+            bulkBtn +
             '<div class="list">' + body + '</div>' +
             broadcastBlock() +
             usersBlock();
@@ -2983,6 +2993,59 @@
 
     /* ------------------------- المراجعة ------------------------- */
 
+    /* اعتماد كل الطلبات: تأكيد الأول، وبعدين طلب طلب ورا بعضه */
+    function openBulkConfirm() {
+        var n = state.queue.length;
+        if (!n) return;
+        closeBulkConfirm();
+        var el = document.createElement('div');
+        el.className = 'sheet';
+        el.id = 'bulk-confirm';
+        el.innerHTML =
+            '<div class="sheet-backdrop" data-bulk-cancel></div>' +
+            '<div class="sheet-card">' +
+                '<button class="sheet-close" data-bulk-cancel aria-label="إغلاق">×</button>' +
+                '<h3>تعتمد كل الطلبات دي؟</h3>' +
+                '<p class="meta">' + arNum(n) + ' طلب هيتعتمدوا مرة واحدة وبيظهروا للطلاب على طول.</p>' +
+                '<p class="hint">لو في طلب مش متأكد منه، الغي واعتمده لوحده من القائمة.</p>' +
+                '<div class="btn-row">' +
+                    '<button class="btn primary" data-bulk-do style="flex:1">اعتمد ' + arNum(n) + ' طلب</button>' +
+                    '<button class="btn ghost" data-bulk-cancel>إلغاء</button>' +
+                '</div>' +
+            '</div>';
+        document.body.appendChild(el);
+    }
+
+    function closeBulkConfirm() {
+        var el = document.getElementById('bulk-confirm');
+        if (el) el.remove();
+    }
+
+    async function approveAllPending() {
+        var list = state.queue.slice();
+        closeBulkConfirm();
+        if (!list.length) return;
+        var done = 0, failed = 0;
+        toast('بنعتمد… ' + arNum(done) + ' من ' + arNum(list.length));
+        for (var i = 0; i < list.length; i++) {
+            try {
+                await api.updateLecture(list[i].id, {
+                    status: 'approved',
+                    reviewed_by: api.user.id,
+                    reviewed_at: new Date().toISOString(),
+                    review_note: null
+                });
+                done++;
+            } catch (e) { failed++; }
+            if ((i + 1) % 5 === 0) toast('بنعتمد… ' + arNum(done) + ' من ' + arNum(list.length));
+        }
+        await loadAll();
+        render();
+        toast(failed
+            ? ('اتعمد ' + arNum(done) + '، وفشل ' + arNum(failed))
+            : ('اتعمد ' + arNum(done) + ' طلب ✓'));
+    }
+
     async function approve(lecture) {
         var btn = document.querySelector('[data-approve]');
         if (btn) btn.disabled = true;
@@ -3039,6 +3102,9 @@
     document.addEventListener('click', async function (ev) {
         var target = ev.target;
 
+        if (target.closest('[data-bulk-approve]')) { openBulkConfirm(); return; }
+        if (target.closest('[data-bulk-cancel]')) { closeBulkConfirm(); return; }
+        if (target.closest('[data-bulk-do]')) { approveAllPending(); return; }
         if (target.closest('[data-reader-close]')) { closeReader(); return; }
         if (target.closest('[data-close]')) { closeSheet(); return; }
 
