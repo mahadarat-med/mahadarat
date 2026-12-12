@@ -2,7 +2,7 @@
 (function () {
     'use strict';
 
-    window.__MEDORIA_BUILD = 'v80';
+    window.__MEDORIA_BUILD = 'v81';
 
     var CFG = window.APP_CONFIG || {};
 
@@ -1734,8 +1734,13 @@
 
     function viewSearch() {
         var q = norm(state.q);
+        var tokens = q.split(' ').filter(function (t) { return t.length > 0; });
         var results = state.lectures.filter(function (l) {
-            return norm([l.title, l.doctor, l.subject, subjectMeta(l.subject).en, (TYPES[l.kind] || {}).label].join(' ')).indexOf(q) !== -1;
+            /* اسم الدكتور محفوظ في سجل الدكتور، فبنقراه من doctorName() كمان:
+               بدونه البحث باسم الدكتور ما بيلقى ولا محاضرة. */
+            var hay = norm([l.title, l.doctor, doctorName(l), l.subject, subjectMeta(l.subject).en, (TYPES[l.kind] || {}).label].join(' '));
+            for (var i = 0; i < tokens.length; i++) { if (hay.indexOf(tokens[i]) === -1) return false; }
+            return tokens.length > 0;
         });
         var byId = {};
         state.lectures.concat(state.mine, state.queue).forEach(function (l) { byId[l.id] = l; });
