@@ -2,7 +2,7 @@
 (function () {
     'use strict';
 
-    window.__MEDORIA_BUILD = 'v82';
+    window.__MEDORIA_BUILD = 'v83';
 
     var CFG = window.APP_CONFIG || {};
 
@@ -3014,6 +3014,7 @@
                 '</div>' +
             '</div>';
         document.body.appendChild(el);
+        requestAnimationFrame(function () { el.classList.add('open'); });
     }
 
     function closeBulkConfirm() {
