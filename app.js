@@ -863,111 +863,6 @@
         return state.lectures.filter(function (l) { return l.doctor_id === id && !isSheet(l); });
     }
 
-    /* ---------- قسم التسجيلات الصوتية ---------- */
-    function isAudio(l) { return String((l && l.kind) || '').toLowerCase() === 'audio'; }
-
-    function audioOfDoctor(id) {
-        return state.lectures.filter(function (l) { return l.doctor_id === id && isAudio(l); });
-    }
-
-    function audioOfSubject(subject) {
-        return state.lectures.filter(function (l) { return l.subject === subject && isAudio(l) && !isCaseDoc(l); });
-    }
-
-    /* الدكاترة اللي عندهم تسجيلات في المادة — بيشتغل مع دكتور واحد أو عشرة */
-    function audioDoctorsOf(subject) {
-        var out = [];
-        (state.doctors || []).forEach(function (d) {
-            if (d.subject !== subject) return;
-            var n = visibleOf(audioOfDoctor(d.id)).length;
-            if (n) out.push({ doctor: d, count: n });
-        });
-        return out;
-    }
-
-    /* أيقونة سماعة: التسجيلات الصوتية */
-    var AUDIO_ICON = '<svg class="doc-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' +
-        '<path d="M12 3a9 9 0 0 0-9 9v3h2.4v-3a6.6 6.6 0 0 1 13.2 0v3H21v-3a9 9 0 0 0-9-9z"/>' +
-        '<rect x="2.6" y="13.2" width="4.2" height="7.2" rx="2.1"/>' +
-        '<rect x="17.2" y="13.2" width="4.2" height="7.2" rx="2.1"/>' +
-        '</svg>';
-
-    function audioCard(subject) {
-        var n = visibleOf(audioOfSubject(subject)).length;
-        if (!n) return '';
-        return '<a class="year-card subject-tile" href="#/audio/' + encodeURIComponent(subject) + '">' +
-            '<span class="year-num">' + AUDIO_ICON + '</span>' +
-            '<span class="t"><b>التسجيلات الصوتية</b><small>' + esc(subject) + ' · ' + arNum(n) + ' تسجيل</small></span>' +
-            '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>' +
-            '</a>';
-    }
-
-    /* ثلاثة أشكال لفصل قسم التسجيلات الصوتية — بدون خط */
-    var AUDIO_ICON_C = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">' +
-        '<path d="M12 3a9 9 0 0 0-9 9v3h2.4v-3a6.6 6.6 0 0 1 13.2 0v3H21v-3a9 9 0 0 0-9-9z"/>' +
-        '<rect x="2.6" y="13.2" width="4.2" height="7.2" rx="2.1"/>' +
-        '<rect x="17.2" y="13.2" width="4.2" height="7.2" rx="2.1"/>' +
-        '</svg>';
-    var CHEV = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>';
-
-    function audioHref(subject) { return '#/audio/' + encodeURIComponent(subject); }
-
-    function audioSection(subject, variant) {
-        var n = visibleOf(audioOfSubject(subject)).length;
-        if (!n) return '';
-        var v = String(variant || '1');
-        var count = arNum(n) + ' تسجيل';
-        var href = audioHref(subject);
-
-        if (v === '2') {
-            return '<div style="margin-top:20px">' +
-                '<div style="display:inline-flex;align-items:center;gap:6px;background:#E6F7F4;color:#0B7C6B;border-radius:999px;padding:6px 14px;font-weight:800;font-size:13px">' +
-                '<span style="display:flex;width:16px;height:16px">' + AUDIO_ICON_C + '</span>التسجيلات الصوتية</div>' +
-                '<a href="' + href + '" style="display:flex;align-items:center;gap:12px;margin-top:10px;background:#fff;border:1.6px solid #0B7C6B;border-radius:16px;padding:14px;text-decoration:none;color:inherit">' +
-                '<span style="width:42px;height:42px;flex:none;border-radius:50%;background:#E6F7F4;color:#0B7C6B;display:grid;place-items:center">' + AUDIO_ICON_C + '</span>' +
-                '<span style="flex:1;min-width:0"><b style="display:block;font-size:16px;color:#0B7C6B">التسجيلات الصوتية</b>' +
-                '<small style="color:#5B6472;font-size:12.5px">' + esc(subject) + ' · ' + count + '</small></span>' +
-                '<span style="color:#0B7C6B">' + CHEV + '</span></a></div>';
-        }
-
-        if (v === '3') {
-            return '<div style="margin-top:20px;border-radius:16px;overflow:hidden;box-shadow:0 6px 18px rgba(0,45,129,.14)">' +
-                '<div style="background:linear-gradient(160deg,#0B3E96 0%,#002D81 100%);color:#fff;padding:11px 16px;font-weight:800;font-size:15px;display:flex;align-items:center;gap:8px">' +
-                '<span style="display:flex;width:18px;height:18px">' + AUDIO_ICON_C + '</span>التسجيلات الصوتية</div>' +
-                '<a href="' + href + '" style="display:flex;align-items:center;gap:12px;background:#F5F9FF;padding:16px;text-decoration:none;color:inherit">' +
-                '<span style="width:44px;height:44px;flex:none;border-radius:14px;background:#0B3E96;color:#fff;display:grid;place-items:center">' + AUDIO_ICON_C + '</span>' +
-                '<span style="flex:1;min-width:0"><b style="display:block;font-size:16.5px">د/ أحمد عدلان</b>' +
-                '<small style="color:#5B6472;font-size:12.5px">' + count + ' · ' + esc(subject) + '</small></span>' +
-                '<span style="color:#0B3E96">' + CHEV + '</span></a></div>';
-        }
-
-        return '<div style="margin-top:20px;background:#EEF4FF;border-radius:20px;padding:14px 12px 10px">' +
-            '<div style="font-weight:800;font-size:15px;color:#0B3E96;margin:0 6px 10px;display:flex;align-items:center;gap:8px">' +
-            '<span style="display:flex;width:18px;height:18px;color:#0B3E96">' + AUDIO_ICON_C + '</span>التسجيلات الصوتية</div>' +
-            '<div class="list">' + audioCard(subject) + '</div></div>';
-    }
-
-    function viewAudio(subject) {
-        var groups = audioDoctorsOf(subject);
-        var total = visibleOf(audioOfSubject(subject)).length;
-        var body = groups.map(function (g) {
-            return '<div style="background:#333333;color:#fff;border-radius:12px;padding:10px 14px;margin:14px 2px 10px;font-weight:800;font-size:16px">' + esc(g.doctor.name) + '</div>' +
-                '<div class="list">' + audioOfDoctor(g.doctor.id).map(function (l) {
-                    return lectureRow(l, { noDoctor: true });
-                }).join('') + '</div>';
-        }).join('');
-        return crumbs([
-            { label: 'المواد', href: '#/browse' },
-            { label: subject, href: '#/s/' + encodeURIComponent(subject) },
-            { label: 'التسجيلات الصوتية' }
-        ]) +
-            '<h1 class="page-title">التسجيلات الصوتية</h1>' +
-            '<p class="page-sub">' + esc(subject) + ' · ' + arNum(total) + ' تسجيل</p>' +
-            (groups.length
-                ? body
-                : '<div class="empty"><b>ما في تسجيلات هنا بعد</b>أول ما تنزل تسجيلات صوتية للمادة دي بتظهر هنا.</div>');
-    }
-
     function doctorCard(d) {
         var n = visibleOf(lecturesOfDoctor(d.id)).length;
         return '<a class="year-card subject-tile" href="#/d/' + encodeURIComponent(d.id) + '">' +
@@ -1075,7 +970,7 @@
                 : '<div class="empty"><b>ما في محاضرات للدكتور دا بعد</b>أول ما تنزل محاضراته بتظهر هنا.</div>');
     }
 
-    function viewSubject(subject, variant) {
+    function viewSubject(subject) {
         var list = state.lectures.filter(function (l) { return l.subject === subject && !isSheet(l); });
         var docs = doctorsOf(subject);
         return crumbs([
@@ -1085,9 +980,8 @@
             '<h1 class="page-title">' + esc(subject) + '</h1>' +
             '<p class="page-sub">' + (subjectMeta(subject).en ? esc(subjectMeta(subject).en) + ' · ' : '') + arNum(visibleOf(list).length) + ' محاضرة</p>' +
             subjectChips(subject) +
-            (/^[123]$/.test(String(variant || '')) ? '<div style="margin:0 0 12px"><span style="display:inline-block;background:#111;color:#fff;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700">نموذج ' + arNum(Number(variant)) + '</span></div>' : '') +
             (docs.length
-                ? '<div class="list">' + docs.map(doctorCard).join('') + otherCard(subject) + sheetsCard(subject) + '</div>' + audioSection(subject, variant)
+                ? '<div class="list">' + docs.map(doctorCard).join('') + otherCard(subject) + sheetsCard(subject) + '</div>'
                 : (list.length
                     ? '<div class="list">' + list.map(function (l) { return lectureRow(l); }).join('') + '</div>'
                     : '<div class="empty"><b>ما في محاضرات منشورة للمادة دي بعد</b>لو عندك محاضرة، ضيفها وبتظهر بعد موافقة المشرف.</div>'));
@@ -1922,7 +1816,7 @@
 
     /* ---------- رايبل Material على كل حاجة بتتضغط ---------- */
     /* حساب الاختبار: اسمه ما يظهر على المحتوى المنشور */
-    var HIDDEN_UPLOADERS = ['eb4b5424-a1bc-483a-8fc0-7f0101ceb784', '4896fe13-919c-45c9-b61f-de005cb0e050', 'e388ce38-62a8-4402-8f59-7c7fcc66167c'];
+    var HIDDEN_UPLOADERS = ['eb4b5424-a1bc-483a-8fc0-7f0101ceb784'];
     function uploaderHidden(l) {
         return !!l && HIDDEN_UPLOADERS.indexOf(l.submitted_by) !== -1;
     }
@@ -2081,13 +1975,11 @@
         } else if (parts[0] === 'browse') {
             html = viewBrowse(); active = 'browse';
         } else if (parts[0] === 's') {
-            html = viewSubject(decodeURIComponent(parts[1] || ''), parts[2] || ''); active = 'browse';
+            html = viewSubject(decodeURIComponent(parts[1] || '')); active = 'browse';
         } else if (parts[0] === 'other') {
             html = viewOther(decodeURIComponent(parts[1] || '')); active = 'browse';
         } else if (parts[0] === 'sheets') {
             html = viewSheets(decodeURIComponent(parts[1] || '')); active = 'browse';
-        } else if (parts[0] === 'audio') {
-            html = viewAudio(decodeURIComponent(parts[1] || '')); active = 'browse';
         } else if (parts[0] === 'd') {
             html = viewDoctor(decodeURIComponent(parts[1] || '')); active = 'browse';
         } else if (parts[0] === 'add') {
@@ -2138,7 +2030,7 @@
         if (parts[0] === 'review' && api.isAdmin) paintReach();
         /* v72 — زر الإضافة الدائري في صفحات المحتوى: الرئيسية، المواد، المفضلة، وقسم Cases & Problems */
         if (fabEl) {
-            var contentPage = !parts.length || parts[0] === 'browse' || parts[0] === 's' || parts[0] === 'd' || parts[0] === 'other' || parts[0] === 'sheets' || parts[0] === 'audio' || parts[0] === 'favorites' || parts[0] === 'cases';
+            var contentPage = !parts.length || parts[0] === 'browse' || parts[0] === 's' || parts[0] === 'd' || parts[0] === 'other' || parts[0] === 'sheets' || parts[0] === 'favorites' || parts[0] === 'cases';
             fabEl.hidden = !contentPage;
         }
 
