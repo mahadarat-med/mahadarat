@@ -902,6 +902,15 @@
             '</a>';
     }
 
+    /* قسم منفصل تحت خط فاصل: التسجيلات الصوتية */
+    function audioSection(subject) {
+        var card = audioCard(subject);
+        if (!card) return '';
+        return '<div style="border-top:2px solid #111;margin:24px 0 2px"></div>' +
+            '<div class="section-head"><h2 style="color:#111;font-weight:800">التسجيلات الصوتية</h2></div>' +
+            '<div class="list">' + card + '</div>';
+    }
+
     function viewAudio(subject) {
         var groups = audioDoctorsOf(subject);
         var total = visibleOf(audioOfSubject(subject)).length;
@@ -1041,7 +1050,7 @@
             '<p class="page-sub">' + (subjectMeta(subject).en ? esc(subjectMeta(subject).en) + ' · ' : '') + arNum(visibleOf(list).length) + ' محاضرة</p>' +
             subjectChips(subject) +
             (docs.length
-                ? '<div class="list">' + docs.map(doctorCard).join('') + audioCard(subject) + otherCard(subject) + sheetsCard(subject) + '</div>'
+                ? '<div class="list">' + docs.map(doctorCard).join('') + otherCard(subject) + sheetsCard(subject) + '</div>' + audioSection(subject)
                 : (list.length
                     ? '<div class="list">' + list.map(function (l) { return lectureRow(l); }).join('') + '</div>'
                     : '<div class="empty"><b>ما في محاضرات منشورة للمادة دي بعد</b>لو عندك محاضرة، ضيفها وبتظهر بعد موافقة المشرف.</div>'));
