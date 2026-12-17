@@ -36,6 +36,8 @@ window.APP_CONFIG = {
         { name: 'الباطنية', en: 'Internal Medicine', short: 'ب', icon: '\uF805' },
         { name: 'النساء والتوليد', en: 'Obstetrics and gynecology', short: 'ن', icon: '\uF5F1' },
         { name: 'الأطفال', en: 'Pediatric', short: 'ط', icon: '\uEB41' },
-        { name: 'الأشعة', en: 'Radiology', short: 'أ' }
+        { name: 'الأشعة', en: 'Radiology', short: 'أ' },
+        { name: 'فسيولوجي', en: 'Physiology', short: 'ف', icon: '\uEAA2' },
+        { name: 'الطوارئ', en: 'Emergency Medicine', short: 'ط', icon: '\uF803' }
     ]
 };
