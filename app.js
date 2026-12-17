@@ -874,6 +874,53 @@
         return state.lectures.filter(function (l) { return l.subject === subject && isAudio(l) && !isCaseDoc(l); });
     }
 
+    /* ---------- أنظمة الباطنية: كل نظام قسم جوّه التسجيلات الصوتية ---------- */
+    var AUDIO_TOPICS = [
+        ['Cardiology', 'القلب'],
+        ['Respiratory', 'الصدر'],
+        ['GIT', 'الهضم والكبد'],
+        ['Neurology', 'الأعصاب'],
+        ['Haematology', 'الدم'],
+        ['Endocrine', 'الغدد'],
+        ['Rheumatology', 'الروماتيزم'],
+        ['Renal', 'الكلى'],
+        ['Tropical', 'الاستوائية'],
+        ['Dermatology', 'الجلدية'],
+        ['Psychiatric', 'النفسية'],
+        ['Clinical Skills', 'مهارات سريرية']
+    ];
+    function topicKeyOf(l) {
+        var t = String((l && l.title) || '');
+        var i = t.indexOf(' · ');
+        return i > 0 ? t.slice(0, i) : '';
+    }
+    function topicLabelOf(key) {
+        for (var i = 0; i < AUDIO_TOPICS.length; i++) if (AUDIO_TOPICS[i][0] === key) return AUDIO_TOPICS[i][1];
+        return '';
+    }
+    function topicRankOf(key) {
+        for (var i = 0; i < AUDIO_TOPICS.length; i++) if (AUDIO_TOPICS[i][0] === key) return i;
+        return AUDIO_TOPICS.length;
+    }
+    /* تسجيلات الدكتور مجموعة بالنظام، بترتيب الأنظمة */
+    function audioByTopic(list) {
+        var out = [];
+        list.forEach(function (l) {
+            var k = topicKeyOf(l), g = null;
+            for (var i = 0; i < out.length; i++) if (out[i].key === k) { g = out[i]; break; }
+            if (!g) { g = { key: k, items: [] }; out.push(g); }
+            g.items.push(l);
+        });
+        out.sort(function (a, b) { return topicRankOf(a.key) - topicRankOf(b.key); });
+        return out;
+    }
+    function audioTopicHref(subject, key) {
+        return '#/audio/' + encodeURIComponent(subject) + '/' + encodeURIComponent(key);
+    }
+    function audioPathOrder(a, b) {
+        return String(a.storage_path || '').localeCompare(String(b.storage_path || ''));
+    }
+
     /* الدكاترة اللي عندهم تسجيلات في المادة — بيشتغل مع دكتور واحد أو عشرة */
     function audioDoctorsOf(subject) {
         var out = [];
@@ -936,7 +983,7 @@
                 '<span style="display:flex;width:18px;height:18px">' + AUDIO_ICON_C + '</span>التسجيلات الصوتية</div>' +
                 '<a href="' + href + '" style="display:flex;align-items:center;gap:12px;background:#F5F9FF;padding:16px;text-decoration:none;color:inherit">' +
                 '<span style="width:44px;height:44px;flex:none;border-radius:14px;background:#0B3E96;color:#fff;display:grid;place-items:center">' + AUDIO_ICON_C + '</span>' +
-                '<span style="flex:1;min-width:0"><b style="display:block;font-size:16.5px">د/ أحمد عدلان</b>' +
+                '<span style="flex:1;min-width:0"><b style="display:block;font-size:16.5px">' + esc((audioDoctorsOf(subject)[0] || { doctor: {} }).doctor.name || 'التسجيلات الصوتية') + '</b>' +
                 '<small style="color:#5B6472;font-size:12.5px">' + count + ' · ' + esc(subject) + '</small></span>' +
                 '<span style="color:#0B3E96">' + CHEV + '</span></a></div>';
         }
@@ -947,22 +994,56 @@
             '<div class="list">' + audioCard(subject) + '</div></div>';
     }
 
-    function viewAudio(subject) {
+    function viewAudio(subject, systemKey) {
         var groups = audioDoctorsOf(subject);
-        var total = visibleOf(audioOfSubject(subject)).length;
+        var all = visibleOf(audioOfSubject(subject));
+        var key = systemKey || '';
+
+        if (key) {
+            var label = topicLabelOf(key) || key;
+            var rows = all.filter(function (l) { return topicKeyOf(l) === key; }).sort(audioPathOrder);
+            var docName = groups.length ? groups[0].doctor.name : '';
+            return crumbs([
+                { label: 'المواد', href: '#/browse' },
+                { label: subject, href: '#/s/' + encodeURIComponent(subject) },
+                { label: 'التسجيلات الصوتية', href: audioHref(subject) },
+                { label: label }
+            ]) +
+                '<h1 class="page-title">' + esc(label) + '</h1>' +
+                '<p class="page-sub">' + esc(subject) + ' · ' + arNum(rows.length) + ' تسجيل</p>' +
+                (docName ? '<div style="background:#333333;color:#fff;border-radius:12px;padding:10px 14px;margin:6px 2px 12px;font-weight:800;font-size:16px">' + esc(docName) + '</div>' : '') +
+                (rows.length
+                    ? '<div class="list">' + rows.map(function (l) { return lectureRow(l, { noDoctor: true }); }).join('') + '</div>'
+                    : '<div class="empty"><b>ما في تسجيلات في القسم ده بعد</b>أول ما تنزل بتظهر هنا.</div>');
+        }
+
         var body = groups.map(function (g) {
-            return '<div style="background:#333333;color:#fff;border-radius:12px;padding:10px 14px;margin:14px 2px 10px;font-weight:800;font-size:16px">' + esc(g.doctor.name) + '</div>' +
-                '<div class="list">' + audioOfDoctor(g.doctor.id).map(function (l) {
-                    return lectureRow(l, { noDoctor: true });
+            var items = visibleOf(audioOfDoctor(g.doctor.id));
+            var topics = audioByTopic(items);
+            var hasTopics = topics.some(function (t) { return !!t.key; });
+            var inner;
+            if (hasTopics) {
+                inner = '<div class="list">' + topics.map(function (t) {
+                    if (!t.key) return '';
+                    var label = topicLabelOf(t.key) || t.key;
+                    return '<a class="year-card subject-tile" href="' + audioTopicHref(subject, t.key) + '">' +
+                        '<span class="year-num">' + AUDIO_ICON + '</span>' +
+                        '<span class="t"><b>' + esc(label) + '</b><small>' + esc(subject) + ' · ' + arNum(t.items.length) + ' تسجيل</small></span>' +
+                        CHEV + '</a>';
                 }).join('') + '</div>';
+            } else {
+                inner = '<div class="list">' + items.map(function (l) { return lectureRow(l, { noDoctor: true }); }).join('') + '</div>';
+            }
+            return '<div style="background:#333333;color:#fff;border-radius:12px;padding:10px 14px;margin:14px 2px 10px;font-weight:800;font-size:16px">' + esc(g.doctor.name) + '</div>' + inner;
         }).join('');
+
         return crumbs([
             { label: 'المواد', href: '#/browse' },
             { label: subject, href: '#/s/' + encodeURIComponent(subject) },
             { label: 'التسجيلات الصوتية' }
         ]) +
             '<h1 class="page-title">التسجيلات الصوتية</h1>' +
-            '<p class="page-sub">' + esc(subject) + ' · ' + arNum(total) + ' تسجيل</p>' +
+            '<p class="page-sub">' + esc(subject) + ' · ' + arNum(all.length) + ' تسجيل</p>' +
             (groups.length
                 ? body
                 : '<div class="empty"><b>ما في تسجيلات هنا بعد</b>أول ما تنزل تسجيلات صوتية للمادة دي بتظهر هنا.</div>');
@@ -2096,7 +2177,7 @@
         } else if (parts[0] === 'sheets') {
             html = viewSheets(decodeURIComponent(parts[1] || '')); active = 'browse';
         } else if (parts[0] === 'audio') {
-            html = viewAudio(decodeURIComponent(parts[1] || '')); active = 'browse';
+            html = viewAudio(decodeURIComponent(parts[1] || ''), parts[2] ? decodeURIComponent(parts[2]) : ''); active = 'browse';
         } else if (parts[0] === 'd') {
             html = viewDoctor(decodeURIComponent(parts[1] || '')); active = 'browse';
         } else if (parts[0] === 'add') {
