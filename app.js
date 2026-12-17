@@ -1027,8 +1027,8 @@
                     if (!t.key) return '';
                     var label = topicLabelOf(t.key) || t.key;
                     return '<a class="year-card subject-tile" href="' + audioTopicHref(subject, t.key) + '">' +
-                        '<span class="year-num">' + AUDIO_ICON + '</span>' +
-                        '<span class="t"><b>' + esc(label) + '</b><small>' + esc(subject) + ' · ' + arNum(t.items.length) + ' تسجيل</small></span>' +
+                        '<span class="year-num" style="font-size:20px;font-weight:800">' + arNum(t.items.length) + '</span>' +
+                        '<span class="t"><b>' + esc(label) + '</b><small>' + esc(subject) + '</small></span>' +
                         CHEV + '</a>';
                 }).join('') + '</div>';
             } else {
