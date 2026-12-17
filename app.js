@@ -876,19 +876,36 @@
 
     /* ---------- أنظمة الباطنية: كل نظام قسم جوّه التسجيلات الصوتية ---------- */
     var AUDIO_TOPICS = [
-        ['Cardiology', 'القلب'],
-        ['Respiratory', 'الصدر'],
-        ['GIT', 'الهضم والكبد'],
-        ['Neurology', 'الأعصاب'],
-        ['Haematology', 'الدم'],
-        ['Endocrine', 'الغدد'],
-        ['Rheumatology', 'الروماتيزم'],
-        ['Renal', 'الكلى'],
-        ['Tropical', 'الاستوائية'],
-        ['Dermatology', 'الجلدية'],
-        ['Psychiatric', 'النفسية'],
-        ['Clinical Skills', 'مهارات سريرية']
+        ['Cardiology', 'Cardiovascular'],
+        ['Respiratory', 'Respiratory'],
+        ['GIT', 'Gastrointestinal'],
+        ['Neurology', 'Neurology'],
+        ['Haematology', 'Haematology'],
+        ['Endocrine', 'Endocrinology'],
+        ['Rheumatology', 'Rheumatology'],
+        ['Renal', 'Renal'],
+        ['Tropical', 'Tropical Medicine'],
+        ['Dermatology', 'Dermatology'],
+        ['Psychiatric', 'Psychiatry'],
+        ['Clinical Skills', 'Clinical Skills'],
     ];
+    var SYS_ICON = {
+        'Cardiology': '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-9.3A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7 3.7C19 15.6 12 20 12 20z"/><path d="M7.6 12.2h2.1l1.1-1.9 1.7 3.3 1-1.4h2.9"/></svg>',
+        'Respiratory': '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3.5v5.5"/><path d="M13 3.5v5.5"/><path d="M11 9c-2.6 0-4.5 1.6-5.2 4L5 16.2c-.4 1.5.5 2.8 2 2.8 1.4 0 2.5-1.1 2.5-2.5V9z"/><path d="M13 9c2.6 0 4.5 1.6 5.2 4L19 16.2c.4 1.5-.5 2.8-2 2.8-1.4 0-2.5-1.1-2.5-2.5V9z"/></svg>',
+        'GIT': '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 5.5h8.5a3 3 0 0 1 0 6h-7a3 3 0 0 0 0 6h8"/></svg>',
+        'Neurology': '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3.2v3.3M12 17.5v3.3M3.2 12h3.3M17.5 12h3.3M6.1 6.1l2.3 2.3M15.6 15.6l2.3 2.3M17.9 6.1l-2.3 2.3M8.4 15.6l-2.3 2.3"/></svg>',
+        'Haematology': '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6s5.4 6 5.4 9.6a5.4 5.4 0 0 1-10.8 0C6.6 9.6 12 3.6 12 3.6z"/></svg>',
+        'Endocrine': '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9.2C10.9 7.3 9.2 6.3 7.6 6.9 6 7.5 5.2 9.2 5.6 11.1c.4 1.9 1.9 3.4 3.8 3.4 1.5 0 2.6-1 2.6-2.5V9.2z"/><path d="M12 9.2c1.1-1.9 2.8-2.9 4.4-2.3 1.6.6 2.4 2.3 2 4.2-.4 1.9-1.9 3.4-3.8 3.4-1.5 0-2.6-1-2.6-2.5V9.2z"/><path d="M12 6.4v2.8"/></svg>',
+        'Rheumatology': '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.2 6.2 9.4 9.4"/><path d="M14.6 14.6l3.2 3.2"/><circle cx="12" cy="12" r="2.4"/><path d="M10.3 10.3 9.4 9.4M13.7 13.7l.9.9"/></svg>',
+        'Renal': '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.6 4C9.6 4 7 7.1 7 12s2.6 8 6.6 8c1.7 0 2.9-1 2.9-2.4 0-1.1-.7-1.8-1.6-2.6-.9-.8-1.4-1.6-1.4-3s.5-2.2 1.4-3c.9-.8 1.6-1.5 1.6-2.6C16.5 5 15.3 4 13.6 4z"/></svg>',
+        'Tropical': '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7.6"/><path d="M4.4 12h15.2"/><path d="M12 4.4c2 2 3 4.7 3 7.6s-1 5.6-3 7.6c-2-2-3-4.7-3-7.6s1-5.6 3-7.6z"/></svg>',
+        'Dermatology': '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.6c2.7-1.6 5.3-1.6 8 0s5.3 1.6 8 0"/><path d="M4 12.6c2.7-1.6 5.3-1.6 8 0s5.3 1.6 8 0"/><path d="M4 16.6c2.7-1.6 5.3-1.6 8 0s5.3 1.6 8 0"/></svg>',
+        'Psychiatric': '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.4 20.2v-2.1a6.4 6.4 0 1 0-7 0v2.1"/><circle cx="12" cy="11.6" r="2.3"/><path d="M12 6.6v2.7"/></svg>',
+        'Clinical Skills': '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5v6a3 3 0 0 0 6 0v-6"/><path d="M8 12.5v4a4 4 0 0 0 8 0v-2"/><circle cx="16" cy="11" r="2.5"/></svg>',
+    };
+    function sysIconOf(key) {
+        return SYS_ICON[key] || AUDIO_ICON;
+    }
     function topicKeyOf(l) {
         var t = String((l && l.title) || '');
         var i = t.indexOf(' · ');
@@ -1027,8 +1044,8 @@
                     if (!t.key) return '';
                     var label = topicLabelOf(t.key) || t.key;
                     return '<a class="year-card subject-tile" href="' + audioTopicHref(subject, t.key) + '">' +
-                        '<span class="year-num" style="font-size:20px;font-weight:800">' + arNum(t.items.length) + '</span>' +
-                        '<span class="t"><b>' + esc(label) + '</b><small>' + esc(subject) + '</small></span>' +
+                        '<span class="year-num">' + sysIconOf(t.key) + '</span>' +
+                        '<span class="t"><b dir="ltr" style="text-align:right">' + esc(label) + '</b><small>' + esc(subject) + ' · ' + arNum(t.items.length) + ' تسجيل</small></span>' +
                         CHEV + '</a>';
                 }).join('') + '</div>';
             } else {
