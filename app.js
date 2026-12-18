@@ -218,6 +218,10 @@
     function subjectsOf() {
         return (CFG.SUBJECTS || []).filter(function (s) { return subjectHasContent(s.name); });
     }
+    /* مواد فيها حالات بس — صفحة Cases ما بتعرض مادة فاضية */
+    function subjectsWithCases() {
+        return subjectsOf().filter(function (s) { return subjectCounts(s.name).cases > 0; });
+    }
     /* عدّاد المادة: محاضرات + حالات، عشان البلاطة تقول اللي فيها فعلاً */
     function subjectCounts(name) {
         var lec = state.bySubject[name] || 0;
@@ -1355,7 +1359,7 @@
 
     function casesSection() {
         return '<div class="section"><div class="section-head"><h2>' + esc(CASE_LABEL) + '</h2><a class="more" href="#/cases">الكل</a></div>' +
-            '<div class="grid">' + subjectsOf().map(caseSubjectCard).join('') + '</div></div>';
+            '<div class="grid">' + subjectsWithCases().map(caseSubjectCard).join('') + '</div></div>';
     }
 
     function viewCasesBrowse() {
@@ -1363,7 +1367,7 @@
         return '<h1 class="page-title">' + esc(CASE_LABEL) + '</h1>' +
             '<p class="page-sub">' + esc(CASE_DESC) + '</p>' +
             '<p class="muted small">' + arNum(total) + ' حالة منشورة</p>' +
-            '<div class="grid">' + subjectsOf().map(caseSubjectCard).join('') + '</div>' +
+            '<div class="grid">' + subjectsWithCases().map(caseSubjectCard).join('') + '</div>' +
             '<p class="muted small">بتتضاف من المشرف والأعضاء، وبتظهر بعد المراجعة.</p>';
     }
 
