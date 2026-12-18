@@ -1298,7 +1298,7 @@
         var list = secs.length ? casesWithoutSection(subject) : casesOf(subject);
         return crumbs([{ label: CASE_LABEL, href: '#/cases' }, { label: subject }]) +
             '<h1 class="page-title">' + esc(subject) + '</h1>' +
-            '<p class="page-sub">' + arNum(casesOf(subject).length) + ' حالة في المادة دي.</p>' +
+            '<p class="page-sub">' + arNum(casesOf(subject).length + docsOfSubject(subject).length) + ' حالة في المادة دي.</p>' +
             (secs.length
                 ? '<div class="grid">' + secs.map(function (s) { return caseSectionCard(subject, s); }).join('') + '</div>'
                 : '') +
