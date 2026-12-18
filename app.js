@@ -954,7 +954,6 @@
             queueCard + mineCard +
             sectionButtons() +
             surgicalDoor() +
-            trendingSection() +
             (latest ? '<div class="section"><div class="section-head"><h2>أحدث المحاضرات</h2><a class="more" href="#/browse">الكل</a></div><div class="list">' + latest + '</div></div>' : '') +
             aboutSection();
     }
@@ -1257,11 +1256,12 @@
         });
     }
 
-    function sheetsCard(subject) {
+    /* v146 — الشيت بقى سطر خفيف جوه المادة، مش كارت لوحده */
+    function sheetRow(subject) {
         var n = visibleOf(sheetsOf(subject)).length;
-        if (!n) return '';   // ما بنعرض بلاطة فاضية
-        return '<a class="year-card subject-tile" href="#/sheets/' + encodeURIComponent(subject) + '">' +
-            '<span class="year-num"><svg class="doc-ic" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true">' +
+        if (!n) return '';
+        return '<a class="row" href="#/sheets/' + encodeURIComponent(subject) + '">' +
+            '<span class="ic"><svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true">' +
             '<path d="M320-240h320v-80H320v80Zm0-160h320v-80H320v80ZM240-80q-33 0-56.5-23.5T160-160v-640q0-33 23.5-56.5T240-880h320l240 240v480q0 33-23.5 56.5T720-80H240Zm280-520v-200H240v640h480v-440H520Z"/></svg></span>' +
             '<span class="t"><b>شيتات</b><small>' + esc(subject) + ' · ' + arNum(n) + ' شيت</small></span>' +
             '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>' +
@@ -1345,7 +1345,7 @@
             '<p class="page-sub">' + (subjectMeta(subject).en ? esc(subjectMeta(subject).en) + ' · ' : '') + esc(subjectDetailLine(subject)) + '</p>' +
             subjectChips(subject) +
             (docs.length
-                ? '<div class="list">' + docs.map(doctorCard).join('') + otherCard(subject) + sheetsCard(subject) + '</div>' + audioSection(subject, variant)
+                ? '<div class="list">' + docs.map(doctorCard).join('') + otherCard(subject) + sheetRow(subject) + '</div>'
                 : (list.length
                     ? '<div class="list">' + list.map(function (l) { return lectureRow(l); }).join('') + '</div>'
                     : '<div class="empty"><b>ما في محاضرات منشورة للمادة دي بعد</b>لو عندك محاضرة، ضيفها وبتظهر بعد موافقة المشرف.</div>'));
@@ -2340,7 +2340,7 @@
         searchbox.hidden = !signedIn;
         tabsEl.hidden = !signedIn;
         document.getElementById('brand-title').innerHTML = 'Medoria <span class="brand-ar">الحقيبة الطبية</span>';
-        document.getElementById('brand-sub').textContent = 'محاضرات ' + (CFG.FACULTY_NAME || 'كلية الطب والجراحة') + ' · ' + arNum(visibleCount()) + ' محاضرة';
+        document.getElementById('brand-sub').textContent = 'محاضرات ' + (CFG.FACULTY_NAME || 'كلية الطب والجراحة');
 
         if (api.mode === 'unconfigured') { app.innerHTML = viewUnconfigured(); if (fabEl) fabEl.hidden = true; return; }
         if (!signedIn) { app.innerHTML = viewAuth(); if (fabEl) fabEl.hidden = true; return; }
@@ -2414,10 +2414,8 @@
         if (parts[0] === 'notify') paintPushState();
         if (parts[0] === 'review' && api.isAdmin) paintReach();
         /* v72 — زر الإضافة الدائري في صفحات المحتوى: الرئيسية، المواد، المفضلة، وقسم Cases & Problems */
-        if (fabEl) {
-            var contentPage = !parts.length || parts[0] === 'browse' || parts[0] === 's' || parts[0] === 'd' || parts[0] === 'other' || parts[0] === 'sheets' || parts[0] === 'audio' || parts[0] === 'favorites' || parts[0] === 'cases';
-            fabEl.hidden = !contentPage;
-        }
+        /* v146 — زر + الطاير اتشال، الإضافة من «حسابي» */
+        if (fabEl) fabEl.hidden = true;
 
         var routeKey = location.hash + (state.q ? '|q' : '');
         if (routeKey !== state._routeKey) {
