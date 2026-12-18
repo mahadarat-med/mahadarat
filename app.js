@@ -855,6 +855,7 @@
     function sectionButtons() {
         /* العدّاد بيوصف اللي جوّه بوابة المواد بس — التخصصات الجراحية ليها بوابتها */
         var matSub = materialsLine();
+        var nCases = subjectsOf().reduce(function (n, s) { return n + subjectCounts(s.name).cases; }, 0);
         return '<div class="section sec-pair">' +
             secBtn('materials', '#/browse', esc(SEC_EN.materials),
                 esc('المواد الطبية') + ' · ' + matSub) +
