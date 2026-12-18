@@ -216,7 +216,7 @@
         return (CFG.SUBJECTS || []);
     }
     function subjectsOf() {
-        return (CFG.SUBJECTS || []).filter(function (s) { return subjectHasContent(s.name); });
+        return (CFG.SUBJECTS || []).filter(function (s) { return s.group !== 'surgical' && subjectHasContent(s.name); });
     }
     /* سطر المادة: محاضرة / حالة / الاتنين — ما بنقول «محاضرة» على حالات */
     function subjectLine(name) {
@@ -226,6 +226,24 @@
         if (c.cases) bits.push(arNum(c.cases) + ' حالة');
         return bits.join(' · ') || 'فاضية';
     }
+    /* أيقونات التخصصات الجراحية: خط الأيقونات الحالي مقصوص على أربع أيقونات،
+       فبنحمّل نسخة أوسع (١٢ أيقونة) من جذر الموقع. الملف: material-symbols-12.woff2 */
+    (function loadIconFont() {
+        if (document.getElementById('ms12-face')) return;
+        var st = document.createElement('style');
+        st.id = 'ms12-face';
+        st.textContent = "@font-face{font-family:'Material Symbols Rounded';font-style:normal;font-weight:500;font-display:block;src:url('material-symbols-12.woff2') format('woff2')}";
+        document.head.appendChild(st);
+    })();
+
+    /* التخصصات الجراحية: مواد ليها بوابة لوحدها في الرئيسية، مش في المواد */
+    function surgicalSubjects() {
+        return (CFG.SUBJECTS || []).filter(function (s) { return s.group === 'surgical' && subjectHasContent(s.name); });
+    }
+    function surgicalCount() {
+        return surgicalSubjects().reduce(function (n, s) { return n + (state.bySubject[s.name] || 0); }, 0);
+    }
+
     /* مواد فيها حالات بس — صفحة Cases ما بتعرض مادة فاضية */
     function subjectsWithCases() {
         return subjectsOf().filter(function (s) { return subjectCounts(s.name).cases > 0; });
@@ -800,6 +818,24 @@
     }
 
 
+    /* بوابة التخصصات الجراحية: نفس شريط قسم الصوت، بس بيفتح صفحة لوحده */
+    function surgicalDoor() {
+        var list = surgicalSubjects();
+        if (!list.length) return '';
+        var names = list.map(function (s) { return esc(s.name); }).join('، ');
+        return '<div class="section" style="margin:0 0 16px">' +
+            '<a href="#/surgical" style="display:block;border-radius:16px;overflow:hidden;text-decoration:none;box-shadow:0 6px 18px rgba(0,45,129,.14)">' +
+            '<span style="display:flex;align-items:center;gap:8px;background:linear-gradient(160deg,#0B3E96 0%,#002D81 100%);color:#fff;padding:11px 16px;font-weight:800;font-size:15px">' +
+            '<span class="ms-icon" style="font-size:19px;color:#fff">&#xE131;</span>التخصصات الجراحية</span>' +
+            '<span style="display:flex;align-items:center;gap:12px;background:#F5F9FF;padding:15px 16px;color:#12233F">' +
+            '<span style="width:44px;height:44px;flex:none;border-radius:14px;background:#0B3E96;color:#fff;display:grid;place-items:center">' +
+            '<span class="ms-icon" style="font-size:24px">&#xE131;</span></span>' +
+            '<span style="flex:1;min-width:0"><b style="display:block;font-size:16px">' + arNum(list.length) + ' مواد · ' + arNum(surgicalCount()) + ' محاضرة</b>' +
+            '<small style="color:#5B6472;font-size:12.5px;line-height:1.5">' + names + '</small></span>' +
+            '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="m14 6-6 6 6 6"/></svg>' +
+            '</span></a></div>';
+    }
+
     /* «عن المكتبة»: بطاقة في الرئيسية + ورقة فيها نبذة وطرق التواصل. */
     var ABOUT_BIO = 'أنا المقداد إبراهيم، طبيب سوداني وكاتب. عملت Medoria عشان طالب الطب يلقى محاضراته ومواده في مكان واحد، من غير تعقيد ومن غير ما يدفع حاجة. المحاضرة بتتحفظ على جهازك فتفتح بعدها بدون إنترنت، وفي قسم Cases & Problems حالات ومشكلات طبية تناقشها وتوصل بيها للتشخيص والخطة العلاجية. هدفي إن كل طالب طب في أي مكان يدرس بنفس الجودة اللي بيدرس بيها غيره.';
     var ABOUT_FB = 'https://www.facebook.com/share/1FHNk7dksX/';
@@ -873,6 +909,7 @@
                 '<span class="t"><b>خطتك في المكتبة</b><small>خطوات مرقّمة من أول مادة لآخر حالة</small></span>' +
                 '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></a></div>' +
             sectionButtons() +
+            surgicalDoor() +
             trendingSection() +
             (latest ? '<div class="section"><div class="section-head"><h2>أحدث المحاضرات</h2><a class="more" href="#/browse">الكل</a></div><div class="list">' + latest + '</div></div>' : '') +
             aboutSection();
@@ -927,6 +964,15 @@
             '<p class="muted small" style="margin:0 0 14px">' + arNum(done.length) + ' من ' + arNum(steps.length) + ' خلصتهم</p>' +
             cards +
             '<p class="muted small">الخطوات محفوظة على جهازك، وما بتأثر على ترتيب المواد.</p>';
+    }
+
+    function viewSurgical() {
+        var list = surgicalSubjects();
+        return '<h1 class="page-title">التخصصات الجراحية</h1>' +
+            '<p class="page-sub">' + arNum(list.length) + ' مواد · ' + arNum(surgicalCount()) + ' محاضرة</p>' +
+            (list.length
+                ? '<div class="grid">' + list.map(subjectCard).join('') + '</div>'
+                : '<div class="empty"><b>ما في محاضرات منشورة في التخصصات دي بعد</b>أول ما تنزل محاضرة، المادة بتظهر هنا.</div>');
     }
 
     function viewBrowse() {
@@ -2282,6 +2328,8 @@
             html = viewSearch();
         } else if (!parts.length) {
             html = viewHome();
+        } else if (parts[0] === 'surgical') {
+            html = viewSurgical(); active = 'home';
         } else if (parts[0] === 'steps') {
             html = viewSteps(); active = 'home';
         } else if (parts[0] === 'browse') {

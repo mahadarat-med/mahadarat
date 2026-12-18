@@ -38,6 +38,14 @@ window.APP_CONFIG = {
         { name: 'الأطفال', en: 'Pediatric', short: 'ط', icon: '\uEB41' },
         { name: 'الأشعة', en: 'Radiology', short: 'أ' },
         { name: 'فسيولوجي', en: 'Physiology', short: 'ف', icon: '\uEAA2' },
-        { name: 'الطوارئ', en: 'Emergency Medicine', short: 'ط', icon: '\uF803' }
+        { name: 'الطوارئ', en: 'Emergency Medicine', short: 'ط', icon: '\uF803' },
+
+        // التخصصات الجراحية — بتظهر في بوابة «التخصصات الجراحية» في الرئيسية، مش في المواد
+        { name: 'جراحة العظام', en: 'Orthopedics', short: 'ع', icon: '\uF897', group: 'surgical' },
+        { name: 'جراحة المسالك البولية', en: 'Urology', short: 'م', icon: '\uE137', group: 'surgical' },
+        { name: 'جراحة الأوعية', en: 'Vascular Surgery', short: 'و', icon: '\uE09C', group: 'surgical' },
+        { name: 'جراحة الأطفال', en: 'Pediatric Surgery', short: 'ط', icon: '\uE3F3', group: 'surgical' },
+        { name: 'التخدير', en: 'Anesthesia', short: 'ت', icon: '\uE133', group: 'surgical' },
+        { name: 'طب العيون', en: 'Ophthalmology', short: 'ي', icon: '\uE417', group: 'surgical' }
     ]
 };
