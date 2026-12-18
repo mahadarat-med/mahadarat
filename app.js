@@ -218,6 +218,14 @@
     function subjectsOf() {
         return (CFG.SUBJECTS || []).filter(function (s) { return subjectHasContent(s.name); });
     }
+    /* سطر المادة: محاضرة / حالة / الاتنين — ما بنقول «محاضرة» على حالات */
+    function subjectLine(name) {
+        var c = subjectCounts(name);
+        var bits = [];
+        if (c.lec) bits.push(arNum(c.lec) + ' محاضرة');
+        if (c.cases) bits.push(arNum(c.cases) + ' حالة');
+        return bits.join(' · ') || 'فاضية';
+    }
     /* مواد فيها حالات بس — صفحة Cases ما بتعرض مادة فاضية */
     function subjectsWithCases() {
         return subjectsOf().filter(function (s) { return subjectCounts(s.name).cases > 0; });
@@ -829,15 +837,11 @@
     }
 
     function subjectCard(s) {
-        var c = subjectCounts(s.name);
-        var bits = [];
-        if (c.lec) bits.push(arNum(c.lec) + ' محاضرة');
-        if (c.cases) bits.push(arNum(c.cases) + ' حالة');
         return '<a class="year-card subject-tile" href="#/s/' + encodeURIComponent(s.name) + '">' +
             '<span class="year-num">' + (s.icon
                 ? '<span class="ms-icon" aria-hidden="true">' + s.icon + '</span>'
                 : esc(s.short || s.name.charAt(0))) + '</span>' +
-            '<span class="t"><b>' + esc(s.name) + '</b><small>' + (s.en ? esc(s.en) + ' · ' : '') + (bits.join(' · ') || 'فاضية') + '</small></span>' +
+            '<span class="t"><b>' + esc(s.name) + '</b><small>' + (s.en ? esc(s.en) + ' · ' : '') + esc(subjectLine(s.name)) + '</small></span>' +
             '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>' +
             '</a>';
     }
@@ -1268,7 +1272,7 @@
             { label: subject }
         ]) +
             '<h1 class="page-title">' + esc(subject) + '</h1>' +
-            '<p class="page-sub">' + (subjectMeta(subject).en ? esc(subjectMeta(subject).en) + ' · ' : '') + arNum(visibleOf(list).length) + ' محاضرة</p>' +
+            '<p class="page-sub">' + (subjectMeta(subject).en ? esc(subjectMeta(subject).en) + ' · ' : '') + esc(subjectLine(subject)) + '</p>' +
             subjectChips(subject) +
             (docs.length
                 ? '<div class="list">' + docs.map(doctorCard).join('') + otherCard(subject) + sheetsCard(subject) + '</div>' + audioSection(subject, variant)
