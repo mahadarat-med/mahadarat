@@ -871,3 +871,6 @@ html.e2e{ --sat:max(env(safe-area-inset-top, 0px), 34px); }
 .ad-admin-t small{display:block;font-weight:600;color:#7B8494;font-size:11px}
 .chip.danger{color:#B4232A;border-color:#F3C9CC;background:#FFF5F5}
 .ad-file,.ad-input{font-family:inherit;font-size:12.5px;border:1.4px solid #E1E8F4;border-radius:10px;padding:7px 9px;background:#fff;color:#222B3A;max-width:190px}
+.ad-thumb-blank{width:48px;height:40px;border-radius:8px;background:#F1F5FB;flex:0 0 auto}
+.ad-admin-row .chip{flex:0 0 auto}
+.ad-admin-t{white-space:normal;word-break:break-word}

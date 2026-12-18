@@ -1369,7 +1369,7 @@
         var list = state.adsAll || [];
         var rows = list.map(function (a) {
             return '<div class="ad-admin-row">' +
-                (a.image_path ? '<img src="' + api.adPublicUrl(a.image_path) + '" alt="" class="ad-thumb">' : '<div class="ad-thumb empty"></div>') +
+                (a.image_path ? '<img src="' + api.adPublicUrl(a.image_path) + '" alt="" class="ad-thumb">' : '<div class="ad-thumb-blank"></div>') +
                 '<div class="ad-admin-t">' + (a.line_text ? esc(a.line_text) : 'بدون نص') +
                 '<small>' + esc(a.placement === 'all' ? 'كل الصفحات' : (a.placement === 'home' ? 'الرئيسية' : 'صفحة المادة')) + ' · ' + (a.active ? 'شغال' : 'مقفول') + '</small></div>' +
                 '<button class="chip' + (a.active ? ' active' : '') + '" data-ad-toggle="' + a.id + '" data-ad-state="' + (a.active ? '1' : '0') + '">' + (a.active ? 'قافل' : 'شغّل') + '</button>' +
