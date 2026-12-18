@@ -232,7 +232,7 @@
             else if (k === 'sheet') out.sheet++;
             else out.pdf++;
         });
-        out.total = out.audio + out.pdf + out.sheet;
+        out.total = out.audio + out.pdf;   // الشيت مش محاضرة، بيتقال لوحده
         return out;
     }
     /* السطر المختصر للبلاطة: ما بنقول «محاضرة» على حاجة بتتسمع */
@@ -241,9 +241,9 @@
         if (k.total) {
             if (k.audio === k.total) bits.push(arNum(k.total) + ' محاضرة صوتية');
             else if (k.audio) bits.push(arNum(k.total) + ' محاضرة · ' + arNum(k.audio) + ' صوتي');
-            else if (k.pdf) bits.push(arNum(k.pdf) + ' ملف PDF' + (k.sheet ? ' · شيت' : ''));
-            else bits.push('شيت');
+            else if (k.pdf) bits.push(arNum(k.pdf) + ' ملف PDF');
         }
+        if (k.sheet) bits.push('شيت');
         if (k.cases) bits.push(arNum(k.cases) + ' حالة');
         return bits.join(' · ') || 'فاضية';
     }
@@ -257,10 +257,10 @@
                 var parts = [];
                 if (k.audio) parts.push(arNum(k.audio) + ' صوتي');
                 if (k.pdf) parts.push(arNum(k.pdf) + ' PDF');
-                if (k.sheet) parts.push('شيت');
                 if (parts.length) bits.push('منها ' + parts.join('، '));
             }
         }
+        if (k.sheet) bits.push('شيت');
         if (k.cases) bits.push(arNum(k.cases) + ' حالة');
         return bits.join(' · ') || 'فاضية';
     }
