@@ -216,9 +216,13 @@
         return (CFG.SUBJECTS || []);
     }
     function subjectsOf() {
-        return (CFG.SUBJECTS || []).filter(function (s) {
-            return SOON_SUBJECTS.indexOf(s.name) === -1 || subjectHasContent(s.name);
-        });
+        return (CFG.SUBJECTS || []).filter(function (s) { return subjectHasContent(s.name); });
+    }
+    /* عدّاد المادة: محاضرات + حالات، عشان البلاطة تقول اللي فيها فعلاً */
+    function subjectCounts(name) {
+        var lec = state.bySubject[name] || 0;
+        var cs = casesOf(name).length + docsOfSubject(name).length;
+        return { lec: lec, cases: cs, total: lec + cs };
     }
 
     function keyFor(lecture) {
@@ -751,7 +755,7 @@
         subjectsOf().forEach(function (s) {
             out += '<a role="listitem" href="#/s/' + encodeURIComponent(s.name) + '"' +
                 (s.name === active ? ' aria-current="true"' : '') + '>' + esc(s.name) +
-                '<span class="n">' + arNum(state.bySubject[s.name] || 0) + '</span></a>';
+                '<span class="n">' + arNum(subjectCounts(s.name).total) + '</span></a>';
         });
         return out + '</div>';
     }
@@ -821,12 +825,15 @@
     }
 
     function subjectCard(s) {
-        var count = state.bySubject[s.name] || 0;
+        var c = subjectCounts(s.name);
+        var bits = [];
+        if (c.lec) bits.push(arNum(c.lec) + ' محاضرة');
+        if (c.cases) bits.push(arNum(c.cases) + ' حالة');
         return '<a class="year-card subject-tile" href="#/s/' + encodeURIComponent(s.name) + '">' +
             '<span class="year-num">' + (s.icon
                 ? '<span class="ms-icon" aria-hidden="true">' + s.icon + '</span>'
                 : esc(s.short || s.name.charAt(0))) + '</span>' +
-            '<span class="t"><b>' + esc(s.name) + '</b><small>' + (s.en ? esc(s.en) + ' · ' : '') + arNum(count) + ' محاضرة</small></span>' +
+            '<span class="t"><b>' + esc(s.name) + '</b><small>' + (s.en ? esc(s.en) + ' · ' : '') + (bits.join(' · ') || 'فاضية') + '</small></span>' +
             '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>' +
             '</a>';
     }
