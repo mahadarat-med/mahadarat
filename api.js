@@ -132,6 +132,53 @@ var api = (function () {
 
         /* بنك الأسئلة: بيرجّع اللي مسموح ليك تشوفه — المنشور، وبتاعك،
            وللمشرف كل حاجة عشان يراجع قبل النشر. */
+        // ===== الإعلانات (v152) =====
+        async ads(all) {
+            var q = all ? '/rest/v1/ads?select=*&order=created_at.desc'
+                        : '/rest/v1/ads?select=*&active=eq.true&order=created_at.desc';
+            var rows = await request(q);
+            return Array.isArray(rows) ? rows : [];
+        },
+        adPublicUrl(path) {
+            if (!path) return '';
+            return base + '/storage/v1/object/public/ads/' + path;
+        },
+        adSave(row) {
+            return request('/rest/v1/ads', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
+                body: JSON.stringify(row)
+            });
+        },
+        adUpdate(id, patch) {
+            return request('/rest/v1/ads?id=eq.' + encodeURIComponent(id), {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+                body: JSON.stringify(patch)
+            });
+        },
+        adDelete(id) {
+            return request('/rest/v1/ads?id=eq.' + encodeURIComponent(id), { method: 'DELETE' });
+        },
+        adUpload(file) {
+            var uid = (api.user && api.user.id) || 'anon';
+            var ext = (file.name || '').split('.').pop().toLowerCase();
+            if (!ext || ext.length > 5) ext = 'jpg';
+            var path = uid + '/ad-' + Date.now() + '.' + ext;
+            return new Promise(function (resolve, reject) {
+                var xhr = new XMLHttpRequest();
+                xhr.open('POST', base + '/storage/v1/object/ads/' + path);
+                var h = headers({ 'Content-Type': file.type || 'application/octet-stream' });
+                Object.keys(h).forEach(function (k) { xhr.setRequestHeader(k, h[k]); });
+                xhr.onload = function () {
+                    if (xhr.status >= 200 && xhr.status < 300) resolve(path);
+                    else reject(new Error('الرفع فشل (' + xhr.status + ')'));
+                };
+                xhr.onerror = function () { reject(new Error('الرفع فشل: الشبكة قطعت')); };
+                xhr.send(file);
+            });
+        },
+
         async questions() {
             return request('/rest/v1/questions?select=id,subject,topic,question,options,correct_index,explanation,source_title,status,contributor_name,created_at&order=id.asc');
         },

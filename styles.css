@@ -856,3 +856,18 @@ html.e2e{ --sat:max(env(safe-area-inset-top, 0px), 34px); }
 .guest-cta b{display:block;font-size:15px;margin-bottom:4px}
 .guest-cta span{display:block;font-size:12.5px;color:#5B6472;margin-bottom:12px}
 .guest-cta-btn{margin:0 0 12px}
+
+/* ===================== خانة الإعلان (v152) ===================== */
+.ad-card{display:flex;gap:10px;align-items:center;background:#fff;border:1.4px solid #E1E8F4;border-radius:14px;padding:8px;margin:14px 0}
+.ad-img{width:72px;height:56px;object-fit:cover;border-radius:10px;flex:0 0 auto}
+.ad-body{min-width:0;flex:1}
+.ad-tag{font-size:10px;font-weight:800;color:#8A93A3;letter-spacing:.4px}
+.ad-line{font-size:13px;font-weight:700;color:#222B3A;margin:2px 0}
+.ad-phone{font-size:12.5px;font-weight:800;color:#0B3E96;text-decoration:none}
+.ad-admin-row{display:flex;align-items:center;gap:8px;background:#fff;border:1.4px solid #E1E8F4;border-radius:12px;padding:8px;margin-bottom:8px}
+.ad-thumb{width:48px;height:40px;object-fit:cover;border-radius:8px;flex:0 0 auto}
+.ad-thumb.empty{background:#F1F5FB}
+.ad-admin-t{flex:1;min-width:0;font-size:12.5px;font-weight:700;color:#222B3A;overflow:hidden;text-overflow:ellipsis}
+.ad-admin-t small{display:block;font-weight:600;color:#7B8494;font-size:11px}
+.chip.danger{color:#B4232A;border-color:#F3C9CC;background:#FFF5F5}
+.ad-file,.ad-input{font-family:inherit;font-size:12.5px;border:1.4px solid #E1E8F4;border-radius:10px;padding:7px 9px;background:#fff;color:#222B3A;max-width:190px}

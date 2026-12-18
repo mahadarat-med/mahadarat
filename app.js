@@ -548,6 +548,7 @@
     }
 
     async function loadAll() {
+        try { state.ads = await api.ads(false); } catch (e) { state.ads = []; }
         state.cachedList = false;
         try {
             state.lectures = (await api.listApproved()) || [];
@@ -1342,6 +1343,60 @@
 
 
 
+
+    /* ===================== خانة الإعلان (v152) ===================== */
+    function adsFor(placement) {
+        var all = state.ads || [];
+        return all.filter(function (a) {
+            return a.active && (a.placement === placement || a.placement === 'all');
+        });
+    }
+
+    function adBanner(placement) {
+        var list = adsFor(placement);
+        if (!list.length) return '';
+        var a = list[0];
+        var img = a.image_path ? '<img src="' + api.adPublicUrl(a.image_path) + '" alt="" class="ad-img" loading="lazy">' : '';
+        var phone = a.phone ? '<a class="ad-phone" href="tel:' + esc(a.phone.replace(/\s+/g, '')) + '" dir="ltr">' + esc(a.phone) + '</a>' : '';
+        return '<div class="ad-card">' + img +
+            '<div class="ad-body"><span class="ad-tag">إعلان</span>' +
+            (a.line_text ? '<div class="ad-line">' + esc(a.line_text) + '</div>' : '') +
+            phone + '</div></div>';
+    }
+
+    function viewAdsAdmin() {
+        if (!api.isAdmin) return notFound();
+        var list = state.adsAll || [];
+        var rows = list.map(function (a) {
+            return '<div class="ad-admin-row">' +
+                (a.image_path ? '<img src="' + api.adPublicUrl(a.image_path) + '" alt="" class="ad-thumb">' : '<div class="ad-thumb empty"></div>') +
+                '<div class="ad-admin-t">' + (a.line_text ? esc(a.line_text) : 'بدون نص') +
+                '<small>' + esc(a.placement === 'all' ? 'كل الصفحات' : (a.placement === 'home' ? 'الرئيسية' : 'صفحة المادة')) + ' · ' + (a.active ? 'شغال' : 'مقفول') + '</small></div>' +
+                '<button class="chip' + (a.active ? ' active' : '') + '" data-ad-toggle="' + a.id + '" data-ad-state="' + (a.active ? '1' : '0') + '">' + (a.active ? 'قافل' : 'شغّل') + '</button>' +
+                '<button class="chip danger" data-ad-del="' + a.id + '">احذف</button>' +
+                '</div>';
+        }).join('');
+        return crumbs([{ label: 'حسابي', href: '#/account' }, { label: 'الإعلانات' }]) +
+            '<h1 class="page-title">الإعلانات</h1>' +
+            '<p class="page-sub">بانر صغير، بدون شبكة إعلانات. ما بيظهر شي لحد ما تضيف إعلان وتشغّله.</p>' +
+            '<div class="exam-setup">' +
+            '<div class="setup-row"><span>صورة الإعلان</span><input type="file" accept="image/*" id="ad-file" class="ad-file"></div>' +
+            '<div class="setup-row"><span>سطر النص</span><input type="text" id="ad-line" class="ad-input" placeholder="مثال: معمل النور للتحاليل"></div>' +
+            '<div class="setup-row"><span>رقم التلفون</span><input type="tel" id="ad-phone" class="ad-input" dir="ltr" placeholder="09xxxxxxxx"></div>' +
+            '<div class="setup-row"><span>مكان الظهور</span><select id="ad-place" class="ad-input">' +
+            '<option value="home">الرئيسية</option><option value="subject">صفحة المادة</option><option value="all">كل الصفحات</option>' +
+            '</select></div>' +
+            '</div>' +
+            '<button class="btn wide" data-ad-add="1">أضف الإعلان</button>' +
+            '<h2 class="section-h">الإعلانات (' + arNum(list.length) + ')</h2>' +
+            (list.length ? rows : '<div class="empty"><b>ما في إعلانات</b>لما تضيف واحد بيظهر هنا، والتطبيق بيبقى نضيف لحد ما تشغّلو.</div>');
+    }
+
+    async function loadAdsAdmin() {
+        try { state.adsAll = await api.ads(true); } catch (e) { state.adsAll = []; }
+        render();
+    }
+
     /* ===================== تجربة الزائر: 5 أسئلة قبل التسجيل (v151) ===================== */
     var guestQs = null;          /* null = لسه ما حمّلنا، [] = فشل التحميل */
     var guestPicks = {};
@@ -1849,6 +1904,7 @@
             '<p class="page-sub">' + (subjectMeta(subject).en ? esc(subjectMeta(subject).en) + ' · ' : '') + esc(subjectDetailLine(subject)) + '</p>' +
             subjectChips(subject) +
             bankCard(subject) +
+            adBanner('subject') +
             (docs.length
                 ? '<div class="list">' + docs.map(doctorCard).join('') + otherCard(subject) + sheetRow(subject) + '</div>'
                 : (list.length
@@ -2876,6 +2932,9 @@
             html = viewSubject(decodeURIComponent(parts[1] || ''), parts[2] || ''); active = 'browse';
         } else if (parts[0] === 'other') {
             html = viewOther(decodeURIComponent(parts[1] || '')); active = 'browse';
+        } else if (parts[0] === 'adsadmin') {
+            html = viewAdsAdmin(); active = 'account';
+            if (api.isAdmin && !state.adsAll) { loadAdsAdmin(); }
         } else if (parts[0] === 'run') {
             html = viewRun(); active = 'browse';
         } else if (parts[0] === 'wrong') {
@@ -4153,6 +4212,54 @@
             } else {
                 location.hash = '#/add';
             }
+            return;
+        }
+
+        if (target.closest('[data-ad-add]')) {
+            var f = document.getElementById('ad-file');
+            var line = (document.getElementById('ad-line').value || '').trim();
+            var ph = (document.getElementById('ad-phone').value || '').trim();
+            var place = document.getElementById('ad-place').value || 'home';
+            if (!line && !ph && !(f && f.files && f.files[0])) { toast('اكتب نص أو رقم أو اختر صورة.'); return; }
+            (async function () {
+                try {
+                    var path = null;
+                    if (f && f.files && f.files[0]) path = await api.adUpload(f.files[0]);
+                    await api.adSave({ image_path: path, line_text: line, phone: ph, placement: place, active: true });
+                    state.adsAll = null; state.ads = null;
+                    try { state.ads = await api.ads(false); } catch (e) { state.ads = []; }
+                    toast('الإعلان اتضاف وشغال.');
+                    loadAdsAdmin();
+                } catch (e) { toast('ما قدرنا نضيف الإعلان.'); }
+            })();
+            return;
+        }
+        var at = target.closest('[data-ad-toggle]');
+        if (at) {
+            var aid = at.getAttribute('data-ad-toggle');
+            var on = at.getAttribute('data-ad-state') === '1';
+            (async function () {
+                try {
+                    await api.adUpdate(aid, { active: !on });
+                    state.adsAll = null;
+                    try { state.ads = await api.ads(false); } catch (e) { state.ads = []; }
+                    loadAdsAdmin();
+                } catch (e) { toast('ما قدرنا نغيّر الحالة.'); }
+            })();
+            return;
+        }
+        var ad = target.closest('[data-ad-del]');
+        if (ad) {
+            var did = ad.getAttribute('data-ad-del');
+            (async function () {
+                try {
+                    await api.adDelete(did);
+                    state.adsAll = null;
+                    try { state.ads = await api.ads(false); } catch (e) { state.ads = []; }
+                    toast('اتحذف.');
+                    loadAdsAdmin();
+                } catch (e) { toast('ما قدرنا نحذف.'); }
+            })();
             return;
         }
 
