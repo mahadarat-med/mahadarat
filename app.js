@@ -924,7 +924,7 @@
     function viewBrowse() {
         return offlineNote() +
             '<h1 class="page-title">المواد الطبية</h1>' +
-            '<p class="page-sub">' + arNum(subjectsOf().length) + ' ' + subjWord(subjectsOf().length) + ' سريرية في كلية الطب والجراحة · ' + arNum(subjectsWithContent()) + ' فيها محاضرات</p>' +
+            '<p class="page-sub">' + arNum(subjectsOf().length) + ' ' + subjWord(subjectsOf().length) + ' فيها محتوى · ' + arNum(visibleCount()) + ' محاضرة و ' + arNum(casesOf('').length + docsOfSubject('').length) + ' حالة</p>' +
             subjectChips('') +
             '<div class="grid">' + subjectsOf().map(subjectCard).join('') + '</div>';
     }
