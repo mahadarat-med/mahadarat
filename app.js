@@ -1532,8 +1532,9 @@
             '<h1 class="page-title">' + esc(subject) + '</h1>' +
             '<p class="page-sub">' + (subjectMeta(subject).en ? esc(subjectMeta(subject).en) + ' · ' : '') + esc(subjectDetailLine(subject)) + '</p>' +
             subjectChips(subject) +
+            bankCard(subject) +
             (docs.length
-                ? bankCard(subject) + '<div class="list">' + docs.map(doctorCard).join('') + otherCard(subject) + sheetRow(subject) + '</div>'
+                ? '<div class="list">' + docs.map(doctorCard).join('') + otherCard(subject) + sheetRow(subject) + '</div>'
                 : (list.length
                     ? '<div class="list">' + list.map(function (l) { return lectureRow(l); }).join('') + '</div>'
                     : '<div class="empty"><b>ما في محاضرات منشورة للمادة دي بعد</b>لو عندك محاضرة، ضيفها وبتظهر بعد موافقة المشرف.</div>'));
