@@ -614,6 +614,7 @@
             '<h1 class="page-title">Medoria</h1>' +
             '<p class="page-sub">الحقيبة الطبية — محاضرات ' + esc(CFG.FACULTY_NAME || 'كلية الطب') + '</p>' +
             '</div>' +
+            '<a class="btn ghost wide guest-cta-btn" href="#/try">جرّب 5 أسئلة قبل ما تسجّل</a>' +
             '<div class="auth-card">' +
             '<div class="seg">' +
             '<button class="seg-btn' + (signup ? '' : ' active') + '" data-auth-mode="login">دخول</button>' +
@@ -1339,6 +1340,74 @@
 
 
 
+
+
+    /* ===================== تجربة الزائر: 5 أسئلة قبل التسجيل (v151) ===================== */
+    var guestQs = null;          /* null = لسه ما حمّلنا، [] = فشل التحميل */
+    var guestPicks = {};
+    var guestLoading = false;
+
+    async function loadGuestQuestions() {
+        if (guestLoading) return;
+        guestLoading = true;
+        try {
+            var rows = (await api.questions()) || [];
+            guestQs = shuffled(rows).slice(0, 5);
+        } catch (e) {
+            guestQs = [];
+        }
+        guestLoading = false;
+        render();
+    }
+
+    function viewGuest() {
+        var head = '<div class="guest-head"><img src="icons/mark-96.png" alt="Medoria" width="52" height="52">' +
+            '<div><h1 class="page-title">جرّب بنك الأسئلة</h1>' +
+            '<p class="page-sub">خمسة أسئلة من مكتبة Medoria، بدون حساب.</p></div></div>';
+        if (guestQs === null) {
+            if (!guestLoading) loadGuestQuestions();
+            return head + '<div class="empty"><b>بنجهّز الأسئلة…</b>لحظة واحدة.</div>';
+        }
+        if (!guestQs.length) {
+            return head + '<div class="empty"><b>ما قدرنا نجيب الأسئلة</b>جرّب تاني بعد شوية، أو سجّل دخول وشوف المكتبة كلها.</div>' +
+                '<a class="btn wide" href="#/auth">دخول أو حساب جديد</a>';
+        }
+        var i = Math.min(Number(state.guestIdx) || 0, guestQs.length - 1);
+        var q = guestQs[i];
+        var opts = qOptions(q);
+        var pick = guestPicks[q.id];
+        var answered = pick !== undefined;
+        var done = Object.keys(guestPicks).length;
+        var optsHtml = opts.map(function (o, k) {
+            var cls = 'opt';
+            if (answered) {
+                if (k === Number(q.correct_index)) cls += ' right';
+                else if (k === pick) cls += ' wrong';
+            }
+            return '<button class="' + cls + '" data-guest-pick="' + k + '"' + (answered ? ' disabled' : '') + '>' +
+                '<span class="ol">' + QUIZ_LET[k] + '</span><span class="ot">' + esc(o) + '</span></button>';
+        }).join('');
+        var footer;
+        if (done >= guestQs.length) {
+            footer = '<div class="guest-cta"><b>خلصت الخمسة</b>' +
+                '<span>سجّل حساب مجاني وتكمل البنك كله، مع محاضرات المادة والتسجيلات.</span>' +
+                '<a class="btn wide" href="#/auth">سجّل أو ادخل</a></div>';
+        } else if (answered) {
+            footer = '<div class="quiz-next"><button class="btn" data-guest-next="' + (i + 1) + '">السؤال التالي</button></div>';
+        } else {
+            footer = '<p class="hint-line">جاوب عشان تشوف الإجابة الصح.</p>';
+        }
+        return head +
+            '<div class="quiz-head"><span>سؤال ' + arNum(i + 1) + ' من ' + arNum(guestQs.length) + '</span>' +
+            '<span class="quiz-count">' + esc(q.subject || '') + '</span></div>' +
+            '<div class="q-card"><div class="q-src">' + esc(q.topic || '') + '</div>' +
+            '<div class="q-text">' + esc(q.question) + '</div></div>' +
+            optsHtml +
+            (answered ? '<div class="q-why' + (pick === Number(q.correct_index) ? ' ok' : ' no') + '">' +
+                '<b>' + (pick === Number(q.correct_index) ? 'صح' : 'الإجابة الصح: ' + QUIZ_LET[Number(q.correct_index)]) + '</b>' +
+                (q.explanation ? '<span>' + esc(q.explanation) + '</span>' : '') + '</div>' : '') +
+            footer;
+    }
 
     /* ===================== أخطائي ومحفوظاتي (v150) ===================== */
     function wrongKey(subject) { return 'mt.wrong.' + subject; }
@@ -2779,7 +2848,17 @@
         document.getElementById('brand-sub').textContent = 'محاضرات ' + (CFG.FACULTY_NAME || 'كلية الطب والجراحة');
 
         if (api.mode === 'unconfigured') { app.innerHTML = viewUnconfigured(); if (fabEl) fabEl.hidden = true; return; }
-        if (!signedIn) { app.innerHTML = viewAuth(); if (fabEl) fabEl.hidden = true; return; }
+        if (!signedIn) {
+            var gparts = parseRoute();
+            if (gparts[0] === 'try') {
+                app.innerHTML = viewGuest();
+                if (fabEl) fabEl.hidden = true;
+                return;
+            }
+            app.innerHTML = viewAuth();
+            if (fabEl) fabEl.hidden = true;
+            return;
+        }
 
         var parts = parseRoute();
         var html = '';
@@ -4074,6 +4153,23 @@
             } else {
                 location.hash = '#/add';
             }
+            return;
+        }
+
+        var gp = target.closest('[data-guest-pick]');
+        if (gp) {
+            var gi = Math.min(Number(state.guestIdx) || 0, (guestQs || []).length - 1);
+            var gq = (guestQs || [])[gi];
+            if (!gq) return;
+            if (guestPicks[gq.id] !== undefined) return;
+            guestPicks[gq.id] = Number(gp.getAttribute('data-guest-pick'));
+            render();
+            return;
+        }
+        var gn = target.closest('[data-guest-next]');
+        if (gn) {
+            state.guestIdx = Number(gn.getAttribute('data-guest-next'));
+            render();
             return;
         }
 
