@@ -752,7 +752,7 @@
     function sectionButtons() {
         var nSub = subjectsWithContent();
         var nLec = visibleCount();
-        var nCases = casesOf('').length;
+        var nCases = casesOf('').length + docsOfSubject('').length;
         var matSub = arNum(nLec) + ' محاضرة' + (nSub ? ' ' + subjPhrase(nSub) : '');
         return '<div class="section sec-pair">' +
             secBtn('materials', '#/browse', esc(SEC_EN.materials),
@@ -1253,8 +1253,14 @@
         });
     }
 
+    /* ملفات الحالات اللي مرفوعة كمحاضرات وعليها قسم: بتتحسب مع الحالات */
+    function docsOfSubject(subject) {
+        return (state.lectures || []).filter(function (l) {
+            return !l.hidden && String(l.section || '').trim() && (!subject || l.subject === subject);
+        });
+    }
     function caseSubjectCard(s) {
-        var n = casesOf(s.name).length;
+        var n = casesOf(s.name).length + docsOfSubject(s.name).length;
         return '<a class="year-card subject-tile" href="#/cases/' + encodeURIComponent(s.name) + '">' +
             '<span class="year-num">' + (s.icon
                 ? '<span class="ms-icon" aria-hidden="true">' + s.icon + '</span>'
@@ -1270,7 +1276,7 @@
     }
 
     function viewCasesBrowse() {
-        var total = casesOf('').length;
+        var total = casesOf('').length + docsOfSubject('').length;
         return '<h1 class="page-title">' + esc(CASE_LABEL) + '</h1>' +
             '<p class="page-sub">' + esc(CASE_DESC) + '</p>' +
             '<p class="muted small">' + arNum(total) + ' حالة منشورة</p>' +
