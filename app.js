@@ -967,13 +967,13 @@
             var k = subjectKinds(s.name);
             lec += k.total; audio += k.audio; cs += k.cases;
         });
-        var bits = [arNum(list.length) + ' ' + subjWord(list.length)];
+        var bits = [];
         if (lec) {
             bits.push(arNum(lec) + (audio === lec ? ' محاضرة صوتية' : ' محاضرة'));
             if (audio && audio !== lec) bits.push(arNum(audio) + ' صوتي');
         }
         if (cs) bits.push(arNum(cs) + ' حالة');
-        return bits.join(' · ');
+        return bits.join(' · ') || 'قريباً';
     }
 
     function viewSurgical() {
@@ -988,7 +988,7 @@
     function viewBrowse() {
         return offlineNote() +
             '<h1 class="page-title">المواد الطبية</h1>' +
-            '<p class="page-sub">' + arNum(subjectsOf().length) + ' ' + subjWord(subjectsOf().length) + ' فيها محتوى · ' + materialsLine() + '</p>' +
+            '<p class="page-sub">' + arNum(subjectsOf().length) + ' ' + subjWord(subjectsOf().length) + ' · ' + materialsLine() + '</p>' +
             subjectChips('') +
             '<div class="grid">' + subjectsOf().map(subjectCard).join('') + '</div>';
     }
