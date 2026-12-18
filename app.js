@@ -215,6 +215,9 @@
     function allSubjects() {
         return (CFG.SUBJECTS || []);
     }
+    /* تنظيف: مفتاح «خطتك» القديم اتشال مع القسم، بنمسحه من أجهزة اللي فتحوه */
+    try { localStorage.removeItem('medoria.steps.done'); } catch (e) {}
+
     function subjectsOf() {
         return (CFG.SUBJECTS || []).filter(function (s) { return s.group !== 'surgical' && subjectHasContent(s.name); });
     }
@@ -908,66 +911,11 @@
             '<p class="page-sub">' + arNum(visibleCount()) + ' محاضرة منشورة' + (visibleCount() && subjectsWithContent() ? ' ' + subjPhrase(subjectsWithContent()) : '') + '</p>' +
             recentSection() +
             queueCard + mineCard +
-            '<div class="section"><a class="row" href="#/steps" style="align-items:center">' +
-                '<span class="badge audio" style="background:#0B3E96;color:#fff">' + arNum(planSteps().length) + '</span>' +
-                '<span class="t"><b>خطتك في المكتبة</b><small>خطوات مرقّمة من أول مادة لآخر حالة</small></span>' +
-                '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></a></div>' +
             sectionButtons() +
             surgicalDoor() +
             trendingSection() +
             (latest ? '<div class="section"><div class="section-head"><h2>أحدث المحاضرات</h2><a class="more" href="#/browse">الكل</a></div><div class="list">' + latest + '</div></div>' : '') +
             aboutSection();
-    }
-
-    /* ---------------- «خطتك»: خطوات مرقّمة داخل المكتبة ---------------- */
-    var STEPS_KEY = 'medoria.steps.done';
-    function stepsDone() {
-        try {
-            var v = JSON.parse(localStorage.getItem(STEPS_KEY) || '[]');
-            return Array.isArray(v) ? v : [];
-        } catch (e) { return []; }
-    }
-    function stepsToggle(id) {
-        var cur = stepsDone(), i = cur.indexOf(id);
-        if (i > -1) cur.splice(i, 1); else cur.push(id);
-        try { localStorage.setItem(STEPS_KEY, JSON.stringify(cur)); } catch (e) {}
-        return cur;
-    }
-    function countKind(kind) {
-        return (state.lectures || []).filter(function (l) {
-            return !l.hidden && !isCaseDoc(l) && String(l.kind || '').toLowerCase() === kind;
-        }).length;
-    }
-    function planSteps() {
-        var nCases = casesOf('').length + docsOfSubject('').length;
-        return [
-            { id: 'pick', t: 'اختار مادتك', d: arNum(subjectsOf().length) + ' ' + subjWord(subjectsOf().length) + ' سريرية · ' + arNum(subjectsWithContent()) + ' فيها محاضرات', href: '#/browse', cta: 'افتح المواد' },
-            { id: 'listen', t: 'اسمع المحاضرة', d: arNum(countKind('audio')) + ' محاضرة صوتية، بتنزل على جهازك وتفتحها بدون إنترنت', href: '#/audio/' + encodeURIComponent('الباطنية'), cta: 'افتح التسجيلات' },
-            { id: 'read', t: 'اقرا الشيت والملف', d: arNum(countKind('pdf') + countKind('sheet')) + ' ملف PDF وشيت للمراجعة', href: '#/browse', cta: 'افتح الملفات' },
-            { id: 'solve', t: 'حل الحالات', d: arNum(nCases) + ' حالة سريرية تناقشها وتوصل بيها للتشخيص والخطة', href: '#/cases', cta: 'افتح الحالات' }
-        ];
-    }
-    function viewSteps() {
-        var steps = planSteps(), done = stepsDone();
-        var pct = steps.length ? Math.round(done.length / steps.length * 100) : 0;
-        var cards = steps.map(function (s, i) {
-            var isDone = done.indexOf(s.id) > -1;
-            return '<div style="display:flex;gap:12px;align-items:flex-start;background:#fff;border:1.4px solid ' + (isDone ? '#BFE3D2' : '#E1E8F4') + ';border-radius:16px;padding:14px;margin-bottom:10px">' +
-                '<div style="flex:none;width:34px;height:34px;border-radius:11px;background:' + (isDone ? '#0B7F6B' : '#0B3E96') + ';color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px">' + arNum(i + 1) + '</div>' +
-                '<div style="flex:1;min-width:0">' +
-                '<b style="display:block;font-size:15.5px;color:#12233F">' + esc(s.t) + '</b>' +
-                '<small style="display:block;color:#5B6472;font-size:12.5px;line-height:1.5;margin:3px 0 9px">' + esc(s.d) + '</small>' +
-                '<div style="display:flex;gap:8px;align-items:center">' +
-                '<a href="' + s.href + '" style="background:#EDF2FB;color:#012E72;font-weight:700;font-size:12.5px;padding:7px 12px;border-radius:10px;text-decoration:none">' + esc(s.cta) + '</a>' +
-                '<button type="button" data-step-done="' + s.id + '" style="background:' + (isDone ? '#E8F6F0' : '#F3F6FC') + ';color:' + (isDone ? '#0B7F6B' : '#5B6472') + ';border:1px solid ' + (isDone ? '#BFE3D2' : '#E1E8F4') + ';font-weight:700;font-size:12.5px;padding:7px 12px;border-radius:10px">' + (isDone ? 'خلصتها ✓' : 'علّمها كخلاص') + '</button>' +
-                '</div></div></div>';
-        }).join('');
-        return '<h1 class="page-title">خطتك في المكتبة</h1>' +
-            '<p class="page-sub">' + arNum(steps.length) + ' خطوات من أول مادة لآخر حالة</p>' +
-            '<div style="height:8px;border-radius:99px;background:#E3EAF5;overflow:hidden;margin:4px 0 6px"><div style="height:100%;width:' + pct + '%;background:#0B7F6B;border-radius:99px"></div></div>' +
-            '<p class="muted small" style="margin:0 0 14px">' + arNum(done.length) + ' من ' + arNum(steps.length) + ' خلصتهم</p>' +
-            cards +
-            '<p class="muted small">الخطوات محفوظة على جهازك، وما بتأثر على ترتيب المواد.</p>';
     }
 
     /* سطر بوابة المواد: بيوصف اللي جوّاها بس */
@@ -2345,8 +2293,6 @@
             html = viewHome();
         } else if (parts[0] === 'surgical') {
             html = viewSurgical(); active = 'home';
-        } else if (parts[0] === 'steps') {
-            html = viewSteps(); active = 'home';
         } else if (parts[0] === 'browse') {
             html = viewBrowse(); active = 'browse';
         } else if (parts[0] === 's') {
@@ -3363,7 +3309,6 @@
     document.addEventListener('click', async function (ev) {
         var target = ev.target;
 
-        if (target.closest('[data-step-done]')) { stepsToggle(target.closest('[data-step-done]').getAttribute('data-step-done')); render(); return; }
         if (target.closest('[data-bulk-approve]')) { openBulkConfirm(); return; }
         if (target.closest('[data-bulk-cancel]')) { closeBulkConfirm(); return; }
         if (target.closest('[data-bulk-do]')) { approveAllPending(); return; }
