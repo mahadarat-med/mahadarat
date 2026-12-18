@@ -805,10 +805,14 @@
     }
 
     function sectionButtons() {
-        var nSub = subjectsWithContent();
-        var nLec = visibleCount();
-        var nCases = casesOf('').length + docsOfSubject('').length;
-        var matSub = arNum(nLec) + ' محاضرة' + (nSub ? ' ' + subjPhrase(nSub) : '');
+        /* العدّاد بيوصف اللي جوّه بوابة المواد بس — التخصصات الجراحية ليها بوابتها */
+        var list = subjectsOf();
+        var nLec = list.reduce(function (n, s) { return n + (state.bySubject[s.name] || 0); }, 0);
+        var nCases = list.reduce(function (n, s) { return n + subjectCounts(s.name).cases; }, 0);
+        var bits = [];
+        if (nLec) bits.push(arNum(nLec) + ' محاضرة');
+        if (nCases) bits.push(arNum(nCases) + ' حالة');
+        var matSub = bits.join(' و ') || 'فاضية';
         return '<div class="section sec-pair">' +
             secBtn('materials', '#/browse', esc(SEC_EN.materials),
                 esc('المواد الطبية') + ' · ' + matSub) +
