@@ -1339,6 +1339,108 @@
 
 
 
+
+    /* ===================== أخطائي ومحفوظاتي (v150) ===================== */
+    function wrongKey(subject) { return 'mt.wrong.' + subject; }
+    function wrongIds(subject) { var a = readStore(wrongKey(subject), []); return Array.isArray(a) ? a : []; }
+    function markWrong(subject, id) {
+        var a = wrongIds(subject);
+        if (a.indexOf(id) < 0) { a.push(id); writeStore(wrongKey(subject), a); }
+    }
+    function unmarkWrong(subject, id) {
+        var a = wrongIds(subject).filter(function (x) { return x !== id; });
+        writeStore(wrongKey(subject), a);
+    }
+    function savedIds() { var a = readStore('mt.saved', []); return Array.isArray(a) ? a : []; }
+    function isSaved(id) { return savedIds().indexOf(id) >= 0; }
+    function toggleSaved(id) {
+        var a = savedIds();
+        var i = a.indexOf(id);
+        if (i >= 0) a.splice(i, 1); else a.push(id);
+        writeStore('mt.saved', a);
+        return i < 0;
+    }
+
+    function runStore() { return readStore('mt.run', null); }
+    function startRun(subject, ids, title) {
+        if (!ids.length) return;
+        writeStore('mt.run', { subject: subject, ids: ids, i: 0, title: title });
+        state.runPick = { idx: 0, chosen: null };
+        location.hash = '#/run';
+    }
+
+    function qById(id) {
+        var found = null;
+        (state.questions || []).forEach(function (q) { if (q.id === id) found = q; });
+        return found;
+    }
+
+    function viewRun() {
+        var r = runStore();
+        if (!r || !r.ids || !r.ids.length) return notFound();
+        var i = Math.max(0, Math.min(r.ids.length - 1, Number(r.i) || 0));
+        var q = qById(r.ids[i]);
+        if (!q) return notFound();
+        var st = state.runPick || { idx: i, chosen: null };
+        var chosen = (st.idx === i) ? st.chosen : null;
+        var answered = chosen !== null && chosen !== undefined;
+        var opts = qOptions(q);
+        var pct = Math.round(i * 100 / r.ids.length);
+        var optsHtml = opts.map(function (o, k) {
+            var cls = 'opt';
+            if (answered) {
+                if (k === Number(q.correct_index)) cls += ' right';
+                else if (k === chosen) cls += ' wrong';
+            }
+            return '<button class="' + cls + '" data-run-answer="' + k + '"' + (answered ? ' disabled' : '') + '>' +
+                '<span class="ol">' + QUIZ_LET[k] + '</span><span class="ot">' + esc(o) + '</span></button>';
+        }).join('');
+        return '<div class="quiz-head"><span>' + esc(r.title || '') + '</span>' +
+            '<span class="quiz-count">سؤال ' + arNum(i + 1) + ' من ' + arNum(r.ids.length) + '</span></div>' +
+            '<div class="bank-bar"><span style="width:' + pct + '%"></span></div>' +
+            '<div class="q-card"><div class="q-src">' + esc(q.topic || '') + '</div>' +
+            '<div class="q-text">' + esc(q.question) + '</div></div>' +
+            optsHtml +
+            (answered
+                ? '<div class="q-why' + (chosen === Number(q.correct_index) ? ' ok' : ' no') + '">' +
+                  '<b>' + (chosen === Number(q.correct_index) ? 'صح' : 'الإجابة الصح: ' + QUIZ_LET[Number(q.correct_index)]) + '</b>' +
+                  (q.explanation ? '<span>' + esc(q.explanation) + '</span>' : '') + '</div>'
+                : '') +
+            '<div class="quiz-next">' +
+            (i + 1 < r.ids.length
+                ? '<button class="btn" data-run-next="' + (i + 1) + '">السؤال التالي</button>'
+                : '<button class="btn" data-run-done="1">خلصت</button>') +
+            '<button class="btn ghost save-btn' + (isSaved(q.id) ? ' on' : '') + '" data-save-q="' + q.id + '">' +
+            (isSaved(q.id) ? 'محفوظ' : 'حفظ') + '</button></div>';
+    }
+
+    function viewWrong(subject) {
+        var ids = wrongIds(subject);
+        var qs = ids.map(qById).filter(Boolean);
+        return crumbs([{ label: 'المواد', href: '#/browse' }, { label: subject, href: '#/s/' + encodeURIComponent(subject) }, { label: 'بنك الأسئلة', href: '#/q/' + encodeURIComponent(subject) }, { label: 'أخطائي' }]) +
+            '<h1 class="page-title">أخطائي</h1>' +
+            '<p class="page-sub">' + esc(subject) + ' · ' + arNum(qs.length) + ' سؤال</p>' +
+            (qs.length
+                ? '<button class="btn wide" data-run-wrong="' + encodeURIComponent(subject) + '">راجعهم كلهم</button>' +
+                  '<div class="list" style="margin-top:12px">' + qs.map(function (q) {
+                      return '<a class="row" href="#/qlist/' + encodeURIComponent(subject) + '"><span class="t"><b style="direction:ltr;text-align:left;display:block;font-size:13.5px">' + esc(q.question) + '</b><small>' + esc(q.topic || '') + '</small></span></a>';
+                  }).join('') + '</div>'
+                : '<div class="empty"><b>ما في أخطاء</b>كل سؤال تجاوبه صح بيتشال من هنا، والغلط بيتجمع.</div>');
+    }
+
+    function viewSaved() {
+        var qs = savedIds().map(qById).filter(Boolean);
+        return crumbs([{ label: 'المواد', href: '#/browse' }, { label: 'محفوظاتي' }]) +
+            '<h1 class="page-title">محفوظاتي</h1>' +
+            '<p class="page-sub">' + arNum(qs.length) + ' سؤال محفوظ</p>' +
+            (qs.length
+                ? '<button class="btn wide" data-run-saved="1">راجعهم</button>' +
+                  '<div class="list" style="margin-top:12px">' + qs.map(function (q) {
+                      return '<a class="row" href="#/qlist/' + encodeURIComponent(q.subject) + '"><span class="t"><b style="direction:ltr;text-align:left;display:block;font-size:13.5px">' + esc(q.question) + '</b><small>' + esc(q.subject) + ' · ' + esc(q.topic || '') + '</small></span></a>';
+                  }).join('') + '</div>'
+                : '<div class="empty"><b>ما في محفوظات</b>أي سؤال بتضغط «حفظ» بيجيك هنا.</div>');
+    }
+
     /* ===================== وضع الامتحان (v149) ===================== */
     function examStore() { return readStore('mt.exam', null); }
     function examSave(e) { writeStore('mt.exam', e); }
@@ -1599,6 +1701,8 @@
             '<div class="bank-foot"><span>' + arNum(done) + ' من ' + arNum(qs.length) + ' اتجاوبوا</span><span>' + arNum(pct) + '%</span></div></div>' +
             '<div class="list">' +
             '<a class="row" href="#/quiz/' + encodeURIComponent(subject) + '/' + (pr.idx || 0) + '"><span class="ic"><svg viewBox="0 -960 960 960" fill="currentColor"><path d="M480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Z"/></svg></span><span class="t"><b>' + (done ? 'كمّل التدريب' : 'ابدأ التدريب') + '</b><small>سؤال، إجابة، شرح، وبعدين اللي بعده</small></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></a>' +
+            '<a class="row" href="#/wrong/' + encodeURIComponent(subject) + '"><span class="ic"><svg viewBox="0 -960 960 960" fill="currentColor"><path d="M480-280q17 0 28.5-11.5T520-320q0-17-11.5-28.5T480-360q-17 0-28.5 11.5T440-320q0 17 11.5 28.5T480-280Zm-40-160h80v-240h-80v240Zm40 360q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Z"/></svg></span><span class="t"><b>أخطائي</b><small>' + (wrongIds(subject).length ? arNum(wrongIds(subject).length) + ' سؤال غلطت فيه' : 'ما في أخطاء لسه') + '</small></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></a>' +
+            '<a class="row" href="#/saved"><span class="ic"><svg viewBox="0 -960 960 960" fill="currentColor"><path d="M200-120v-640q0-33 23.5-56.5T280-840h400q33 0 56.5 23.5T760-760v640L480-240 200-120Z"/></svg></span><span class="t"><b>محفوظاتي</b><small>' + (savedIds().length ? arNum(savedIds().length) + ' سؤال محفوظ' : 'ما في محفوظات') + '</small></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></a>' +
             '<a class="row" href="#/exam/' + encodeURIComponent(subject) + '"><span class="ic"><svg viewBox="0 -960 960 960" fill="currentColor"><path d="M480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm-40-160h80v-80h-80v80Zm-40-160h80v-80h-80v80Z"/></svg></span><span class="t"><b>امتحان بوقت</b><small>عدد أسئلة ووقت، والنتيجة في الآخر</small></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></a>' +
             '<a class="row" href="#/qlist/' + encodeURIComponent(subject) + '"><span class="ic"><svg viewBox="0 -960 960 960" fill="currentColor"><path d="M240-80q-33 0-56.5-23.5T160-160v-640q0-33 23.5-56.5T240-880h320l240 240v480q0 33-23.5 56.5T720-80H240Z"/></svg></span><span class="t"><b>تصفح كل الأسئلة</b><small>السؤال والاختيارات والإجابة الصح</small></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></a>' +
             '</div>' +
@@ -2693,6 +2797,12 @@
             html = viewSubject(decodeURIComponent(parts[1] || ''), parts[2] || ''); active = 'browse';
         } else if (parts[0] === 'other') {
             html = viewOther(decodeURIComponent(parts[1] || '')); active = 'browse';
+        } else if (parts[0] === 'run') {
+            html = viewRun(); active = 'browse';
+        } else if (parts[0] === 'wrong') {
+            html = viewWrong(decodeURIComponent(parts[1] || '')); active = 'browse';
+        } else if (parts[0] === 'saved') {
+            html = viewSaved(); active = 'favorites';
         } else if (parts[0] === 'exam') {
             html = viewExamSetup(decodeURIComponent(parts[1] || '')); active = 'browse';
         } else if (parts[0] === 'ex') {
@@ -3967,6 +4077,56 @@
             return;
         }
 
+        var sq = target.closest('[data-save-q]');
+        if (sq) {
+            var on = toggleSaved(sq.getAttribute('data-save-q'));
+            toast(on ? 'اتحفظ. بتلاقيه في محفوظاتي.' : 'اتشال من المحفوظات.');
+            render();
+            return;
+        }
+        var rw = target.closest('[data-run-wrong]');
+        if (rw) {
+            var sw = decodeURIComponent(rw.getAttribute('data-run-wrong'));
+            startRun(sw, wrongIds(sw), 'أخطائي · ' + sw);
+            return;
+        }
+        if (target.closest('[data-run-saved]')) {
+            startRun('', savedIds(), 'محفوظاتي');
+            return;
+        }
+        var ra = target.closest('[data-run-answer]');
+        if (ra) {
+            var r1 = runStore();
+            if (!r1) return;
+            var qi = Number(r1.i) || 0;
+            var qq1 = qById(r1.ids[qi]);
+            if (!qq1) return;
+            var prev1 = state.runPick || {};
+            if (prev1.idx === qi && prev1.chosen !== null && prev1.chosen !== undefined) return;
+            var pick1 = Number(ra.getAttribute('data-run-answer'));
+            state.runPick = { idx: qi, chosen: pick1 };
+            if (pick1 === Number(qq1.correct_index)) { unmarkWrong(qq1.subject, qq1.id); addPoint(); }
+            else markWrong(qq1.subject, qq1.id);
+            render();
+            return;
+        }
+        var rn = target.closest('[data-run-next]');
+        if (rn) {
+            var r2 = runStore();
+            if (!r2) return;
+            r2.i = Number(rn.getAttribute('data-run-next'));
+            writeStore('mt.run', r2);
+            state.runPick = { idx: r2.i, chosen: null };
+            render();
+            return;
+        }
+        if (target.closest('[data-run-done]')) {
+            writeStore('mt.run', null);
+            toast('خلصت القائمة.');
+            location.hash = '#/q/' + encodeURIComponent((runStore() || {}).subject || '');
+            return;
+        }
+
         var ec = target.closest('[data-exam-count]');
         if (ec) {
             state.examCount = Number(ec.getAttribute('data-exam-count'));
@@ -4037,6 +4197,7 @@
             var prev = quizState();
             if (prev.idx === qidx && prev.chosen !== null && prev.chosen !== undefined) return;
             state.quizPick = { idx: qidx, chosen: pick };
+            if (pick === Number(qq.correct_index)) unmarkWrong(subj, qq.id); else markWrong(subj, qq.id);
             var pr = qProgress(subj);
             if (!pr.done[qq.id]) {
                 pr.done[qq.id] = 1;
