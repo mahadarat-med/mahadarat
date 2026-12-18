@@ -1338,6 +1338,148 @@
     }
 
 
+
+    /* ===================== وضع الامتحان (v149) ===================== */
+    function examStore() { return readStore('mt.exam', null); }
+    function examSave(e) { writeStore('mt.exam', e); }
+    function examClear() { writeStore('mt.exam', null); }
+
+    function shuffled(arr) {
+        var a = arr.slice();
+        for (var i = a.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+    }
+
+    function fmtClock(sec) {
+        sec = Math.max(0, Math.round(sec));
+        var m = Math.floor(sec / 60), r = sec % 60;
+        return m + ':' + ('0' + r).slice(-2);
+    }
+
+    function viewExamSetup(subject) {
+        var qs = bankOf(subject);
+        if (!qs.length) return notFound();
+        var n = qs.length;
+        var counts = [];
+        [5, 10, 20].forEach(function (c) { if (c < n) counts.push(c); });
+        counts.push(n);
+        var mins = [5, 10, 15];
+        return crumbs([{ label: 'المواد', href: '#/browse' }, { label: subject, href: '#/s/' + encodeURIComponent(subject) }, { label: 'بنك الأسئلة', href: '#/q/' + encodeURIComponent(subject) }, { label: 'امتحان' }]) +
+            '<h1 class="page-title">امتحان</h1>' +
+            '<p class="page-sub">' + esc(subject) + ' · ' + arNum(n) + ' سؤال متاح</p>' +
+            '<div class="exam-setup">' +
+            '<div class="setup-row"><span>عدد الأسئلة</span><div class="chips">' +
+            counts.map(function (c, i) { return '<button class="chip' + (i === 0 ? ' active' : '') + '" data-exam-count="' + c + '">' + arNum(c) + '</button>'; }).join('') +
+            '</div></div>' +
+            '<div class="setup-row"><span>الوقت</span><div class="chips">' +
+            mins.map(function (m, i) { return '<button class="chip' + (i === 1 ? ' active' : '') + '" data-exam-mins="' + m + '">' + arNum(m) + ' دقيقة</button>'; }).join('') +
+            '</div></div>' +
+            '</div>' +
+            '<p class="hint-line">النتيجة بتظهر في الآخر بس. تقدر ترجع لأي سؤال وتغيّر إجابتك قبل التسليم.</p>' +
+            '<button class="btn wide" data-exam-start="' + encodeURIComponent(subject) + '">ابدأ الامتحان</button>';
+    }
+
+    function viewExamRun() {
+        var e = examStore();
+        if (!e || !e.ids || !e.ids.length) return notFound();
+        var all = state.questions || [];
+        var byId = {};
+        all.forEach(function (q) { byId[q.id] = q; });
+        var i = Math.max(0, Math.min(e.ids.length - 1, Number(e.i) || 0));
+        var q = byId[e.ids[i]];
+        if (!q) return notFound();
+        var opts = qOptions(q);
+        var picked = e.answers ? e.answers[e.ids[i]] : undefined;
+        var left = Math.max(0, Math.round((e.endsAt - Date.now()) / 1000));
+        var optsHtml = opts.map(function (o, k) {
+            var cls = 'opt' + (picked === k ? ' picked' : '');
+            return '<button class="' + cls + '" data-exam-pick="' + k + '"><span class="ol">' + QUIZ_LET[k] + '</span><span class="ot">' + esc(o) + '</span></button>';
+        }).join('');
+        var grid = e.ids.map(function (id, k) {
+            var done = e.answers && e.answers[id] !== undefined;
+            return '<button class="gnum' + (k === i ? ' now' : '') + (done ? ' done' : '') + '" data-exam-go="' + k + '">' + arNum(k + 1) + '</button>';
+        }).join('');
+        return '<div class="quiz-head"><span>' + esc(e.subject) + ' · امتحان</span>' +
+            '<span class="quiz-count timer" id="exam-timer">' + fmtClock(left) + '</span></div>' +
+            '<div class="q-card"><div class="q-src">سؤال ' + arNum(i + 1) + ' من ' + arNum(e.ids.length) + ' · ' + esc(q.topic || '') + '</div>' +
+            '<div class="q-text">' + esc(q.question) + '</div></div>' +
+            optsHtml +
+            '<div class="exam-nav">' +
+            '<button class="btn ghost" data-exam-go="' + (i - 1) + '"' + (i === 0 ? ' disabled' : '') + '>السابق</button>' +
+            (i + 1 < e.ids.length
+                ? '<button class="btn" data-exam-go="' + (i + 1) + '">التالي</button>'
+                : '<button class="btn" data-exam-submit="1">سلّم</button>') +
+            '</div>' +
+            '<div class="gnum-grid">' + grid + '</div>' +
+            '<button class="btn ghost wide" data-exam-submit="1">سلّم الامتحان</button>';
+    }
+
+    function examSubmit() {
+        var e = examStore();
+        if (!e) return;
+        var byId = {};
+        (state.questions || []).forEach(function (q) { byId[q.id] = q; });
+        var right = 0, wrong = [];
+        e.ids.forEach(function (id) {
+            var q = byId[id];
+            if (!q) return;
+            var a = e.answers ? e.answers[id] : undefined;
+            if (a === Number(q.correct_index)) right++;
+            else wrong.push({ q: q, picked: a });
+        });
+        var res = { subject: e.subject, total: e.ids.length, right: right, wrong: wrong, startedAt: e.startedAt, endedAt: Date.now(), minutes: e.minutes };
+        writeStore('mt.examres', res);
+        examClear();
+        var p = pointsStore();
+        e.ids.forEach(function (id) {
+            if (e.answers && e.answers[id] !== undefined) addPoint();
+        });
+        location.hash = '#/exr';
+    }
+
+    function viewExamResult() {
+        var r = readStore('mt.examres', null);
+        if (!r) return notFound();
+        var took = Math.round((r.endedAt - r.startedAt) / 1000);
+        var pct = r.total ? Math.round(r.right * 100 / r.total) : 0;
+        var wrongHtml = r.wrong.map(function (w) {
+            var opts = qOptions(w.q);
+            return '<div class="q-card list-item">' +
+                '<div class="q-src">' + esc(w.q.topic || '') + '</div>' +
+                '<div class="q-text">' + esc(w.q.question) + '</div>' +
+                opts.map(function (o, k) {
+                    var cls = 'opt static';
+                    if (k === Number(w.q.correct_index)) cls += ' right';
+                    else if (k === w.picked) cls += ' wrong';
+                    return '<div class="' + cls + '"><span class="ol">' + QUIZ_LET[k] + '</span><span class="ot">' + esc(o) + '</span></div>';
+                }).join('') +
+                (w.picked === undefined ? '<div class="q-why no"><b>ما جاوبت</b></div>' : '') +
+                '</div>';
+        }).join('');
+        return '<h1 class="page-title">النتيجة</h1>' +
+            '<p class="page-sub">' + esc(r.subject) + ' · ' + arNum(r.total) + ' سؤال</p>' +
+            '<div class="result-card"><div class="score"><b>' + arNum(r.right) + '</b><span>من ' + arNum(r.total) + '</span></div>' +
+            '<div class="result-meta"><span>' + arNum(pct) + '%</span><span>الوقت ' + fmtClock(took) + '</span></div></div>' +
+            (r.wrong.length
+                ? '<h2 class="section-h">الأسئلة اللي غلطت فيها (' + arNum(r.wrong.length) + ')</h2>' + wrongHtml
+                : '<div class="empty"><b>كله صح</b>ما في ولا سؤال غلط.</div>') +
+            '<div class="exam-nav"><a class="btn" href="#/q/' + encodeURIComponent(r.subject) + '">رجوع للبنك</a>' +
+            '<a class="btn ghost" href="#/exam/' + encodeURIComponent(r.subject) + '">امتحان تاني</a></div>';
+    }
+
+    /* بنحسب النتيجة لو الوقت خلص */
+    function examTick() {
+        var e = examStore();
+        if (!e) return;
+        var el = document.getElementById('exam-timer');
+        var left = Math.max(0, Math.round((e.endsAt - Date.now()) / 1000));
+        if (el) el.textContent = fmtClock(left);
+        if (left <= 0) examSubmit();
+    }
+
     /* ===================== بنك الأسئلة (v147) ===================== */
     var QUIZ_LET = 'ABCDEF';
 
@@ -1457,6 +1599,7 @@
             '<div class="bank-foot"><span>' + arNum(done) + ' من ' + arNum(qs.length) + ' اتجاوبوا</span><span>' + arNum(pct) + '%</span></div></div>' +
             '<div class="list">' +
             '<a class="row" href="#/quiz/' + encodeURIComponent(subject) + '/' + (pr.idx || 0) + '"><span class="ic"><svg viewBox="0 -960 960 960" fill="currentColor"><path d="M480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Z"/></svg></span><span class="t"><b>' + (done ? 'كمّل التدريب' : 'ابدأ التدريب') + '</b><small>سؤال، إجابة، شرح، وبعدين اللي بعده</small></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></a>' +
+            '<a class="row" href="#/exam/' + encodeURIComponent(subject) + '"><span class="ic"><svg viewBox="0 -960 960 960" fill="currentColor"><path d="M480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm-40-160h80v-80h-80v80Zm-40-160h80v-80h-80v80Z"/></svg></span><span class="t"><b>امتحان بوقت</b><small>عدد أسئلة ووقت، والنتيجة في الآخر</small></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></a>' +
             '<a class="row" href="#/qlist/' + encodeURIComponent(subject) + '"><span class="ic"><svg viewBox="0 -960 960 960" fill="currentColor"><path d="M240-80q-33 0-56.5-23.5T160-160v-640q0-33 23.5-56.5T240-880h320l240 240v480q0 33-23.5 56.5T720-80H240Z"/></svg></span><span class="t"><b>تصفح كل الأسئلة</b><small>السؤال والاختيارات والإجابة الصح</small></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></a>' +
             '</div>' +
             '<div class="bank-topics"><h2 class="section-h">الفصول</h2>' + topicRows + '</div>';
@@ -2550,6 +2693,12 @@
             html = viewSubject(decodeURIComponent(parts[1] || ''), parts[2] || ''); active = 'browse';
         } else if (parts[0] === 'other') {
             html = viewOther(decodeURIComponent(parts[1] || '')); active = 'browse';
+        } else if (parts[0] === 'exam') {
+            html = viewExamSetup(decodeURIComponent(parts[1] || '')); active = 'browse';
+        } else if (parts[0] === 'ex') {
+            html = viewExamRun(); active = 'browse';
+        } else if (parts[0] === 'exr') {
+            html = viewExamResult(); active = 'browse';
         } else if (parts[0] === 'q') {
             html = viewQuestionBank(decodeURIComponent(parts[1] || '')); active = 'browse';
         } else if (parts[0] === 'quiz') {
@@ -2611,6 +2760,13 @@
         /* v72 — زر الإضافة الدائري في صفحات المحتوى: الرئيسية، المواد، المفضلة، وقسم Cases & Problems */
         /* v146 — زر + الطاير اتشال، الإضافة من «حسابي» */
         if (fabEl) fabEl.hidden = true;
+        if (parts[0] === 'ex') {
+            if (!window.__examTimer) window.__examTimer = setInterval(examTick, 1000);
+            setTimeout(examTick, 30);
+        } else if (window.__examTimer) {
+            clearInterval(window.__examTimer);
+            window.__examTimer = null;
+        }
 
         var routeKey = location.hash + (state.q ? '|q' : '');
         if (routeKey !== state._routeKey) {
@@ -3810,6 +3966,65 @@
             }
             return;
         }
+
+        var ec = target.closest('[data-exam-count]');
+        if (ec) {
+            state.examCount = Number(ec.getAttribute('data-exam-count'));
+            var act = target.parentNode.querySelectorAll('.chip');
+            for (var ci = 0; ci < act.length; ci++) act[ci].classList.remove('active');
+            ec.classList.add('active');
+            return;
+        }
+        var em = target.closest('[data-exam-mins]');
+        if (em) {
+            state.examMins = Number(em.getAttribute('data-exam-mins'));
+            var act2 = target.parentNode.querySelectorAll('.chip');
+            for (var cj = 0; cj < act2.length; cj++) act2[cj].classList.remove('active');
+            em.classList.add('active');
+            return;
+        }
+        var es = target.closest('[data-exam-start]');
+        if (es) {
+            var subjE = decodeURIComponent(es.getAttribute('data-exam-start'));
+            var pool = bankOf(subjE);
+            var want = Number(state.examCount) || Math.min(10, pool.length);
+            var mins = Number(state.examMins) || 10;
+            var picked = shuffled(pool).slice(0, Math.min(want, pool.length));
+            examSave({
+                subject: subjE,
+                ids: picked.map(function (q) { return q.id; }),
+                answers: {},
+                i: 0,
+                minutes: mins,
+                startedAt: Date.now(),
+                endsAt: Date.now() + mins * 60000
+            });
+            location.hash = '#/ex';
+            return;
+        }
+        var ep = target.closest('[data-exam-pick]');
+        if (ep) {
+            var e1 = examStore();
+            if (!e1) return;
+            var cur = e1.ids[Number(e1.i) || 0];
+            e1.answers = e1.answers || {};
+            e1.answers[cur] = Number(ep.getAttribute('data-exam-pick'));
+            examSave(e1);
+            render();
+            return;
+        }
+        var eg = target.closest('[data-exam-go]');
+        if (eg) {
+            var e2 = examStore();
+            if (!e2) return;
+            var to = Number(eg.getAttribute('data-exam-go'));
+            if (to < 0 || to >= e2.ids.length) return;
+            e2.i = to;
+            examSave(e2);
+            render();
+            return;
+        }
+        if (target.closest('[data-exam-submit]')) { examSubmit(); return; }
 
         var qa = target.closest('[data-quiz-answer]');
         if (qa) {

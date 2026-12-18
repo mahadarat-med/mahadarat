@@ -824,3 +824,26 @@ html.e2e{ --sat:max(env(safe-area-inset-top, 0px), 34px); }
 .quiz-next .btn{flex:1}
 .pt-chip{background:#FFF4E5;color:#8A5A00;border-radius:12px;padding:12px 14px;font-weight:800;font-size:13px}
 .btn.wide{width:100%}
+
+/* ===================== وضع الامتحان (v149) ===================== */
+.exam-setup{background:#fff;border:1.4px solid #E1E8F4;border-radius:16px;padding:14px;margin-bottom:12px}
+.setup-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}
+.setup-row>span{font-size:13.5px;font-weight:700;color:#3C4657}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:#F1F5FB;border:1.4px solid #E1E8F4;border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:800;color:#3C4657;font-family:inherit}
+.chip.active{background:#0B3E96;border-color:#0B3E96;color:#fff}
+.hint-line{font-size:12px;color:#5B6472;margin:0 4px 14px}
+.opt.picked{border-color:#0B3E96;background:#EDF2FB}
+.opt.picked .ol{background:#0B3E96;color:#fff}
+.timer{font-variant-numeric:tabular-nums;background:#FFF4E5;color:#8A5A00}
+.exam-nav{display:flex;gap:8px;margin:6px 0 12px}
+.exam-nav .btn{flex:1}
+.gnum-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:6px;margin-bottom:12px}
+.gnum{background:#fff;border:1.4px solid #E1E8F4;border-radius:10px;padding:8px 0;font-weight:800;font-size:12.5px;color:#3C4657;font-family:inherit}
+.gnum.done{background:#EAF9F3;border-color:#8FE3C9;color:#0B6B58}
+.gnum.now{background:#0B3E96;border-color:#0B3E96;color:#fff}
+.btn.ghost{background:#fff;color:#0B3E96;border:1.4px solid #C9D4E5}
+.result-card{background:linear-gradient(160deg,#0B3E96,#002D81);color:#fff;border-radius:18px;padding:18px;margin-bottom:16px;text-align:center}
+.result-card .score b{font-size:38px;line-height:1}
+.result-card .score span{font-size:13px;opacity:.85;margin-inline-start:6px}
+.result-meta{display:flex;justify-content:center;gap:16px;font-size:12.5px;opacity:.9;margin-top:8px}
