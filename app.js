@@ -221,12 +221,47 @@
     function subjectsOf() {
         return (CFG.SUBJECTS || []).filter(function (s) { return s.group !== 'surgical' && subjectHasContent(s.name); });
     }
-    /* سطر المادة: محاضرة / حالة / الاتنين — ما بنقول «محاضرة» على حالات */
+    /* تفصيل محتوى المادة من الصفوف نفسها: صوتي / PDF / شيت / حالات */
+    function subjectKinds(name) {
+        var out = { audio: 0, pdf: 0, sheet: 0, cases: subjectCounts(name).cases };
+        (state.lectures || []).forEach(function (l) {
+            if (!l || l.hidden || l.subject !== name) return;
+            if (String(l.section || '').trim()) return;   // ملفات الحالات بتتحسب مع الحالات
+            var k = String(l.kind || 'pdf').toLowerCase();
+            if (k === 'audio') out.audio++;
+            else if (k === 'sheet') out.sheet++;
+            else out.pdf++;
+        });
+        out.total = out.audio + out.pdf + out.sheet;
+        return out;
+    }
+    /* السطر المختصر للبلاطة: ما بنقول «محاضرة» على حاجة بتتسمع */
     function subjectLine(name) {
-        var c = subjectCounts(name);
-        var bits = [];
-        if (c.lec) bits.push(arNum(c.lec) + ' محاضرة');
-        if (c.cases) bits.push(arNum(c.cases) + ' حالة');
+        var k = subjectKinds(name), bits = [];
+        if (k.total) {
+            if (k.audio === k.total) bits.push(arNum(k.total) + ' محاضرة صوتية');
+            else if (k.audio) bits.push(arNum(k.total) + ' محاضرة · ' + arNum(k.audio) + ' صوتي');
+            else if (k.pdf) bits.push(arNum(k.pdf) + ' ملف PDF' + (k.sheet ? ' · شيت' : ''));
+            else bits.push('شيت');
+        }
+        if (k.cases) bits.push(arNum(k.cases) + ' حالة');
+        return bits.join(' · ') || 'فاضية';
+    }
+    /* سطر صفحة المادة: تفصيل أوضح */
+    function subjectDetailLine(name) {
+        var k = subjectKinds(name), bits = [];
+        if (k.total) {
+            if (k.audio === k.total) bits.push(arNum(k.total) + ' محاضرة صوتية');
+            else {
+                bits.push(arNum(k.total) + ' محاضرة');
+                var parts = [];
+                if (k.audio) parts.push(arNum(k.audio) + ' صوتي');
+                if (k.pdf) parts.push(arNum(k.pdf) + ' PDF');
+                if (k.sheet) parts.push('شيت');
+                if (parts.length) bits.push('منها ' + parts.join('، '));
+            }
+        }
+        if (k.cases) bits.push(arNum(k.cases) + ' حالة');
         return bits.join(' · ') || 'فاضية';
     }
     /* أيقونات التخصصات الجراحية: خط الأيقونات الحالي مقصوص على أربع أيقونات،
@@ -244,7 +279,17 @@
         return (CFG.SUBJECTS || []).filter(function (s) { return s.group === 'surgical' && subjectHasContent(s.name); });
     }
     function surgicalCount() {
-        return surgicalSubjects().reduce(function (n, s) { return n + (state.bySubject[s.name] || 0); }, 0);
+        return surgicalSubjects().reduce(function (n, s) { return n + subjectKinds(s.name).total; }, 0);
+    }
+    function surgicalAudio() {
+        return surgicalSubjects().reduce(function (n, s) { return n + subjectKinds(s.name).audio; }, 0);
+    }
+    /* «38 محاضرة صوتية» لو كلها صوت، وإلا «38 محاضرة · 30 صوتي» */
+    function surgicalCountLine() {
+        var n = surgicalCount(), a = surgicalAudio();
+        if (!n) return 'فاضية';
+        if (a === n) return arNum(n) + ' محاضرة صوتية';
+        return arNum(n) + ' محاضرة · ' + arNum(a) + ' صوتي';
     }
 
     /* مواد فيها حالات بس — صفحة Cases ما بتعرض مادة فاضية */
@@ -809,13 +854,7 @@
 
     function sectionButtons() {
         /* العدّاد بيوصف اللي جوّه بوابة المواد بس — التخصصات الجراحية ليها بوابتها */
-        var list = subjectsOf();
-        var nLec = list.reduce(function (n, s) { return n + (state.bySubject[s.name] || 0); }, 0);
-        var nCases = list.reduce(function (n, s) { return n + subjectCounts(s.name).cases; }, 0);
-        var bits = [];
-        if (nLec) bits.push(arNum(nLec) + ' محاضرة');
-        if (nCases) bits.push(arNum(nCases) + ' حالة');
-        var matSub = bits.join(' و ') || 'فاضية';
+        var matSub = materialsLine();
         return '<div class="section sec-pair">' +
             secBtn('materials', '#/browse', esc(SEC_EN.materials),
                 esc('المواد الطبية') + ' · ' + matSub) +
@@ -921,18 +960,24 @@
     /* سطر بوابة المواد: بيوصف اللي جوّاها بس */
     function materialsLine() {
         var list = subjectsOf();
-        var lec = list.reduce(function (n, s) { return n + (state.bySubject[s.name] || 0); }, 0);
-        var cs = list.reduce(function (n, s) { return n + subjectCounts(s.name).cases; }, 0);
+        var lec = 0, audio = 0, cs = 0;
+        list.forEach(function (s) {
+            var k = subjectKinds(s.name);
+            lec += k.total; audio += k.audio; cs += k.cases;
+        });
         var bits = [];
-        if (lec) bits.push(arNum(lec) + ' محاضرة');
+        if (lec) {
+            bits.push(arNum(lec) + (audio === lec ? ' محاضرة صوتية' : ' محاضرة'));
+            if (audio && audio !== lec) bits.push(arNum(audio) + ' صوتي');
+        }
         if (cs) bits.push(arNum(cs) + ' حالة');
-        return bits.join(' و ') || 'فاضية';
+        return bits.join(' · ') || 'فاضية';
     }
 
     function viewSurgical() {
         var list = surgicalSubjects();
         return '<h1 class="page-title">التخصصات الجراحية</h1>' +
-            '<p class="page-sub">' + arNum(list.length) + ' مواد · ' + arNum(surgicalCount()) + ' محاضرة</p>' +
+            '<p class="page-sub">' + arNum(list.length) + ' مواد · ' + surgicalCountLine() + '</p>' +
             (list.length
                 ? '<div class="grid">' + list.map(subjectCard).join('') + '</div>'
                 : '<div class="empty"><b>ما في محاضرات منشورة في التخصصات دي بعد</b>أول ما تنزل محاضرة، المادة بتظهر هنا.</div>');
@@ -1281,7 +1326,7 @@
             { label: subject }
         ]) +
             '<h1 class="page-title">' + esc(subject) + '</h1>' +
-            '<p class="page-sub">' + (subjectMeta(subject).en ? esc(subjectMeta(subject).en) + ' · ' : '') + esc(subjectLine(subject)) + '</p>' +
+            '<p class="page-sub">' + (subjectMeta(subject).en ? esc(subjectMeta(subject).en) + ' · ' : '') + esc(subjectDetailLine(subject)) + '</p>' +
             subjectChips(subject) +
             (docs.length
                 ? '<div class="list">' + docs.map(doctorCard).join('') + otherCard(subject) + sheetsCard(subject) + '</div>' + audioSection(subject, variant)
