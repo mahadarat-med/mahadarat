@@ -196,8 +196,25 @@
         return 'x' + Math.random().toString(36).slice(2) + Date.now().toString(36);
     }
 
+    /* مواد مضافة بس لسه ما فيها ولا محاضرة: ما بنعرض ليها بلاطة لحد ما أول محاضرة تنزل.
+       المادة نفسها وبياناتها ما بتتمسح، وبترجع تظهر أول ما يبقى فيها محتوى. */
+    var SOON_SUBJECTS = ['فسيولوجي', 'الطوارئ'];
+    function subjectHasContent(name) {
+        if ((state.bySubject[name] || 0) > 0) return true;
+        var i;
+        for (i = 0; i < (state.lectures || []).length; i++) {
+            var l = state.lectures[i];
+            if (!l.hidden && l.subject === name) return true;
+        }
+        for (i = 0; i < (state.cases || []).length; i++) {
+            if (state.cases[i].subject === name) return true;
+        }
+        return false;
+    }
     function subjectsOf() {
-        return (CFG.SUBJECTS || []);
+        return (CFG.SUBJECTS || []).filter(function (s) {
+            return SOON_SUBJECTS.indexOf(s.name) === -1 || subjectHasContent(s.name);
+        });
     }
 
     function keyFor(lecture) {
@@ -864,7 +881,7 @@
     function planSteps() {
         var nCases = casesOf('').length + docsOfSubject('').length;
         return [
-            { id: 'pick', t: 'اختار مادتك', d: arNum((CFG.SUBJECTS || []).length) + ' ' + subjWord((CFG.SUBJECTS || []).length) + ' سريرية · ' + arNum(subjectsWithContent()) + ' فيها محاضرات', href: '#/browse', cta: 'افتح المواد' },
+            { id: 'pick', t: 'اختار مادتك', d: arNum(subjectsOf().length) + ' ' + subjWord(subjectsOf().length) + ' سريرية · ' + arNum(subjectsWithContent()) + ' فيها محاضرات', href: '#/browse', cta: 'افتح المواد' },
             { id: 'listen', t: 'اسمع المحاضرة', d: arNum(countKind('audio')) + ' محاضرة صوتية، بتنزل على جهازك وتفتحها بدون إنترنت', href: '#/audio/' + encodeURIComponent('الباطنية'), cta: 'افتح التسجيلات' },
             { id: 'read', t: 'اقرا الشيت والملف', d: arNum(countKind('pdf') + countKind('sheet')) + ' ملف PDF وشيت للمراجعة', href: '#/browse', cta: 'افتح الملفات' },
             { id: 'solve', t: 'حل الحالات', d: arNum(nCases) + ' حالة سريرية تناقشها وتوصل بيها للتشخيص والخطة', href: '#/cases', cta: 'افتح الحالات' }
@@ -896,9 +913,9 @@
     function viewBrowse() {
         return offlineNote() +
             '<h1 class="page-title">المواد الطبية</h1>' +
-            '<p class="page-sub">' + arNum((CFG.SUBJECTS || []).length) + ' ' + subjWord((CFG.SUBJECTS || []).length) + ' سريرية في كلية الطب والجراحة · ' + arNum(subjectsWithContent()) + ' فيها محاضرات</p>' +
+            '<p class="page-sub">' + arNum(subjectsOf().length) + ' ' + subjWord(subjectsOf().length) + ' سريرية في كلية الطب والجراحة · ' + arNum(subjectsWithContent()) + ' فيها محاضرات</p>' +
             subjectChips('') +
-            '<div class="grid">' + (CFG.SUBJECTS || []).map(subjectCard).join('') + '</div>';
+            '<div class="grid">' + subjectsOf().map(subjectCard).join('') + '</div>';
     }
 
     /* ---------------- الدكاترة جوه المادة ---------------- */
@@ -1327,7 +1344,7 @@
 
     function casesSection() {
         return '<div class="section"><div class="section-head"><h2>' + esc(CASE_LABEL) + '</h2><a class="more" href="#/cases">الكل</a></div>' +
-            '<div class="grid">' + (CFG.SUBJECTS || []).map(caseSubjectCard).join('') + '</div></div>';
+            '<div class="grid">' + subjectsOf().map(caseSubjectCard).join('') + '</div></div>';
     }
 
     function viewCasesBrowse() {
@@ -1335,7 +1352,7 @@
         return '<h1 class="page-title">' + esc(CASE_LABEL) + '</h1>' +
             '<p class="page-sub">' + esc(CASE_DESC) + '</p>' +
             '<p class="muted small">' + arNum(total) + ' حالة منشورة</p>' +
-            '<div class="grid">' + (CFG.SUBJECTS || []).map(caseSubjectCard).join('') + '</div>' +
+            '<div class="grid">' + subjectsOf().map(caseSubjectCard).join('') + '</div>' +
             '<p class="muted small">بتتضاف من المشرف والأعضاء، وبتظهر بعد المراجعة.</p>';
     }
 
