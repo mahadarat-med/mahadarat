@@ -970,6 +970,17 @@
             '<p class="muted small">الخطوات محفوظة على جهازك، وما بتأثر على ترتيب المواد.</p>';
     }
 
+    /* سطر بوابة المواد: بيوصف اللي جوّاها بس */
+    function materialsLine() {
+        var list = subjectsOf();
+        var lec = list.reduce(function (n, s) { return n + (state.bySubject[s.name] || 0); }, 0);
+        var cs = list.reduce(function (n, s) { return n + subjectCounts(s.name).cases; }, 0);
+        var bits = [];
+        if (lec) bits.push(arNum(lec) + ' محاضرة');
+        if (cs) bits.push(arNum(cs) + ' حالة');
+        return bits.join(' و ') || 'فاضية';
+    }
+
     function viewSurgical() {
         var list = surgicalSubjects();
         return '<h1 class="page-title">التخصصات الجراحية</h1>' +
@@ -982,7 +993,7 @@
     function viewBrowse() {
         return offlineNote() +
             '<h1 class="page-title">المواد الطبية</h1>' +
-            '<p class="page-sub">' + arNum(subjectsOf().length) + ' ' + subjWord(subjectsOf().length) + ' فيها محتوى · ' + arNum(visibleCount()) + ' محاضرة و ' + arNum(casesOf('').length + docsOfSubject('').length) + ' حالة</p>' +
+            '<p class="page-sub">' + arNum(subjectsOf().length) + ' ' + subjWord(subjectsOf().length) + ' فيها محتوى · ' + materialsLine() + '</p>' +
             subjectChips('') +
             '<div class="grid">' + subjectsOf().map(subjectCard).join('') + '</div>';
     }
