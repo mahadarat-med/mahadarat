@@ -130,6 +130,12 @@ var api = (function () {
             return !!(u.profile && u.profile.role === 'admin');
         },
 
+        /* بنك الأسئلة: بيرجّع اللي مسموح ليك تشوفه — المنشور، وبتاعك،
+           وللمشرف كل حاجة عشان يراجع قبل النشر. */
+        async questions() {
+            return request('/rest/v1/questions?select=id,subject,topic,question,options,correct_index,explanation,source_title,status,contributor_name,created_at&order=id.asc');
+        },
+
         async signIn(email, password) {
             var data = await request('/auth/v1/token?grant_type=password', {
                 method: 'POST',

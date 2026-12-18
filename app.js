@@ -71,6 +71,7 @@
 
     var state = {
         lectures: [],
+        questions: [],
         mine: [],
         queue: [],
         profiles: {},
@@ -570,6 +571,7 @@
         try { state.trending = (await api.trending(8)) || []; } catch (e) { state.trending = []; }
         try { state.cases = (await api.listCases()) || []; } catch (e) { state.cases = []; }
         try { state.doctors = (await api.listDoctors()) || []; } catch (e) { state.doctors = []; }
+        try { state.questions = (await api.questions()) || []; } catch (e) { state.questions = []; }
         if (api.isAdmin) {
             try { state.queue = (await api.listQueue()) || []; } catch (e) { state.queue = []; }
             try { state.users = (await api.listUsers()) || []; } catch (e) { state.users = []; }
@@ -950,6 +952,7 @@
             broadcastCard() +
             '<h1 class="page-title">' + (first ? 'أهلاً ' + esc(first) : 'المكتبة') + '</h1>' +
             '<p class="page-sub">' + arNum(visibleCount()) + ' محاضرة منشورة' + (visibleCount() && subjectsWithContent() ? ' ' + subjPhrase(subjectsWithContent()) : '') + '</p>' +
+            streakCard() +
             recentSection() +
             queueCard + mineCard +
             sectionButtons() +
@@ -1334,6 +1337,191 @@
                 : '<div class="empty"><b>ما في محاضرات للدكتور دا بعد</b>أول ما تنزل محاضراته بتظهر هنا.</div>');
     }
 
+
+    /* ===================== بنك الأسئلة (v147) ===================== */
+    var QUIZ_LET = 'ABCDEF';
+
+    function todayKey(d) {
+        d = d || new Date();
+        return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    }
+
+    function pointsStore() {
+        var p = readStore('mt.points', {});
+        p.total = Number(p.total) || 0;
+        p.days = p.days || {};
+        p.streak = Number(p.streak) || 0;
+        p.last = p.last || '';
+        return p;
+    }
+
+    /* نقطة لكل محاضرة بتفتحها ولكل سؤال بتجاوبه */
+    function addPoint() {
+        var p = pointsStore();
+        var today = todayKey();
+        var yest = todayKey(new Date(Date.now() - 86400000));
+        p.total += 1;
+        p.days[today] = (Number(p.days[today]) || 0) + 1;
+        if (p.last !== today) {
+            p.streak = (p.last === yest) ? p.streak + 1 : 1;
+            p.last = today;
+        }
+        writeStore('mt.points', p);
+        return p;
+    }
+
+    function streakCard() {
+        var p = pointsStore();
+        if (!p.total) return '';
+        var today = todayKey();
+        var alive = p.last === today || p.last === todayKey(new Date(Date.now() - 86400000));
+        var days = alive ? p.streak : 0;
+        var week = [];
+        for (var i = 6; i >= 0; i--) {
+            var k = todayKey(new Date(Date.now() - i * 86400000));
+            week.push('<span style="flex:1;height:7px;border-radius:99px;background:' + (p.days[k] ? '#8FE3C9' : 'rgba(255,255,255,.22)') + '"></span>');
+        }
+        return '<div class="streak-card">' +
+            '<div class="streak-row">' +
+            '<span class="streak-flame"><svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M240-400q0 52 21 98.5t60 81.5q-1-5-1-9v-9q0-32 12-60t35-51l113-111 113 111q23 23 35 51t12 60v9q0 4-1 9 39-35 60-81.5T720-400q0-50-18.5-94.5T648-574l-56 56q-11 11-28 11t-28-11q-11-11-11-28t11-28l56-56q-37-31-81.5-49.5T420-840q0 50 18.5 94.5T488-664l56-56q11-11 28-11t28 11q11 11 11 28t-11 28l-56 56q37 31 81.5 49.5T720-400Z"/></svg></span>' +
+            '<span class="streak-txt"><b>' + arNum(days) + ' ' + (days === 1 ? 'يوم' : 'أيام') + ' ورا بعض</b>' +
+            '<small>' + (days ? 'كمّل بكرة تحافظ على السلسلة' : 'ابدأ النهاردة') + '</small></span>' +
+            '<span class="streak-pts"><b>' + arNum(p.total) + '</b><small>نقطة</small></span>' +
+            '</div>' +
+            '<div class="streak-week">' + week.join('') + '</div>' +
+            '</div>';
+    }
+
+    function bankOf(subject) {
+        return (state.questions || []).filter(function (q) { return q.subject === subject; });
+    }
+
+    function bankPublished(subject) {
+        return bankOf(subject).filter(function (q) { return q.status === 'approved'; });
+    }
+
+    function qProgress(subject) {
+        var st = readStore('mt.quiz.' + subject, {});
+        return { done: st.done || {}, idx: Number(st.idx) || 0 };
+    }
+
+    function qSave(subject, pr) {
+        writeStore('mt.quiz.' + subject, pr);
+    }
+
+    function qOptions(q) {
+        try {
+            var o = typeof q.options === 'string' ? JSON.parse(q.options) : q.options;
+            return Array.isArray(o) ? o : [];
+        } catch (e) { return []; }
+    }
+
+    /* كارت بنك الأسئلة جوه صفحة المادة */
+    function bankCard(subject) {
+        var qs = bankOf(subject);
+        if (!qs.length) return '';
+        var pr = qProgress(subject);
+        var done = Object.keys(pr.done).length;
+        var pct = qs.length ? Math.round(done * 100 / qs.length) : 0;
+        var label = done ? 'كمّل' : 'ابدأ';
+        return '<a class="bank-card" href="#/q/' + encodeURIComponent(subject) + '">' +
+            '<div class="bank-top">' +
+            '<span class="bank-ic"><svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm-40-160h80v-80h-80v80Zm-2-140h84q0-29 6-44t30-37q26-24 36-42t10-41q0-45-33-72t-83-27q-44 0-76 22t-44 62l72 30q6-22 19-33t31-11q17 0 27 9t10 24q0 13-8 24t-26 26q-26 22-35 41t-9 48v12Z"/></svg></span>' +
+            '<span class="bank-txt"><b>بنك الأسئلة</b><small>' + arNum(qs.length) + ' سؤال · MCQ</small></span>' +
+            '<span class="bank-go">' + label + '</span>' +
+            '</div>' +
+            '<div class="bank-bar"><span style="width:' + pct + '%"></span></div>' +
+            '<div class="bank-foot"><span>' + arNum(done) + ' من ' + arNum(qs.length) + ' اتجاوبوا</span>' +
+            (qs.length - done ? '<span>فاضل ' + arNum(qs.length - done) + '</span>' : '<span>خلصت البنك</span>') +
+            '</div>' +
+            '</a>';
+    }
+
+    function viewQuestionBank(subject) {
+        var qs = bankOf(subject);
+        if (!qs.length) return notFound();
+        var pr = qProgress(subject);
+        var done = Object.keys(pr.done).length;
+        var pct = Math.round(done * 100 / qs.length);
+        var topics = {};
+        qs.forEach(function (q) { topics[q.topic || '—'] = (topics[q.topic || '—'] || 0) + 1; });
+        var topicRows = Object.keys(topics).map(function (t) {
+            return '<div class="bank-topic"><span>' + esc(t) + '</span><b>' + arNum(topics[t]) + '</b></div>';
+        }).join('');
+        var pending = qs.filter(function (q) { return q.status !== 'approved'; }).length;
+        return crumbs([{ label: 'المواد', href: '#/browse' }, { label: subject, href: '#/s/' + encodeURIComponent(subject) }, { label: 'بنك الأسئلة' }]) +
+            '<h1 class="page-title">بنك الأسئلة</h1>' +
+            '<p class="page-sub">' + esc(subject) + ' · ' + arNum(qs.length) + ' سؤال</p>' +
+            (pending ? '<div class="notice small"><span>' + arNum(pending) + ' سؤال لسه قيد المراجعة، بيظهر للمشرف بس.</span></div>' : '') +
+            '<div class="bank-progress"><div class="bank-bar big"><span style="width:' + pct + '%"></span></div>' +
+            '<div class="bank-foot"><span>' + arNum(done) + ' من ' + arNum(qs.length) + ' اتجاوبوا</span><span>' + arNum(pct) + '%</span></div></div>' +
+            '<div class="list">' +
+            '<a class="row" href="#/quiz/' + encodeURIComponent(subject) + '/' + (pr.idx || 0) + '"><span class="ic"><svg viewBox="0 -960 960 960" fill="currentColor"><path d="M480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Z"/></svg></span><span class="t"><b>' + (done ? 'كمّل التدريب' : 'ابدأ التدريب') + '</b><small>سؤال، إجابة، شرح، وبعدين اللي بعده</small></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></a>' +
+            '<a class="row" href="#/qlist/' + encodeURIComponent(subject) + '"><span class="ic"><svg viewBox="0 -960 960 960" fill="currentColor"><path d="M240-80q-33 0-56.5-23.5T160-160v-640q0-33 23.5-56.5T240-880h320l240 240v480q0 33-23.5 56.5T720-80H240Z"/></svg></span><span class="t"><b>تصفح كل الأسئلة</b><small>السؤال والاختيارات والإجابة الصح</small></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></a>' +
+            '</div>' +
+            '<div class="bank-topics"><h2 class="section-h">الفصول</h2>' + topicRows + '</div>';
+    }
+
+    function quizState() { return state.quizPick || { idx: 0, chosen: null }; }
+
+    function viewQuiz(subject, idx) {
+        var qs = bankOf(subject);
+        if (!qs.length) return notFound();
+        var i = Math.max(0, Math.min(qs.length - 1, Number(idx) || 0));
+        var q = qs[i];
+        var opts = qOptions(q);
+        var st = quizState();
+        var chosen = (st.idx === i) ? st.chosen : null;
+        var answered = chosen !== null && chosen !== undefined;
+        var pr = qProgress(subject);
+        var pct = Math.round(i * 100 / qs.length);
+        var optsHtml = opts.map(function (o, k) {
+            var cls = 'opt';
+            if (answered) {
+                if (k === Number(q.correct_index)) cls += ' right';
+                else if (k === chosen) cls += ' wrong';
+            }
+            return '<button class="' + cls + '" data-quiz-answer="' + k + '"' + (answered ? ' disabled' : '') + '>' +
+                '<span class="ol">' + QUIZ_LET[k] + '</span><span class="ot">' + esc(o) + '</span></button>';
+        }).join('');
+        var expl = (q.explanation || '').trim();
+        return '<div class="quiz-head"><span>' + esc(subject) + ' · بنك الأسئلة</span>' +
+            '<span class="quiz-count">سؤال ' + arNum(i + 1) + ' من ' + arNum(qs.length) + '</span></div>' +
+            '<div class="bank-bar"><span style="width:' + pct + '%"></span></div>' +
+            '<div class="q-card"><div class="q-src">' + esc(q.topic || '') + '</div>' +
+            '<div class="q-text">' + esc(q.question) + '</div></div>' +
+            optsHtml +
+            (answered
+                ? '<div class="q-why' + (chosen === Number(q.correct_index) ? ' ok' : ' no') + '">' +
+                  '<b>' + (chosen === Number(q.correct_index) ? 'صح' : 'الإجابة الصح: ' + QUIZ_LET[Number(q.correct_index)]) + '</b>' +
+                  (expl ? '<span>' + esc(expl) + '</span>' : '') + '</div>'
+                : '<button class="btn wide" data-quiz-reveal="1">أظهر الإجابة</button>') +
+            (answered
+                ? '<div class="quiz-next"><button class="btn" data-quiz-next="' + (i + 1) + '">' + (i + 1 < qs.length ? 'السؤال التالي' : 'خلصت') + '</button>' +
+                  '<span class="pt-chip">+1 نقطة</span></div>'
+                : '');
+    }
+
+    function viewBankList(subject) {
+        var qs = bankOf(subject);
+        if (!qs.length) return notFound();
+        var html = qs.map(function (q, i) {
+            var opts = qOptions(q);
+            return '<div class="q-card list-item">' +
+                '<div class="q-src">' + arNum(i + 1) + ' · ' + esc(q.topic || '') + '</div>' +
+                '<div class="q-text">' + esc(q.question) + '</div>' +
+                opts.map(function (o, k) {
+                    return '<div class="opt static' + (k === Number(q.correct_index) ? ' right' : '') + '">' +
+                        '<span class="ol">' + QUIZ_LET[k] + '</span><span class="ot">' + esc(o) + '</span></div>';
+                }).join('') +
+                (q.explanation ? '<div class="q-why ok"><span>' + esc(q.explanation) + '</span></div>' : '') +
+                '</div>';
+        }).join('');
+        return crumbs([{ label: 'المواد', href: '#/browse' }, { label: subject, href: '#/s/' + encodeURIComponent(subject) }, { label: 'بنك الأسئلة', href: '#/q/' + encodeURIComponent(subject) }, { label: 'تصفح' }]) +
+            '<h1 class="page-title">كل الأسئلة</h1>' +
+            '<p class="page-sub">' + esc(subject) + ' · ' + arNum(qs.length) + ' سؤال</p>' + html;
+    }
+
     function viewSubject(subject, variant) {
         var list = state.lectures.filter(function (l) { return l.subject === subject && !isSheet(l); });
         var docs = doctorsOf(subject);
@@ -1345,7 +1533,7 @@
             '<p class="page-sub">' + (subjectMeta(subject).en ? esc(subjectMeta(subject).en) + ' · ' : '') + esc(subjectDetailLine(subject)) + '</p>' +
             subjectChips(subject) +
             (docs.length
-                ? '<div class="list">' + docs.map(doctorCard).join('') + otherCard(subject) + sheetRow(subject) + '</div>'
+                ? bankCard(subject) + '<div class="list">' + docs.map(doctorCard).join('') + otherCard(subject) + sheetRow(subject) + '</div>'
                 : (list.length
                     ? '<div class="list">' + list.map(function (l) { return lectureRow(l); }).join('') + '</div>'
                     : '<div class="empty"><b>ما في محاضرات منشورة للمادة دي بعد</b>لو عندك محاضرة، ضيفها وبتظهر بعد موافقة المشرف.</div>'));
@@ -2361,6 +2549,12 @@
             html = viewSubject(decodeURIComponent(parts[1] || ''), parts[2] || ''); active = 'browse';
         } else if (parts[0] === 'other') {
             html = viewOther(decodeURIComponent(parts[1] || '')); active = 'browse';
+        } else if (parts[0] === 'q') {
+            html = viewQuestionBank(decodeURIComponent(parts[1] || '')); active = 'browse';
+        } else if (parts[0] === 'quiz') {
+            html = viewQuiz(decodeURIComponent(parts[1] || ''), parts[2]); active = 'browse';
+        } else if (parts[0] === 'qlist') {
+            html = viewBankList(decodeURIComponent(parts[1] || '')); active = 'browse';
         } else if (parts[0] === 'sheets') {
             html = viewSheets(decodeURIComponent(parts[1] || '')); active = 'browse';
         } else if (parts[0] === 'audio') {
@@ -3063,6 +3257,7 @@
     }
 
     async function openReader(lecture, pageNo, offset) {
+        try { addPoint(); } catch (e) { /* بنكمل */ }
         var el = document.getElementById('reader');
         if (!el) return;
         readerUrls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) { } });
@@ -3612,6 +3807,49 @@
             } else {
                 location.hash = '#/add';
             }
+            return;
+        }
+
+        var qa = target.closest('[data-quiz-answer]');
+        if (qa) {
+            var subj = decodeURIComponent(parseRoute()[1] || '');
+            var qidx = Number(parseRoute()[2]) || 0;
+            var qlist = bankOf(subj);
+            var qq = qlist[qidx];
+            if (!qq) return;
+            var pick = Number(qa.getAttribute('data-quiz-answer'));
+            var prev = quizState();
+            if (prev.idx === qidx && prev.chosen !== null && prev.chosen !== undefined) return;
+            state.quizPick = { idx: qidx, chosen: pick };
+            var pr = qProgress(subj);
+            if (!pr.done[qq.id]) {
+                pr.done[qq.id] = 1;
+                pr.idx = qidx + 1 < qlist.length ? qidx + 1 : qidx;
+                qSave(subj, pr);
+                addPoint();
+            }
+            render();
+            return;
+        }
+        if (target.closest('[data-quiz-reveal]')) {
+            var s2 = decodeURIComponent(parseRoute()[1] || '');
+            var i2 = Number(parseRoute()[2]) || 0;
+            var qs2 = bankOf(s2);
+            if (qs2[i2]) { state.quizPick = { idx: i2, chosen: Number(qs2[i2].correct_index) }; render(); }
+            return;
+        }
+        var nx = target.closest('[data-quiz-next]');
+        if (nx) {
+            var s3 = decodeURIComponent(parseRoute()[1] || '');
+            var i3 = Number(nx.getAttribute('data-quiz-next'));
+            var qs3 = bankOf(s3);
+            state.quizPick = { idx: i3, chosen: null };
+            if (i3 >= qs3.length) {
+                toast('خلصت كل أسئلة المادة دي.');
+                location.hash = '#/q/' + encodeURIComponent(s3);
+                return;
+            }
+            location.hash = '#/quiz/' + encodeURIComponent(s3) + '/' + i3;
             return;
         }
 
