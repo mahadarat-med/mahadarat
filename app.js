@@ -211,6 +211,10 @@
         }
         return false;
     }
+    /* كل المواد زي ما هي في الإعدادات — بتستعمل في الإضافة والتعديل عشان أي مادة تقبل محاضرة */
+    function allSubjects() {
+        return (CFG.SUBJECTS || []);
+    }
     function subjectsOf() {
         return (CFG.SUBJECTS || []).filter(function (s) {
             return SOON_SUBJECTS.indexOf(s.name) === -1 || subjectHasContent(s.name);
@@ -2210,7 +2214,7 @@
         if (!pkEl || !pkBody) return;
         pkOnPick = onPick;
         pkBody.innerHTML = SECTIONS.map(function (sec) {
-            var items = subjectsOf().map(function (s) {
+            var items = allSubjects().map(function (s) {
                 var on = (sec.key === mode && s.name === current);
                 return '<button type="button" class="pk-item' + (on ? ' on' : '') + '" data-pk-sec="' + sec.key + '" data-pk-sub="' + esc(s.name) + '">' +
                     '<span class="pk-n">' + esc(s.name) + '</span>' +
@@ -2357,7 +2361,7 @@
         var btn = document.getElementById('a-subject-btn');
         var val = document.getElementById('a-subject-val');
         if (!hidden || !btn) return;
-        var list = subjectsOf();
+        var list = allSubjects();
         var pick = state.pendingSubject || (list[0] ? list[0].name : '');
         state.pendingSubject = null;
         hidden.value = pick;
@@ -2593,7 +2597,7 @@
                 : 'أول ما تفتحها بتتحفظ على جهازك، وتفتح بعدها بدون إنترنت.') + '</p>';
 
         if (mode === 'review') {
-            var subOpts = subjectsOf().map(function (s) {
+            var subOpts = allSubjects().map(function (s) {
                 return '<option value="' + esc(s.name) + '"' + (s.name === lecture.subject ? ' selected' : '') + '>' + esc(s.name) + '</option>';
             }).join('');
             html += '<hr class="rule">' +
