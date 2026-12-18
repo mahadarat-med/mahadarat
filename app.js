@@ -219,7 +219,8 @@
     try { localStorage.removeItem('medoria.steps.done'); } catch (e) {}
 
     function subjectsOf() {
-        return (CFG.SUBJECTS || []).filter(function (s) { return s.group !== 'surgical' && subjectHasContent(s.name); });
+        /* كل المواد بتظهر، حتى اللي لسه ما فيها محتوى — بتتكتب «قريباً» بدل صفر */
+        return (CFG.SUBJECTS || []).filter(function (s) { return s.group !== 'surgical'; });
     }
     /* تفصيل محتوى المادة من الصفوف نفسها: صوتي / PDF / شيت / حالات */
     function subjectKinds(name) {
@@ -245,7 +246,7 @@
         }
         if (k.sheet) bits.push('شيت');
         if (k.cases) bits.push(arNum(k.cases) + ' حالة');
-        return bits.join(' · ') || 'فاضية';
+        return bits.join(' · ') || 'قريباً';
     }
     /* سطر صفحة المادة: تفصيل أوضح */
     function subjectDetailLine(name) {
@@ -966,13 +967,13 @@
             var k = subjectKinds(s.name);
             lec += k.total; audio += k.audio; cs += k.cases;
         });
-        var bits = [];
+        var bits = [arNum(list.length) + ' ' + subjWord(list.length)];
         if (lec) {
             bits.push(arNum(lec) + (audio === lec ? ' محاضرة صوتية' : ' محاضرة'));
             if (audio && audio !== lec) bits.push(arNum(audio) + ' صوتي');
         }
         if (cs) bits.push(arNum(cs) + ' حالة');
-        return bits.join(' · ') || 'فاضية';
+        return bits.join(' · ');
     }
 
     function viewSurgical() {
@@ -1421,18 +1422,19 @@
     }
     function caseSubjectCard(s) {
         var n = casesOf(s.name).length + docsOfSubject(s.name).length;
+        var nLine = n ? arNum(n) + ' حالة' : 'قريباً';
         return '<a class="year-card subject-tile" href="#/cases/' + encodeURIComponent(s.name) + '">' +
             '<span class="year-num">' + (s.icon
                 ? '<span class="ms-icon" aria-hidden="true">' + s.icon + '</span>'
                 : esc(s.short || s.name.charAt(0))) + '</span>' +
-            '<span class="t"><b>' + esc(s.name) + '</b><small>' + (s.en ? esc(s.en) + ' · ' : '') + arNum(n) + ' حالة</small></span>' +
+            '<span class="t"><b>' + esc(s.name) + '</b><small>' + (s.en ? esc(s.en) + ' · ' : '') + nLine + '</small></span>' +
             '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>' +
             '</a>';
     }
 
     function casesSection() {
         return '<div class="section"><div class="section-head"><h2>' + esc(CASE_LABEL) + '</h2><a class="more" href="#/cases">الكل</a></div>' +
-            '<div class="grid">' + subjectsWithCases().map(caseSubjectCard).join('') + '</div></div>';
+            '<div class="grid">' + subjectsOf().map(caseSubjectCard).join('') + '</div></div>';
     }
 
     function viewCasesBrowse() {
@@ -1440,7 +1442,7 @@
         return '<h1 class="page-title">' + esc(CASE_LABEL) + '</h1>' +
             '<p class="page-sub">' + esc(CASE_DESC) + '</p>' +
             '<p class="muted small">' + arNum(total) + ' حالة منشورة</p>' +
-            '<div class="grid">' + subjectsWithCases().map(caseSubjectCard).join('') + '</div>' +
+            '<div class="grid">' + subjectsOf().map(caseSubjectCard).join('') + '</div>' +
             '<p class="muted small">بتتضاف من المشرف والأعضاء، وبتظهر بعد المراجعة.</p>';
     }
 
